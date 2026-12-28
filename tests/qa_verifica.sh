@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# CI-06 e CI-09C. Dalla radice del progetto, bash tests/qa_verifica.sh.
+# Debian, Bash, compilatore C++20, CMake, Ninja, Python 3 e, senza la copia locale,
+# libsdl3-dev e pkg-config. CINTEL_SYSTEM_SDL=ON forza SDL3 di sistema.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p qa/{build,prove/ci09c,esiti}
+unset PYTHONOPTIMIZE
+if [[ ${CINTEL_SYSTEM_SDL:-OFF} != ON && $(uname -sm) == 'Linux x86_64' &&
+      -f dipendenze/SDL3/lib/libSDL3.so.0 && -f dipendenze/SDL3/include/SDL3/SDL.h ]]; then
+    sistema=OFF
+    include=(-Idipendenze/SDL3/include)
+    librerie=(qa/build/libSDL3.so.0 '-Wl,-rpath,$ORIGIN/build')
+    echo 'QA con SDL3 locale'
+else
+    sistema=ON
+    if ! command -v pkg-config >/dev/null || ! versione=$(pkg-config --modversion sdl3); then
+        echo 'Servono SDL3 con file di sviluppo e pkg-config. Su Debian usare libsdl3-dev e pkg-config.' >&2
+        exit 1
+    fi
+    # Il programma e il test usano la libreria dinamica. Le dipendenze private
+    # di SDL3 per un collegamento statico non fanno parte di questa prova.
+    include=("-I$(pkg-config --variable=includedir sdl3)")
+    librerie=("-L$(pkg-config --variable=libdir sdl3)" -lSDL3)
+    echo "QA con SDL3 di sistema $versione"
+fi
+cmake -S . -B qa/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCINTEL_SYSTEM_SDL="$sistema"
+cmake --build qa/build --parallel 4
+ctest --test-dir qa/build --output-on-failure | tee qa/esiti/ctest.txt
+cmake --install qa/build --prefix "$PWD/qa/rilascio" >qa/prove/install.log
+for prova in indipendente reti; do
+    "${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -DCINTEL_AUDIO -Isim -Isrc "${include[@]}" \
+        "tests/qa_${prova}.cpp" qa/build/CMakeFiles/cintel.dir/src/{ui,panels,sound}.cpp.o \
+        qa/build/libmodello.a "${librerie[@]}" -o "qa/${prova}"
+done
+export SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy CINTEL_VOLUME=70
+{
+    qa/indipendente
+    SDL_AUDIO_DRIVER=assenza_test qa/indipendente muto
+    CINTEL_VOLUME=0 qa/indipendente muto
+    qa/rilascio/cintel --data qa/prove/profilo --days 1 | grep '^Day 2'
+} | tee qa/esiti/indipendente.txt
+python3 tests/qa_impatto.py | tee qa/esiti/impatto.txt
+python3 tests/qa_scenari.py | tee qa/esiti/controlli.txt
+{
+    qa/reti
+    python3 tests/qa_reti.py
+} | tee qa/esiti/reti.txt

@@ -1,0 +1,178 @@
+# Modello nativo SAO_3 e SAO_4
+
+Il contratto C++20 è in [sim.hpp](../sim/sim.hpp). Le transizioni si trovano in [sim.cpp](../sim/sim.cpp), il formato di persistenza e l'esportazione in [io.cpp](../sim/io.cpp). La libreria non richiede SDL. La tabella di progetto in [DESIGN.md](DESIGN.md) documenta azioni, esiti e bilanciamento.
+
+## Prove autonome
+
+Dalla radice del progetto, con GCC 14 o un compilatore C++20 compatibile, eseguire i comandi seguenti. I test usano le asserzioni e richiedono una build senza NDEBUG.
+
+```sh
+g++ -std=c++20 -O2 -Wall -Wextra -Wpedantic -Isim tests/sim_tests.cpp sim/*.cpp -o /tmp/cintel-tests
+/tmp/cintel-tests
+g++ -std=c++20 -O3 -Isim tests/sim_balance.cpp sim/*.cpp -o /tmp/cintel-balance
+/tmp/cintel-balance 20 45 > /tmp/serie45.csv
+/tmp/cintel-balance 20 85 > /tmp/serie85.csv
+/tmp/cintel-balance 20 100 > /tmp/serie100.csv
+cmp tests/sim_balance_45.csv /tmp/serie45.csv
+cmp tests/sim_balance_85.csv /tmp/serie85.csv
+cmp tests/sim_balance_100.csv /tmp/serie100.csv
+```
+
+Le prove verificano connettività, limiti degli indicatori, conteggi, attività autonoma, mosse incompatibili, effetti pendenti, dati danneggiati, cambio di lingua, equivalenza binaria dei salvataggi dopo ricarica e altri 140 giorni, configurazioni limite e quattro rami per seme. Nelle tabelle di regressione i codici politica da 0 a 3 rappresentano osservazione, soccorsi, opposizione e pressione. La colonna contratto registra la dipendenza con segno.
+
+## Scenari
+
+Duplicare [sao.cfg](../scenari/sao.cfg) oppure [crisi.cfg](../scenari/crisi.cfg). Una chiave numerica per riga. I commenti iniziano con `#`. Chiavi ignote, duplicate, valore negativo o fuori intervallo vengono respinti. I campi omessi mantengono il valore iniziale.
+
+| Chiave | Intervallo | Predefinito | Significato |
+|---|---:|---:|---|
+| seed | 0–4294967295 | 1994 | Inizializzazione della popolazione, degli shock e degli ordini |
+| sandbox | 0–1 | 0 | 1 attiva il laboratorio senza scadenza |
+| contacts | 0–1 | 0 | Attiva i legami personali solo se sandbox vale 1 |
+| difficulty | 1–3 | 2 | 1 difficile, 2 media, 3 facile |
+| crisis | 0–100 | 45 | Pressione strutturale sui servizi |
+| repression | 0–100 | 55 | Coprifuoco, tensione, legittimità, rischio degli agenti |
+| rumors | 0–100 | 45 | Livello di fondo delle voci |
+| budget | 0–10000 | 120 | Crediti iniziali |
+| deadline | 10–3650 | 120 | Ultimo giorno di campagna |
+| density | 8–128 | 52 | Campione per centro a cui si aggiungono 8 vertici nazionali |
+
+La densità modifica gli individui e la disponibilità locale di lavoratori e medici. Per un confronto sulla sola repressione conviene mantenere gli altri valori costanti, compresa la densità. La geometria della carta, le definizioni delle azioni e le regole del modello si modificano nei sorgenti e richiedono una nuova build.
+
+## Riproducibilità
+
+```sh
+./build/cintel --scenario scenari/sao.cfg --seed 1994 --days 119 --policy opposition --csv /tmp/campagna.csv
+./build/cintel --scenario scenari/crisi.cfg --days 90 --compare 20 --csv /tmp/rami.csv
+```
+
+Il giorno iniziale è 1. Il primo comando arriva al giorno 120. Il secondo produce 80 osservazioni finali al giorno 91. Il confronto in gioco copia lo stato corrente incluse le code in corso. Quello da riga di comando crea una nuova partita per ogni seme. Gli shock e il rumore individuale dipendono da seme, giorno, soggetto e canale. Gli esiti delle missioni usano uno stato casuale distinto, che avanza quando si effettuano certe scelte. Quindi i rami condividono il calendario esterno anche se fanno un numero diverso di ordini.
+
+- Osservazione lascia lavorare il mondo e completa gli ordini ereditati.
+- Soccorsi usa mediazione, verifica e aiuto nelle zone con più tensione rispetto ai servizi.
+- Opposizione tenta di acquisire fiducia, patti, accesso ai media e credito occidentale, poi il Palazzo. Passa al sostegno delle istituzioni dopo il cambio.
+- Pressione ruota fra i distretti usando scioperi, voci coperte e presidi.
+
+## Variante del laboratorio con legami personali
+
+[legami.cfg](../scenari/legami.cfg) duplica [crisi.cfg](../scenari/crisi.cfg) aggiungendo la sola riga `contacts=1`. I due file inizializzano gli stessi abitanti, quartieri, opinioni, fondi e agenti. Se il file richiede i contatti, deve specificare anche `sandbox=1` indipendentemente dall'ordine delle chiavi. Il programma valida il file prima di applicare le opzioni della riga di comando. Una seconda dichiarazione di una stessa chiave oppure una combinazione non ammessa causa un errore e lascia intatta la configurazione precedente.
+
+```sh
+./build/cintel --scenario scenari/crisi.cfg --seed 1994 --days 90 --compare 20 --csv /tmp/classico.csv
+./build/cintel --scenario scenari/legami.cfg --seed 1994 --days 90 --compare 20 --csv /tmp/legami.csv
+```
+
+Per ogni politica allineare le righe per seme e confrontare giorni-persona, picco, consenso, servizi e numero di cambi di governo. Nei due rami le estrazioni per le missioni partono dallo stesso stato. Il calendario delle notizie personali usa una funzione distinta di seme, giorno, persona e tipo di legame, senza estrazioni dal generatore delle missioni.
+
+| Campo C++ | Intervallo e significato |
+|---|---|
+| `Config::contacts` | Falso per la campagna e il laboratorio classico |
+| `Person::contacts[0]` | Vicino con lo stesso centro di residenza |
+| `Person::contacts[1]` | Collega con lo stesso centro di lavoro |
+| `Contact::person` | Indice stabile in `World::people`, pari a -1 quando i legami sono spenti |
+| `Contact::trust` | Fiducia diretta nella fonte tra 5 e 95 a rete attiva |
+| `Contact::report` | Stima personale del consenso civile tra 0 e 100 |
+| `Contact::lastDay` | Ultimo giorno di ricezione, zero prima del primo rapporto |
+| `Person::influence` | Correzione del segnale sociale da -8 a +8 |
+| `Person::returnBias` | Variazione della probabilità di rientro da -10 a +10 punti percentuali |
+
+La coppia di contatti è direzionale e stabile. Il calcolo giornaliero legge una copia dei valori della sera precedente. I dettagli delle regole e i limiti sono nella sezione dedicata di [DESIGN.md](DESIGN.md).
+
+## Picco e durata degli sfollamenti
+
+Un numero di sfollati a fine periodo descrive una sola giornata. Per confrontare crisi di diversa durata il CSV di `--compare` conserva le sedici colonne iniziali e aggiunge quattro campi. Il CSV della cronologia giornaliera mantiene le sue quattordici colonne. Le intestazioni seguono la lingua attiva.
+
+| Campo italiano | Campo inglese | Significato |
+|---|---|---|
+| `picco_sfollati` | `displaced_peak` | Massimo numero di persone sfollate nello stesso giorno |
+| `giorno_picco` | `peak_day` | Primo giorno del calendario in cui si raggiunge quel massimo positivo. Zero se non vi sono sfollati |
+| `giorni_persona` | `person_days` | Somma delle presenze giornaliere in stato di sfollamento |
+| `giorni_osservati` | `observed_days` | Numero di giornate effettivamente campionate, comprese quelle con zero sfollati |
+
+Il calcolo `ci::displacement(world, afterDay)` legge le sole righe disponibili di `history` con giorno strettamente successivo ad `afterDay`. Il ramo che parte al giorno 20 per trenta giorni comprende i giorni da 21 a 50. Una finestra vuota restituisce quattro zeri. Una persona lontana da casa per tre giorni genera tre giorni-persona. Tre persone sfollate per un solo giorno producono la stessa somma e un picco maggiore. La misura cumulata non distingue individui unici o episodi ripetuti. Per confrontare durate diverse si può dividere la somma per i giorni osservati, solo quando questi sono positivi.
+
+### Caso riproducibile nel laboratorio
+
+```sh
+./build/cintel --lang it --scenario scenari/crisi.cfg --seed 1994 --days 90 --compare 1 --csv /tmp/sfollamenti.csv
+```
+
+| Politica | Sfollati al giorno 91 | Picco | Primo giorno del picco | Giorni-persona dal giorno 2 al 91 |
+|---|---:|---:|---:|---:|
+| Osservazione | 482 | 496 | 66 | 32.680 |
+| Soccorsi | 478 | 493 | 80 | 28.083 |
+| Opposizione | 517 | 522 | 88 | 33.716 |
+| Pressione | 486 | 499 | 88 | 32.209 |
+
+In questa prova il ramo Soccorsi termina con quattro sfollati in meno rispetto a Osservazione. Sommando tutte le giornate si rilevano 4.597 giorni-persona in meno. Il risultato dipende dal modello, dallo scenario e dal seme scelti. Le misure si ricavano dai dati già presenti in archivio senza consumare estrazioni casuali. Per confronti su intervalli storici remoti occorre considerare il limite di conservazione della cronologia.
+
+## Due indici di consenso
+
+Il consenso nazionale è la media intera delle lealtà individuali, sulla scala 0–100 orientata al movimento civile. L'indice per sito assegna a ciascun individuo una sede sintetica di casa e una di lavoro nel rispettivo distretto. I conteggi ricavati dal disco DOS sommano a 808 sedi. La costante `sites` in [World::stats](../sim/sim.cpp) li elenca nell’ordine dei [26 centri](../sim/luoghi.inc). Si calcola la media intera di ciascuna sede e poi la media delle sedi non vuote. Il primo indice dà lo stesso peso agli individui, il secondo alle sedi frequentate. Le due serie possono divergere.
+
+L'aggregazione alternativa si ispira ai riscontri del codice DOS. Le sedi individuali, la granularità giornaliera e la scala continua del modello impediscono un confronto numerico diretto con una partita DOS. Nel programma storico i punteggi più bassi favoriscono l'opposizione. Nell'edizione corrente il verso è invertito.
+
+## Archivi e localizzazione
+
+La campagna e il laboratorio classico continuano a scrivere SAO_3. Solo un laboratorio con legami attivi usa SAO_4. La versione identifica la variante. Dopo gli effetti pendenti SAO_4 contiene il numero atteso di persone e il numero di contatti per persona, fissato a due. Seguono le due correzioni individuali e i valori dei contatti. Il caricatore controlla dimensioni, indici, domicilio e lavoro condivisi, assenza di collegamenti a se stessi e duplicati, date e intervalli. Eventuali errori lasciano intatta la partita. È possibile riprendere anche senza il file esterno dello scenario. Le versioni del programma precedenti alla variante non leggono SAO_4.
+
+Ogni salvataggio contiene un'identificazione di versione, un controllo d'integrità non crittografico, la configurazione, il generatore casuale, gli indicatori, le persone, gli agenti, i due testi dei dispacci e dell'esito, la serie storica e gli effetti pendenti. Il caricamento ricostruisce le parti immutabili dal seme e dalla versione, valida una copia temporanea e la sostituisce alla partita solo a controlli completati. La scrittura rinomina un file temporaneo nella stessa directory. Il limite di lettura è 4 MiB. Il formato non importa archivi DOS.
+
+La cronologia registra una riga per giorno, a partire dalla creazione del mondo. Ogni avanzamento campiona il nuovo giorno dopo le missioni, la società e il governo. La riga corrente resta aperta fino al prossimo avanzamento. Ogni ordine confermato aggiorna subito il saldo su quella stessa riga, anche in pausa. Un ordine rifiutato lascia il saldo intatto. Il salvataggio e il CSV riportano quindi la disponibilità effettiva del momento. Per esempio al giorno 1, con fondi iniziali 120, un’osservazione da 3 crediti lascia 117 nella colonna bilancio.
+
+Al caricamento di un archivio SAO_2 o SAO_3 precedente alla correzione il modello usa il saldo effettivo del mondo per la sola riga corrente. Le righe di giorni già trascorsi conservano i valori memorizzati, che possono precedere le spese effettuate in pausa. Gli importi mancanti non si possono ricostruire con certezza.
+
+Si conservano al massimo 512 dispacci e 7.300 giorni storici. Al superamento della soglia si scartano rispettivamente i 64 o i 365 record più vecchi. Gli indicatori persistenti restano nel mondo. Per serie estese esportare periodicamente il CSV. Il limite tecnico di avanzamento è il giorno 1.000.000.
+
+Le descrizioni dei ruoli e degli stati derivano da identificatori numerici. Le tabelle bilingui degli ordini sono indicizzate nello stesso ordine. Ogni nuovo messaggio deve fornire le due traduzioni. La lingua della sessione prevale su quella del salvataggio. Si consiglia di rieseguire la prova di equivalenza dopo qualsiasi modifica. Per cambiamenti a geometria, identificatori o generazione di nomi e collegamenti, occorre aumentare la versione dell'archivio oppure migrare esplicitamente i dati.
+
+## Interventi iniziali per distretto
+
+Il formato `district.ID.campo=valore` usa un ID decimale da 0 a 25 senza zeri iniziali. Le chiavi sono comuni alle due lingue. I cinque valori ammessi sono interi tra 0 e 100. Le chiavi assenti lasciano invariata la generazione ordinaria.
+
+| Campo | Effetto iniziale |
+|---|---|
+| support | Media esatta delle lealtà iniziali e correnti nel centro. Si traslano le preferenze e si distribuisce il residuo entro gli estremi. Cambiano anche le opinioni di riferimento e la propensione locale |
+| services | Servizi e corrispondente variazione del bisogno dei residenti |
+| rumors | Voci e dispersione dell'opinione individuale |
+| supply | Scorte, con effetto inverso sul bisogno |
+| tension | Tensione e timore iniziale |
+
+| ID | Centro | ID | Centro |
+|---:|---|---:|---|
+| 0 | Santa Helena | 13 | Matto Hanmos |
+| 1 | Carrillos | 14 | La Paz |
+| 2 | Iguala | 15 | Compos Reynosa |
+| 3 | Morelos | 16 | Sierra Compos |
+| 4 | San Reynosa | 17 | Los Melinos |
+| 5 | Diablo Domingo | 18 | Marsala |
+| 6 | Nueva Laguana | 19 | Paranos |
+| 7 | Porta Loreto | 20 | Mesa Caldera |
+| 8 | Ometepe | 21 | La Verde |
+| 9 | Los Verado | 22 | Monte Atacama |
+| 10 | Mesa Grande | 23 | San Jerez |
+| 11 | Tapajos | 24 | Estanchias Goucho |
+| 12 | San Valpraiso | 25 | Cape Paulo |
+
+```sh
+./build/cintel --scenario scenari/controllo.cfg --place 1
+./build/cintel --scenario scenari/ospedale.cfg --place 1
+```
+
+Entrambi usano il seme 1994. Cambia solo `district.1.services`. L'intervento è applicato dopo la generazione, senza consumare estrazioni casuali, prima della prima osservazione nazionale e dell'indice per sito. Nuova partita conserva gli interventi della configurazione attiva. Valori iniziali li rimuove. In campagna i valori locali restano soggetti all'errore dei rapporti.
+
+SAO_3 memorizza i 130 campi locali anche quando il file di scenario esterno è assente. I salvataggi preliminari SAO_2 sono letti senza interventi locali. Le vecchie build non leggono SAO_3. Le prove hanno confrontato byte per byte le 720 campagne di regressione prima e dopo l'estensione. Per testare la migrazione si può passare un archivio SAO_2 come primo argomento a `/tmp/cintel-tests`.
+
+## Seguire Fabio Cruz
+
+Eseguire dalla radice dei sorgenti. La prima prova richiede solo C++20 e i file locali dello scenario. Il terzo comando apre il gioco compilato.
+
+```sh
+g++ -std=c++20 -Wall -Wextra -Wpedantic -Isim tests/sim_legami.cpp sim/sim.cpp sim/io.cpp -o /tmp/sim_legami
+/tmp/sim_legami
+./build/cintel --scenario scenari/legami.cfg --seed 1994 --place 9
+```
+
+A Los Verado avanza di 60 giorni senza ordini. Al giorno 61 premi P, seleziona Fabio Cruz alla seconda riga della prima pagina e apri Legami. Seleziona un nome per seguire la fonte. Indietro, Esc o clic destro ripristinano la persona e la pagina precedenti. Profilo mostra di nuovo la scheda individuale. Una stima assente è ignota. Una stima scaduta rimane consultabile e smette di contribuire al segnale.
+
+Il test verifica percezioni del giorno 60, ricezione il 61 e correzioni +8 e −10. Ricostruisce anche l'estrazione giornaliera di rientro senza modificare lo stato del gioco. Il giorno 61 la probabilità assistita scende dal 38% al 28% ed esce 28. Fabio resta in rifugio fino al giorno 62 incluso. Il giorno 63 la soglia è 30 ed esce 5. Cercalo a Santa Helena, prima riga della pagina 2. In [DESIGN.md](DESIGN.md#due-segnali-di-segno-opposto-per-fabio-cruz) trovi l'interpretazione e i limiti del confronto.

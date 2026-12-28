@@ -1,0 +1,140 @@
+# Central Intelligence Redux · Avvio e riferimento tecnico
+
+Edizione nativa sperimentale dello studio Melchior per Debian x86-64. Dirigi tre reparti, segui la vita dei distretti e osserva cosa accade dopo un passaggio di governo. La campagna si apre in pausa. Il laboratorio consente di confrontare le conseguenze di diverse decisioni nella stessa situazione.
+
+**Avvio del pacchetto** — Entra nella cartella estratta ed esegui `./cintel`. Per l'inglese usa `./cintel --lang en` oppure il pulsante IT/EN. Conserva accanto al programma la cartella `arte/` e la libreria `libSDL3.so.0` se inclusa. Puoi lanciare il binario anche da un'altra directory. Se il pacchetto è compilato con SDL3 di sistema, occorre la libreria di sistema `libsdl3-0`. Gli argomenti relativi, ad esempio un file di scenario, si riferiscono alla directory di lavoro.
+
+**English** — Run `./cintel --lang en` in the extracted folder. The game starts paused. Open **Briefing** for the campaign objective or **New** for the sandbox. Press **F1** for controls. Press **L** to switch languages and save your preference. Game guides are in `manuali/edizione/`.
+
+## Prima missione
+
+1. Apri **Dossier** per conoscere l'obiettivo politico. Con **Prosegui** torni alla carta.
+2. Scegli un centro e leggi **Stato**. La voce Fonti indica l’affidabilità delle stime locali. Un confronto con il livello **Servizi** aiuta a individuare i centri in difficoltà.
+3. Scegli un reparto o uno dei 27 operativi in **Agenti**. In **Assegna missione** seleziona **Osservazione**. Controlla destinazione, costo, durata e rischio, poi conferma.
+4. Avanza con **+1**. I dispacci locali portano al centro interessato. Il registro conserva anche gli eventi meno recenti.
+5. Le conseguenze di un cambio di governo continuano dopo l'esito. In **Nuova** puoi scegliere fra campagna e laboratorio. Salva prima di iniziare una nuova partita.
+
+## Comandi
+
+| Tasto | Azione |
+|---|---|
+| Frecce sinistra e destra | Seleziona un altro centro. Anche i villaggi senza etichetta sono selezionabili sulla carta |
+| Spazio, 1, 2, 3 | Pausa o ripresa, poi tre velocità di circa 2,1 s, 850 ms e 240 ms per giorno |
+| Invio | Avanza di un giorno sulla carta oppure attiva il comando evidenziato da Tab |
+| D, M, T, I | Dossier, livello cartografico, andamento nazionale, stato locale |
+| A, P, O | Agenti, persone, ordini |
+| R, C | Registro dei dispacci, esportazione di `cronologia.csv` |
+| N, B | Nuova partita, confronto nel laboratorio |
+| F, F5, F9 | Archivio, salva, carica. F5 sostituisce la posizione attiva delle tre disponibili |
+| L, S, F11 | Lingua, effetti sonori, schermo intero |
+| F1, Esc, tasto destro | Guida. Esc e tasto destro tornano alla carta o aprono l'archivio |
+| Tab, Maiusc+Tab | Scorri i comandi in avanti o indietro |
+
+I pannelli mettono in pausa la simulazione. Salva prima di chiudere il programma. Non è previsto il salvataggio automatico. Il pulsante della lingua e il tasto L agiscono anche sui dispacci storici e sugli esiti. La preferenza è scritta in `lingua.txt`. Il parametro `--lang` agisce sulla singola esecuzione. Italiano predefinito.
+
+Il percorso di salvataggio, indicato in Archivio, proviene da `SDL_GetPrefPath("Melchior", "Cintel")`, di solito `~/.local/share/Melchior/Cintel/`. Si può specificare `--data DIR`. Le partite `partita1.sav`, `partita2.sav` e `partita3.sav` contengono il mondo, le decisioni pendenti e la configurazione dello scenario. Campagna e laboratorio classico salvano in SAO_3. Solo il laboratorio con legami personali usa SAO_4 per memorizzare anche i due contatti di ciascuna persona, la fiducia, i resoconti con data di ricezione e gli effetti locali. Puoi riaprire SAO_2 e SAO_3 nel modello classico. Le build precedenti a questa estensione non leggono SAO_4. Il caricamento conserva la lingua attiva e non richiede il file di scenario originario. La selezione corrente dell'interfaccia torna al Parlamento dopo il caricamento.
+
+Effetti sonori PCM originali. Il tasto S o il pulsante in Archivio scrive `audio.txt`. Il volume si imposta all'avvio, ad esempio `CINTEL_VOLUME=35 ./cintel`. L'intervallo è 0–100 e il valore normale è 70. Zero disattiva l'audio per la sessione. In assenza di periferica la simulazione resta giocabile.
+
+## Leggere la carta anche senza colore
+
+In **Carta**, i rombi indicano i centri abitati. Due lettere distinguono il Palazzo di Estanchias Goucho (**P**) e il quartier generale del rivale a Nueva Laguana (**Q**). Premi **M** per cambiare livello o scegli un pulsante in alto a destra sulla carta. I 26 simboli dei livelli tematici mantengono lo stesso significato anche nei villaggi. Le soglie sono inclusive.
+
+| Livello | Triangolo verso il basso | Quadrato | Triangolo verso l'alto |
+|---|---|---|---|
+| Consenso al movimento civile | 0–39%, rosso | 40–54%, grigio | 55–100%, azzurro |
+| Tensione | 0–40%, verde | 41–60%, oro | 61–100%, rosso |
+| Servizi | 0–39%, rosso | 40–59%, oro | 60–100%, verde |
+
+La legenda riporta gli intervalli del livello attivo e distingue **stime locali** in campagna e **dati esatti** nel laboratorio. Per leggere la percentuale di un villaggio senza targhetta, selezionalo con le frecce o portaci sopra il puntatore. Un triangolo rivolto in alto è un segnale di pericolo nel livello Tensione e un indice di buona copertura nel livello Servizi.
+
+## Scegliere la variante del laboratorio
+
+Apri **Nuova → Laboratorio sandbox** e usa **Legami personali** con un clic oppure Tab e Invio. Alla prima apertura i legami sono disattivati. La scelta vale soltanto per la partita che avvii con **Inizia partita**. Esc o la chiusura del pannello lasciano intatto il mondo corrente. Se apri Nuova durante una partita, il pannello riprende la configurazione attiva. **Valori iniziali** ripristina i parametri e spegne i legami. Selezionare **Campagna** li disattiva e ripristina il controllo della scadenza.
+
+La testata della carta indica **LAB / CLASSICO** o **LAB / LEGAMI**. Il Dossier e il pannello di confronto mostrano anche il nome del modello. Nel modello a legami personali ogni residente e unità ha due fonti stabili, un vicino e un collega. Resoconti del giorno precedente possono modificare la percezione del consenso. Per chi è sfollato, contatti nel centro di origine possono modificare anche la probabilità di rientro. L'effetto può avere segni diversi.
+
+### Leggere i legami di una persona
+
+Seleziona un centro sulla carta e premi **P**. Scegli un nome e apri **Legami**. Questa scheda compare soltanto nella variante attiva. Le frecce sotto l'elenco cambiano pagina e selezionano la prima persona visibile. Puoi usare il mouse o raggiungere i pulsanti con Tab e confermare con Invio.
+
+- I tetti indicano il vicino e la valigetta il collega. Per ogni fonte trovi il distretto attuale, la fiducia personale su 100 e l'ultima stima del consenso al movimento civile.
+- La percezione risale alla sera precedente il giorno di ricezione. Un rapporto ricevuto il giorno 61 resta attivo nei giorni 61, 62 e 63 con peso decrescente. Dal giorno 64 risulta scaduto. Se la fonte non ha ancora riferito nulla, la scheda lascia la stima assente. Uno 0% esplicito è una stima ricevuta.
+- Il segnale di opinione può cambiare fino a 8 punti in ciascun senso. La persona lo assimila gradualmente. Per uno sfollato la correzione rientro varia la probabilità giornaliera di tornare a casa fino a 10 punti percentuali in più o in meno, se le condizioni locali o gli aiuti consentono il rientro.
+
+Premi sul nome di una fonte per entrare nella sua scheda anche fuori dal distretto. **Profilo** mostra i dati individuali. **Indietro** nella scheda Legami, Esc o il tasto destro ripercorrono le fonti una alla volta, ripristinando ogni volta persona, centro e pagina. Dalla scheda iniziale Esc torna al profilo. La **X** chiude il pannello e lascia selezionato sulla carta il distretto corrente. Il cambio di lingua con **L** conserva il percorso. Aprire altre finestre o tornare alla carta lo azzera.
+
+## Scenari e prove sperimentali
+
+I cinque file inclusi servono a isolare due ipotesi e a giocare la campagna.
+
+| Scenario | Uso |
+|---|---|
+| `sao.cfg` | Campagna iniziale |
+| `crisi.cfg` | Crisi nel laboratorio classico |
+| `legami.cfg` | Stessa crisi, con `contacts=1` |
+| `controllo.cfg` | Carrillos con servizi iniziali a 75 |
+| `ospedale.cfg` | Carrillos con servizi iniziali a 15 |
+
+La chiave `contacts` accetta 0 oppure 1. Se assente, vale 0. Per attivarla, nello stesso file indica `sandbox=1`. Il programma convalida il file prima di applicare `--sandbox`, quindi rifiuta una configurazione incoerente anche con quell'opzione. Indica un solo `--scenario` per esecuzione. Per confrontare due modelli mantieni uguali seme, durata e parametri e usa file di output distinti.
+
+Dal pacchetto usa i comandi qui sotto. Nei sorgenti sostituisci `./cintel` con `./build/cintel`.
+
+```sh
+./cintel --scenario scenari/sao.cfg
+./cintel --sandbox --seed 1994
+./cintel --scenario scenari/legami.cfg
+./cintel --lang it --scenario scenari/crisi.cfg --seed 1994 --days 90 --compare 1 --csv classico.csv
+./cintel --lang it --scenario scenari/legami.cfg --seed 1994 --days 90 --compare 1 --csv legami.csv
+./cintel --scenario scenari/ospedale.cfg --place 1
+./cintel --scenario scenari/controllo.cfg --place 1
+./cintel --lang it --days 119 --policy opposition --csv campagna.csv
+./cintel --lang en --scenario scenari/crisi.cfg --days 90 --compare 20 --csv branches.csv
+```
+
+- `--place N` sceglie il centro iniziale da 0 a 25. Il Palazzo è nel centro 24, il Parlamento nello 0, il Consiglio regionale nell'1 e il quartier generale del rivale nel 6.
+- `--scenario FILE` legge parametri testuali. I casi ospedale e controllo cambiano soltanto `district.1.services`, da 15 a 75. Il pulsante **Valori iniziali** in Nuova rimuove le variazioni locali. Per gli altri parametri consulta [SIMULAZIONE.md](SIMULAZIONE.md).
+- `--days N` avanza di N giorni dal giorno 1, senza grafica. Ammessi 0–3650 avanzamenti. Le politiche automatiche disponibili con `--policy` sono `observe`, `relief`, `opposition` e `pressure`. Senza politica si osserva.
+- `--csv FILE` esporta la cronologia della sessione calcolata. Con `--compare N` esporta un esito aggregato per ciascuna delle quattro politiche, per N semi consecutivi a partire dal seme dello scenario o da `--seed`. Da 1 a 10.000 semi. Senza durata il confronto usa 30 giorni. Le prove più estese richiedono tempo.
+- In gioco **Confronta politiche** parte da quattro copie del mondo corrente e usa orizzonti di 7, 30 o 90 giorni. Come nel CSV di confronto, il picco degli sfollati, la prima data del massimo e i giorni-persona escludono il giorno iniziale. Il calendario degli eventi esogeni è condiviso. L'ordine delle missioni può differenziare l'estrazione degli esiti.
+
+## Compilazione dai sorgenti
+
+Servono un compilatore C++20, CMake 3.20 o superiore e uno strumento di build. Prove effettuate su Debian 13 x86-64 con GCC 14, CMake 4 e Ninja. Nel repository pubblico CMake trova SDL3 tramite `find_package`. Su Debian 13 servono `build-essential`, `ninja-build`, `cmake` e `libsdl3-dev`. Per compilare i sorgenti pubblici aggiungi `python3-pil` e `fonts-dejavu-core`. Con le dipendenze presenti la compilazione funziona offline.
+
+Se manca `arte/tipi.bin`, CMake usa `tools/caratteri.py` per generare solo `build/arte/tipi.bin` dal carattere di sistema DejaVu Sans Bold con Pillow. Il generatore dei caratteri funziona senza NumPy né SciPy. Dopo la compilazione, `cmake --install build --prefix build/pacchetto` include il file generato. La prova `python3 tools/verifica_vedute.py build` usa lo stesso file quando manca quello nei sorgenti. Una copia locale che contiene già `arte/tipi.bin` salta la generazione. Giocare dal pacchetto installato non richiede Python o caratteri di sistema.
+
+Su Linux x86-64 è supportata anche una copia locale facoltativa, provata con SDL 3.2.10, con intestazioni in `dipendenze/SDL3/include/SDL3/` e libreria in `dipendenze/SDL3/lib/libSDL3.so.0`. Per ignorarla e scegliere la versione di sistema aggiungi `-DCINTEL_SYSTEM_SDL=ON` alla configurazione.
+
+```sh
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j4
+ctest --test-dir build --output-on-failure
+cmake --install build --prefix build/pacchetto
+./build/cintel
+```
+
+La build con libreria locale cerca SDL nella propria directory tramite `$ORIGIN`. Il caricamento dei dati parte da `SDL_GetBasePath()`. Restano necessarie le normali librerie di sistema della distribuzione, incluse quelle grafiche e audio collegate da SDL. Verifica con `ldd ./build/cintel`. Le note di licenza sono in `dipendenze/SDL3/COPYRIGHT` e `dipendenze/DEJAVU-COPYRIGHT`, copiate nella radice del pacchetto. Il gioco usa caratteri bitmap prodotti a partire da DejaVu Sans Bold. Le risorse pronte all'uso non richiedono Python.
+
+## Prove senza schermo e localizzazione
+
+```sh
+./build/cintel --data build/prova-it --lang it --gallery build/catture/it
+./build/cintel --data build/prova-en --lang en --gallery build/catture/en
+./build/cintel --data build/prova-legami --lang it --scenario scenari/legami.cfg --gallery build/catture/legami
+./build/cintel --place 24 --snapshot build/palazzo.bmp
+./build/cintel --sandbox --days 35 --policy relief --snapshot build/isola.bmp
+CINTEL_VOLUME=0 ./build/cintel --data build/prova-muta --self-test
+```
+
+Le catture sono BMP indicizzati 960 × 540. La galleria standard genera 14 viste. Con `--scenario scenari/legami.cfg` si aggiunge `15-legami.bmp`, la scheda di Fabio Cruz al giorno 61 a Los Verado dopo 60 giorni senza ordini. La prova verifica la navigazione fra le due fonti e il ritorno alla pagina iniziale senza far avanzare il generatore casuale. Controlla anche il selettore con mouse e tastiera, l’annullamento, il reset, il passaggio alla campagna e la ripresa in un’altra lingua dopo 35 giorni simulati. `--gallery` percorre le viste applicative con gli stessi comandi della prova `--self-test`. Il collaudo usa una sottocartella `test-ui/` separata dai salvataggi del giocatore. Prova le aree cliccabili dei 26 centri sui quattro livelli, un incarico, la ricarica in altra lingua, i pannelli, gli esiti e la tastiera. Esegui le prove di navigazione con la partita iniziale, senza avanzamenti da riga di comando e con fondi sufficienti per l'osservazione. I quattro test CTest comprendono l’interfaccia nelle due lingue, la simulazione generale e la verifica numerica di Fabio Cruz (`sim_legami`). Le asserzioni dei test restano attive anche in Release.
+
+Per aggiungere una voce dell'interfaccia usa `UI::t` con testo italiano e inglese negli stessi punti di disegno. Mantieni i caratteri accentati in UTF-8 nell'intervallo latino occidentale. I profili e le azioni dipendono dagli identificativi del modello. Ogni dispaccio ed esito conserva le due traduzioni. Dopo aver modificato il testo genera entrambe le gallerie e verifica i pannelli più densi.
+
+## Architettura e limiti
+
+- `sim/` contiene il modello deterministico, indipendente dal rendering e da SDL. Un giorno è un passo di simulazione. Il cambio di velocità varia l'intervallo di presentazione. Le pause e la frequenza dei fotogrammi non generano estrazioni casuali.
+- `src/pixel.hpp` gestisce indici a 8 bit e palette RGB di 256 colori. Solo nell'ultimo passaggio `src/main.cpp` espande gli indici in ARGB per SDL3. Lo schermo conserva il 16:9 e il filtro a pixel nitidi. La finestra può mostrare bande laterali o superiori.
+- `src/ui.cpp` e `src/panels.cpp` registrano gli stessi bersagli per mouse e tastiera. Le etichette della carta cercano spazio libero intorno ai centri. Le vedute opzionali `arte/luogo0.idx` fino a `arte/luogo25.idx` usano 278 × 70 indici ciascuna. In assenza di una veduta valida appare il panorama generico del tipo di centro.
+- La nuova edizione interpreta l'ambientazione e i risultati dell'analisi DOS. Riprende luoghi, reparti e istituzioni, introduce dinamiche proprie e non importa i salvataggi DOS. I siti di casa e lavoro sono sintetici. Le destinazioni degli ordini operano a livello distrettuale. La cronologia conserva al massimo 7.300 giorni e il registro fino a 512 dispacci.
+- Le formule sono ipotesi ludiche. I confronti misurano il comportamento del modello. Per regole, condizioni di vittoria, bilanciamento e limiti vedi [DESIGN.md](DESIGN.md). Le verifiche automatiche senza schermo non misurano la qualità su un monitor fisico o sulle casse del giocatore.

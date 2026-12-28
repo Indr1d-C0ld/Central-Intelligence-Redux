@@ -1,0 +1,210 @@
+Guida del giocatore
+Campagna e laboratorio. Segui una crisi locale, confronta quattro politiche e scopri come i legami personali possono cambiare la vita dell’isola.
+EDIZIONE NATIVA    /    LINUX X86-64    /    ARCHIVI SAO_3 E SAO_4
+---
+Indice
+#Un’isola dopo il golpe
+La giunta gode di un sostegno reale. A Nueva Laguana il rivale cerca di riunire l’opposizione. Il petrolio e la chimica tengono in piedi l’economia, mentre la Cina e gli interessi occidentali si contendono le concessioni. Dirigi tre reparti. Il tuo mandato è favorire una transizione civile duratura.
+Nel laboratorio puoi anche lasciare l’isola a se stessa. Salva uno stesso giorno e confronta percorsi diversi. Un paese può cambiare governo più volte senza migliorare i servizi.
+#Tra il disco e il nuovo modello
+L’edizione DOS fornisce ambientazione, luoghi, reparti e l’obiettivo del Palazzo. Questa edizione introduce regole proprie per memoria individuale, sfollamento, contratti, crisi, patti ed elezioni. I nomi delle persone sono generati. Ogni esperimento descrive il comportamento del gioco.
+!Scegli una voce dell’indice per aprire il capitolo. Il collegamento in basso a destra riporta qui.
+---
+La prima giornata
+@01-carta|Fig. 1  /  La campagna si apre in pausa, con Santa Helena selezionata.
+#Installazione e lingua
+Estrai la cartella Linux x86-64 su Debian. Tieni insieme cintel, arte, scenari e la libreria SDL3 se inclusa. Altrimenti serve libsdl3-0 di sistema. Apri qui un terminale e avvia il gioco.
+$./cintel --lang it
+Dai sorgenti segui README.md. Se manca arte/tipi.bin, CMake genera i glifi da DejaVu Sans Bold con Python e Pillow. Su Debian servono python3-pil e fonts-dejavu-core.
+Premi L o scegli IT/EN per cambiare lingua durante la partita. La scelta fatta nell’interfaccia rimane agli avvii successivi. La schermata Dossier, tasto D, presenta mandato e scadenza.
+#Il tuo primo rapporto
+1. Parti dai valori iniziali con seme 1994. Premi O su Santa Helena. Mantieni la specialista politica Irene Alba e seleziona Osservazione. Leggi rischio del 9%, costo di 3 crediti e durata di 2 giorni.
+2. Conferma l’ordine. Il tempo resta fermo. Dalla carta premi Invio due volte per raggiungere il giorno 3. Con questo seme il rapporto arriva e la qualità delle fonti è al 99%.
+3. Premi R per leggere i dispacci e P per controllare i profili dei presenti. Apri un solo pannello alla volta. Esc ti riporta alla carta.
+---
+Comandi e tempo
+La simulazione parte in pausa. L’apertura di un pannello ferma il calendario. Alla chiusura scegli se riprendere. I comandi per aprire le singole funzioni si usano dalla carta.
+|Clic sinistro|Seleziona un centro, un agente o un comando. Passa sui villaggi per leggere i nomi.
+|Clic destro, Esc|Chiude il pannello corrente. Dalla carta apre l’Archivio.
+|Tab, Maiusc+Tab|Scorre i comandi visibili nei due sensi. Invio attiva il comando a fuoco.
+|Frecce sinistra e destra|Passano al distretto precedente o successivo.
+|Spazio|Mette in pausa o riprende alla velocità più lenta.
+|1, 2, 3|Un giorno ogni 2,1 secondi, 850 millisecondi o 240 millisecondi.
+|Invio, pulsante +1|Avanza di un giorno dalla carta senza comando a fuoco.
+|M, I|Cambia livello cartografico. Apre lo Stato locale.
+|D, T|Apre il Dossier o l’Andamento nazionale.
+|A, P, O|Apre Agenti, Persone oppure Ordini.
+|R, C|Mostra il Registro dei dispacci o esporta la cronologia in CSV.
+|N, B|Nuova partita oppure confronto delle politiche nel laboratorio.
+|F, F5, F9|Archivio, salvataggio rapido e caricamento della posizione attiva.
+|L, S|Cambia lingua oppure attiva e disattiva gli effetti sonori.
+|F1, F11|Guida rapida e schermo intero.
+#Suoni e segnalazioni
+Gli effetti brevi distinguono selezione, invio, conferma, rifiuto, dispaccio, allerta e archivio. Il gioco ricorda la preferenza audio. Il volume iniziale accetta interi da 0 a 100, con 70 predefinito. Il valore 0 permette l’avvio silenzioso.
+$CINTEL_VOLUME=0 ./cintel
+---
+Come leggere la carta
+@14-stato|Fig. 2  /  Stato locale riunisce persone, servizi, impegni e centri collegati.
+#Quattro letture dello stesso luogo
+Premi M per cambiare livello. Sulla carta base P indica il Palazzo a Estanchias Goucho e Q il quartier generale a Nueva Laguana. Il Parlamento è a Santa Helena, il Consiglio regionale a Carrillos.
+Il consenso riguarda il movimento civile anche quando governa. Ogni simbolo segue la legenda del livello. Una tensione alta segnala pericolo.
+|Triangolo verso il basso|Valori bassi. Consenso 0–39, tensione 0–40, servizi 0–39.
+|Quadrato|Valori medi. Consenso 40–54, tensione 41–60, servizi 40–59.
+|Triangolo verso l’alto|Valori alti. Consenso 55–100, tensione 61–100, servizi 60–100.
+Il laboratorio mostra dati esatti. In campagna le voci rendono meno precise le stime locali. Un’osservazione riuscita aggiorna le fonti. La qualità cala di un punto al giorno fino al minimo locale.
+#Il distretto visto da vicino
+Con I leggi scorte, danni, popolazione presente, unità e sfollati. Controlla se è in vigore un patto e quanti giorni restano di coprifuoco, sciopero, presidio o soccorso. I collegamenti contano per il movimento di persone, merci e informazioni.
+!Prima di spiegare una crisi, controlla i centri collegati e i dispacci precedenti.
+---
+Civili, unità e memoria
+@04-persone|Fig. 3  /  Il pannello Persone elenca i presenti nel distretto selezionato.
+#Segui una persona
+Premi P. Cambia pagina con le frecce sotto l’elenco, scegli un nome e confronta casa, lavoro e attività. Una fonte è espressa da 0 a 5. Con almeno tre livelli conosci lealtà iniziale e corrente, timore, bisogno e memoria. Nel laboratorio i profili sono aperti.
+Il campione comprende 52 persone per centro e otto figure di vertice, in tutto 1.360. Il pendolarismo e le attività quotidiane sono aggregati per giorno. Le persone cambiano distretto.
+#Decisioni che restano
+Il ricordo di uno sfollamento o di un coprifuoco aumenta l’indice di memoria. Gli aiuti lo riducono. L’effetto svanisce lentamente e può modificare la lealtà anche dopo il ritorno a casa. La percezione individuale dipende anche dalle voci e da casa, lavoro e luogo attuale.
+Polizia e guarnigioni reagiscono alle crisi vicine. I ribelli cercano zone favorevoli e rifornimenti. Medici, trasportatori, studenti e redazioni influenzano servizi, scorte e circolazione delle notizie. I consigli locali possono aderire spontaneamente alla coalizione.
+#Legami personali
+Nel laboratorio puoi attivare un vicino e un collega per persona. Fiducia e vicinanza facilitano le notizie, il coprifuoco le ostacola. Le voci le rendono imprecise. Un messaggio da casa può incoraggiare o ritardare il rientro di uno sfollato. Segui un caso a pagina 16.
+---
+I tre reparti
+@06-ordini|Fig. 4  /  Prima della conferma controlla agente, destinazione, fondi, durata e rischio.
+#Una squadra per ogni competenza
+Politica, Propaganda e Militare dispongono ciascuno di uno specialista e otto agenti. Premi A, scegli un nominativo e apri Ordini. Puoi cambiare agente e destinazione anche nel pannello O. Lo specialista è più esperto. La classe di un agente è distinta dalla difficoltà della partita.
+La conferma impegna il costo e l’agente. Puoi affidare altre missioni a persone libere. Lo stesso ordine è riservato a una sola persona per distretto. Un messaggio indica perché un’azione è bloccata. La missione Palazzo richiede uno dei tre specialisti.
+#Rischi e recupero
+Lunga distanza, coprifuoco e reparto diverso da quello indicato aggiungono un giorno ciascuno. Osservazione è trasversale. Il rischio effettivo, tra 2% e 85%, dipende anche da abilità, fonti, tensione, repressione ed esposizione.
+Il fallimento può costare tre giorni al rifugio, sette per ferite o quattordici in arresto. Crescono la tensione e l’incertezza. Ogni giorno libero riduce di due punti l’esposizione. Controlla il registro R per l’esito di ciascun incarico.
+---
+Prontuario degli ordini
+La colonna centrale riporta crediti, giorni e rischio percentuale di base. La scheda in gioco calcola i valori effettivi. Le ultime due azioni richiedono il Parlamento e un negoziato libero.
+|Osservazione|3 / 1 / 7%|Tutti. Porta le fonti locali al massimo e aggiunge tre livelli ai profili presenti.
+|Patto civico|12 / 3 / 16%|Politica. In un centro senza patto aumenta appoggio e fiducia. Può decadere in una crisi.
+|Radio libera|8 / 2 / 16%|Propaganda. Diffonde il sostegno civile anche nei centri vicini e aumenta la tensione locale.
+|Soccorsi|9 / 2 / 10%|Militare. Scorte e assistenza per nove aggiornamenti. Favorisce il rientro degli sfollati.
+|Verifica fonti|5 / 1 / 8%|Propaganda. Riduce le voci e migliora la qualità dei rapporti locali.
+|Mediazione|7 / 2 / 12%|Politica. Ferma coprifuoco e sciopero e abbassa la tensione. Costa un punto di fiducia.
+|Sciopero|7 / 3 / 24%|Propaganda. Sette aggiornamenti di blocco. Indebolisce il potere e danneggia le forniture.
+|Voci coperte|5 / 1 / 26%|Propaganda. Beneficio temporaneo. Dopo 5–10 giorni una smentita può annullare il patto.
+|Presidio|9 / 3 / 18%|Militare. Protegge per dodici aggiornamenti. Un consenso sotto 45 genera attrito all’arrivo.
+|Incontro|8 / 2 / 10%|Politica. Solo a Nueva Laguana. Accresce la fiducia del movimento civile.
+|Palazzo|18 / 4 / 22%|Militare. Solo specialisti a Estanchias Goucho. Il mandato deve durare fino all’arrivo.
+|Ricostruzione|12 / 3 / 10%|Militare. Consuma 15 di scorte locali all’arrivo per riparare danni e servizi.
+|Patto con la Cina|10 / 3 / 15%|Politica. Credito di 30 e forniture migliori. Cresce il sostegno alla giunta.
+|Patto occidentale|10 / 3 / 18%|Politica. Credito di 20, più spazio al movimento civile, meno voci. Le forniture rincarano.
+---
+Il mandato e le concessioni
+#Tre vie al governo
+Palazzo. Fai firmare almeno sei patti, raggiungi il 50% di consenso nazionale e 55 di fiducia. Seleziona Estanchias Goucho e uno specialista. Il mandato viene controllato alla partenza e all’arrivo. Un patto decaduto nel frattempo può fermare la transizione.
+Elezioni. Nei giorni multipli di 30 si verifica un’alternanza se il sostegno a chi governa è sotto il 45%, con almeno otto patti e fiducia 60. La regola opera anche a parti invertite.
+Crisi. Per otto giorni consecutivi la legittimità deve restare sotto 33 oppure il sostegno al potere sotto 36. Servono più di trenta giorni dall’ultimo cambio. Sotto la giunta occorrono inoltre il 57% di appoggio civile oppure tre patti e fiducia 45. La giunta può tornare.
+#Consolidamento
+!Per vincere, mantieni il governo civile per dieci giorni consecutivi dopo l’insediamento con almeno 3 patti, fiducia 45, servizi 35 e legittimità 35. Se una soglia viene meno, il conteggio riparte da zero.
+Il termine normale è il giorno 120. Il primo esito rimane nel dossier. Puoi continuare dopo vittoria o sconfitta. La nuova maggioranza eredita tutti i problemi aperti.
+#Quanto costa un contratto
+Il Parlamento di Santa Helena accetta una sola trattativa alla volta. La concessione vale venti aggiornamenti. Ogni rinnovo con lo stesso partner aumenta la dipendenza di 35 punti, fino a 100. Cambiare partner costa otto punti di legittimità. Senza contratto la dipendenza si riduce lentamente.
+Alla scadenza, con dipendenza almeno a 60, i centri perdono 18 di scorte e 9 di servizi. Il governo perde 11 di legittimità. Il dossier mostra giorni residui e dipendenza.
+I fondi crescono di due crediti al giorno. Ai multipli di sette si aggiungono sette crediti e uno per ogni decina intera di fiducia.
+---
+Misurare le conseguenze
+@08-andamento|Fig. 5  /  Andamento mostra fino a 120 giorni e gli indicatori nazionali correnti.
+#Quattro curve, due definizioni di sostegno
+Premi T. L’azzurro indica il consenso al movimento civile, il verde i servizi, il rosso la tensione e l’oro la legittimità di chi governa. La fiducia misura il rapporto con il movimento civile. I cambi di governo sono conteggi cumulativi. Gli sfollati sono persone attualmente lontane da casa per una crisi.
+Il consenso nazionale pesa tutti gli individui allo stesso modo. Il consenso per sito assegna ciascuno a due sedi sintetiche per casa e lavoro. Poi pesa allo stesso modo le sedi con contributi. Le 808 sedi sono distribuite tra i centri nelle quantità ricavate dal gioco DOS.
+#Una domanda utile
+Se il consenso per sito migliora e quello nazionale resta fermo, controlla i distretti più popolosi. Una variazione diffusa in sedi piccole può pesare poco sul totale delle persone. Entrambi gli indici usano la scala della nuova edizione. Il confronto con un salvataggio DOS richiederebbe popolazione e regole identiche.
+---
+Archivio e cronologia
+@09-archivio|Fig. 6  /  Ogni posizione identifica un archivio distinto. Il percorso è mostrato nel pannello.
+#Salvare un ramo e riprenderlo
+Apri F e scegli una delle tre posizioni. Salva sostituisce il contenuto precedente della posizione. Dalla carta F5 salva direttamente e F9 carica. Prima di scegliere Nuova partita o uscire salva i progressi che vuoi conservare.
+Campagna e laboratorio classico usano SAO_3. Solo con Legami personali attivi il gioco scrive SAO_4, che conserva anche contatti, fiducia e messaggi. Entrambi includono scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Puoi caricare SAO_2 e SAO_3 nella lingua attiva. Le partite DOS usano un formato separato.
+#Dove trovare i dati
+Su Linux il percorso abituale è ~/.local/share/Melchior/Cintel/. Usa --data per una cartella diversa. I salvataggi si chiamano partita1.sav, partita2.sav e partita3.sav.
+Con C esporti cronologia.csv e sostituisci l’esportazione precedente. Il saldo di oggi include subito gli ordini confermati anche in pausa. Lo storico conserva fino a 7.300 giorni e il registro fino a 512 dispacci. Copia periodicamente il CSV altrove per conservare lunghe serie.
+---
+Laboratorio sandbox
+@12-confronto|Fig. 7  /  A parità di situazione, il confronto mostra quattro futuri possibili.
+#Avviare il confronto
+Premi N e scegli Laboratorio sandbox. La classe 1 è difficile, la 2 media, la 3 facile. Giochi senza scadenza con dati esatti. Attiva Legami personali prima di iniziare oppure lascia il modello Classico. Il Dossier indica la scelta. La campagna usa sempre il modello classico.
+Premi B e scegli 7, 30 o 90 giorni. I quattro rami condividono seme, impegni e calendario degli shock. La partita attiva resta invariata. Il giorno di partenza è escluso.
+|Osservazione|Completa gli impegni esistenti, senza nuovi ordini.
+|Soccorsi|Combina mediazione, verifica e aiuti nelle zone più in difficoltà.
+|Opposizione|Cerca fiducia, patti e consenso, poi il Palazzo e la stabilità.
+|Pressione|Alterna scioperi, voci coperte e presidi tra i centri.
+#Sfollamenti
+Sfollati indica il valore finale. Picco è il massimo simultaneo e Giorno la prima data in cui si raggiunge quel picco positivo. Senza sfollati la data resta vuota, indicata da un trattino.
+!Giorni-persona somma gli sfollati di ogni giornata. Se nei giorni 21, 22 e 23 i conteggi sono 2, 3 e 3, il picco è 3 al giorno 22 e il totale è 8 giorni-persona.
+---
+Creare uno scenario
+Duplica scenari/sao.cfg o scenari/crisi.cfg. Scrivi una chiave e un intero per riga. I commenti iniziano con #. I valori omessi restano invariati. Chiavi ignote, duplicate o valori fuori intervallo causano un errore.
+|seed, sandbox|Seme 0–4294967295. Laboratorio 1, campagna 0.
+|contacts|0 classico. 1 attiva i legami solo con sandbox=1.
+|difficulty, deadline|Classe 1–3. Ultimo giorno di campagna 10–3650.
+|crisis, repression, rumors|Crisi, repressione e voci di fondo da 0 a 100.
+|budget, density|Fondi iniziali 0–10000. Persone per centro 8–128, più otto vertici per tutta l’isola.
+#Interventi locali
+Usa district.ID.campo=valore, senza zeri iniziali nell’ID. I campi da 0 a 100 sono support per il consenso, services per i servizi, supply per le scorte, rumors per le voci e tension per la tensione. La generazione adegua anche le condizioni degli abitanti. Ecco due righe valide.
+$district.1.services=15
+$district.6.support=62
+#Identificatori della carta
+|0|Santa Helena|13|Matto Hanmos
+|1|Carrillos|14|La Paz
+|2|Iguala|15|Compos Reynosa
+|3|Morelos|16|Sierra Compos
+|4|San Reynosa|17|Los Melinos
+|5|Diablo Domingo|18|Marsala
+|6|Nueva Laguana|19|Paranos
+|7|Porta Loreto|20|Mesa Caldera
+|8|Ometepe|21|La Verde
+|9|Los Verado|22|Monte Atacama
+|10|Mesa Grande|23|San Jerez
+|11|Tapajos|24|Estanchias Goucho
+|12|San Valpraiso|25|Cape Paulo
+---
+Il caso di Carrillos
+#Un esperimento da ripetere
+L’ospedale di Carrillos è in crisi. Quanto rapidamente si diffondono le conseguenze? Avvia i due scenari separatamente. La sola differenza configurata riguarda i servizi locali, 75 nel controllo e 15 nella crisi. Il seme è 1994. La scelta --place 1 apre Carrillos.
+$./cintel --scenario scenari/controllo.cfg --place 1
+$./cintel --scenario scenari/ospedale.cfg --place 1
+Non inviare ordini. Dalla carta avanza di sette giorni con +1. Con I leggi il centro, poi con T l’intera isola. Ogni coppia sotto riporta prima il controllo e poi la crisi.
+|Giorno 1|Servizi locali 75 / 15. Tensione 34 / 34. Servizi nazionali 58 / 56.
+|Giorno 8|Servizi locali 69 / 29. Tensione 33 / 51. Servizi nazionali 66 / 65.
+|Giorno 31|Servizi locali 71 / 66. Tensione 37 / 36. Servizi nazionali 71 / 70.
+La media nazionale nasconde gran parte della distanza locale. Ripeti cambiando il seme in entrambi i casi. Nuova partita conserva gli interventi del file attivo. Per rimuoverli seleziona Valori iniziali.
+#Più prove senza finestra
+$./cintel --scenario scenari/ospedale.cfg --days 7 --csv giorni.csv
+$./cintel --scenario scenari/ospedale.cfg --days 30 --compare 20 --csv esiti.csv
+Il primo comando scrive una serie nazionale dal giorno 1 al giorno 8. Il secondo esegue quattro politiche su venti semi consecutivi e scrive ottanta righe finali al giorno 31. Il confronto da terminale riparte dallo scenario. In gioco B parte dal giorno corrente.
+Per una sola politica usa --policy observe, relief, opposition o pressure insieme a --days. Con --seed scegli il seme iniziale e con --sandbox imponi il laboratorio. Nel CSV la dipendenza negativa indica Occidente e quella positiva Cina.
+Il CSV quotidiano conserva 14 colonne. Solo --compare aggiunge, dopo seme, politica e valori finali, i campi picco_sfollati, giorno_picco, giorni_persona e giorni_osservati. L’ultimo conta anche i giorni senza sfollati. Se il picco è zero, la data vale 0 nel file.
+!Le ipotesi sono ludiche. I confronti misurano il modello di Sao Madrigal e non prevedono la vita politica di un paese reale.
+---
+Glossario e riferimenti
+|Centro, distretto|Un punto selezionabile della carta e la sua zona di influenza. I centri comprendono due città, otto centri minori e sedici villaggi.
+|Consenso|Lealtà media verso lo schieramento civile originario. Un valore più alto indica maggiore appoggio al movimento.
+|Fiducia|Affidabilità del rapporto con il movimento civile. Serve a ottenere e mantenere il mandato.
+|Legittimità|Solidità dell’autorità in carica. Può cambiare anche se il consenso rimane stabile.
+|Fonti|Qualità dei dati su un distretto o livello di conoscenza di una persona. Le due scale sono distinte.
+|Voci|Rumore nell’informazione. Modifica l’incertezza del giocatore e la percezione degli abitanti.
+|Tensione|Pressione sociale locale. Contribuisce a scioperi, coprifuoco, danni e spostamenti.
+|Servizi, scorte|Funzionamento delle strutture pubbliche e materiali disponibili. Una zona può avere scorte senza riuscire a distribuirle.
+|Seme|Numero che inizializza la simulazione. A parità di build, configurazione, seme e ordini la sequenza è ripetibile.
+#Confrontare i legami
+$./cintel --scenario scenari/crisi.cfg --days 90 --compare 1 --csv base.csv
+$./cintel --scenario scenari/legami.cfg --days 90 --compare 1 --csv rete.csv
+I due scenari differiscono soltanto per contacts=1. Con seme 1994 e Osservazione, il totale dei giorni-persona passa da 32.680 a 32.861. Cambiando seme la differenza può anche invertirsi. Rivedi a pagina 12 come leggere gli sfollamenti.
+#Aprire una fonte
+Nel laboratorio con Legami personali, premi P e scegli un nome. Legami apre la scheda delle fonti. Profilo riporta ai dati della persona. Scegli il nome del vicino o del collega per seguirlo anche in un altro centro. Usa Indietro, Esc o il tasto destro per tornare alla persona e alla pagina di partenza. Puoi usare Tab e Invio.
+#Per approfondire offline
+F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi cinque esempi nella cartella scenari.
+---
+Le notizie di Fabio Cruz
+@15-legami|Fig. 8  /  Los Verado, giorno 61. Due notizie da Santa Helena arrivano a Fabio Cruz.
+#Una giornata in rifugio
+$./cintel --scenario scenari/legami.cfg --seed 1994 --place 9
+A Los Verado lascia passare 60 giorni senza ordini. Usa 3, poi Spazio prima del giorno 61 e +1 per raggiungerlo. Premi P, scegli Fabio Cruz, seconda riga della prima pagina, poi Legami.
+Miguel Lemos condivide il distretto di casa, Julia Sosa quello di lavoro. Leggi il luogo attuale sotto il nome. Fabio si fida di loro rispettivamente 73 e 63 su 100. Le stime di consenso civile, 35% e 36%, riflettono la percezione del giorno 60 e arrivano il 61. Un rapporto scade dopo tre giorni. «Nessuna notizia ricevuta» lascia la stima ignota.
+#Due effetti diversi
+Il segnale di opinione riceve +8 punti. La percezione di Fabio passa da 20 a 24 perché si adegua gradualmente. Per il rientro contano anche paura e bisogni delle fonti. La correzione di −10 punti percentuali riduce dal 38% al 28% la possibilità di rientro con gli aiuti attivi.
+!Fabio resta in rifugio. Due giorni dopo torna a Santa Helena. Cercalo a pagina 2, prima riga. Anche allora la correzione è negativa. Il valore cambia la probabilità e lascia aperto l’esito.

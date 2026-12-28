@@ -1,0 +1,49 @@
+# Escludi per impostazione predefinita anche i file nelle cartelle ammesse.
+*
+!/.gitignore
+!/.gitattributes
+!/CMakeLists.txt
+!/LICENSE
+!/README.md
+!/CHANGELOG.md
+
+# Motore, simulazione e materiale tecnico della nuova edizione
+!/src/
+!/src/*.cpp
+!/src/*.hpp
+!/sim/
+!/sim/*.cpp
+!/sim/*.hpp
+!/sim/*.inc
+!/docs/
+!/docs/*.md
+!/docs/*.png
+!/scenari/
+!/scenari/*.cfg
+!/arte/
+!/arte/*.idx
+!/arte/palette.rgb
+# I glifi si generano in fase di compilazione dal carattere di sistema.
+!/tools/
+!/tools/*.py
+!/tools/*.sh
+
+# Guide della nuova edizione, prove e serie di regressione
+!/manuali/
+!/manuali/edizione/
+!/manuali/edizione/*.txt
+!/manuali/edizione/*.md
+!/manuali/edizione/*.pdf
+!/manuali/edizione/*.py
+!/tests/
+!/tests/*.cpp
+!/tests/*.hpp
+!/tests/*.py
+!/tests/*.sh
+!/tests/sim_balance_*.csv
+
+# Soltanto le informative delle dipendenze
+!/dipendenze/
+!/dipendenze/DEJAVU-COPYRIGHT
+!/dipendenze/SDL3/
+!/dipendenze/SDL3/COPYRIGHT

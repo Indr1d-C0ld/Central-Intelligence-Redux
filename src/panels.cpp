@@ -1,0 +1,670 @@
+#include "ui.hpp"
+#include "icone_legami.hpp"
+
+// Tutti i pannelli usano la stessa cornice e congelano il tempo di gioco.
+void UI::dialog(int w, int h, const string &title) {
+    int x = (W - w) / 2, y = (H - h) / 2;
+    rect(x + 5, y + 5, w, h, 0);
+    bevel(x, y, w, h, 3, 10, 0);
+    frame(x + 3, y + 3, w - 6, h - 6, 6);
+    rect(x + 5, y + 5, w - 10, 32, 1);
+    rect(x + 5, y + 36, w - 10, 1, 20);
+    text(x + 17, y + 14, title, 22, 2);
+    button(x + w - 97, y + 10, 58, 21, en ? "EN/IT" : "IT/EN", [this] { lang(!en, true); }, "lang", 1, 0);
+    button(x + w - 35, y + 10, 24, 21, "X", [this] { openPage(Page::Map); }, "close");
+}
+void UI::orders() {
+    dialog(760, 434, t("ORDINI   /   ", "ORDERS   /   ") + area().name);
+    auto &ops = actions();
+    auto &op = ops.at(action);
+    auto &g = world.agents[agent];
+    auto offer = world.offer(agent, action, dist);
+    for (int i = 0; i < int(ops.size()); i++)
+        button(
+            117, 103 + i * 26, 214, 24, ops[i].name, [this, i] { action = i; }, "op" + to_string(i),
+            i == action ? 1 : 0);
+    rect(344, 103, 1, 365, 7);
+    text(360, 108, op.name, ivory, 3);
+    paragraph(360, 138, 468, op.description, 12);
+    text(360, 183, t("Reparto indicato", "Preferred department"), muted);
+    right(839, 183, world.agents[op.specialist].role, green);
+    rect(360, 205, 478, 1, 7);
+    copy(361, 218, 34, 38, portraits[agent % 3]);
+    text(407, 220, g.name, ivory, 2);
+    text(407, 241, g.role + "   /   " + g.status, g.busy ? red : cyan);
+    button(
+        703, 223, 136, 28, t("Cambia agente", "Change agent"),
+        [this] {
+            openPage(Page::Agents);
+            offset = 1;
+        },
+        "switch");
+    text(360, 274, t("Destinazione", "Destination"), muted);
+    button(536, 266, 25, 24, "<", [this] { dist = (dist + 25) % 26; });
+    center(700, 274, area().name);
+    button(814, 266, 25, 24, ">", [this] { dist = (dist + 1) % 26; });
+    rect(360, 303, 478, 60, 1);
+    int i = 0;
+    auto stat = [&](string label, string value, int c) {
+        int x = 440 + i++ * 158;
+        center(x, 313, label, muted, 0);
+        center(x, 333, value, c, 2);
+    };
+    stat(t("COSTO / FONDI", "COST / FUNDS"), to_string(offer.cost) + " / " + to_string(world.budget), gold);
+    stat(t("GIORNI", "DAYS"), to_string(offer.days), cyan);
+    stat(t("RISCHIO", "RISK"), pc(offer.risk), red);
+    paragraph(360, 379, 477,
+              offer.allowed ? t("Ordine disponibile. Il tempo resterà in pausa dopo l'invio.",
+                                "Order available. Time will stay paused after dispatch.")
+                            : offer.reason,
+              offer.allowed ? 12 : red);
+    button(
+        360, 428, 477, 36,
+        offer.allowed ? t("Conferma ordine", "Confirm order")
+                      : t("Ordine non disponibile", "Order unavailable"),
+        [this] {
+            if (world.order(agent, action, dist)) {
+                openPage(Page::Map);
+                soundPlay(1);
+                tell(t("Ordine inviato. Avanza il tempo con +1 o Spazio.",
+                       "Order sent. Advance time with +1 or Space."));
+            } else {
+                soundPlay(3);
+                tell(world.offer(agent, action, dist).reason);
+            }
+        },
+        "confirm", offer.allowed ? 2 : 0, 2);
+}
+void UI::agents() {
+    dialog(760, 434, t("REPARTI   /   27 AGENTI", "DEPARTMENTS   /   27 AGENTS"));
+    for (int j = 0; j < 3; j++) {
+        int x = 117 + j * 244;
+        copy(x, 104, 34, 38, portraits[j]);
+        text(x + 46, 115, world.agents[j].role, 22, 2);
+        for (int k = 0; k < 9; k++) {
+            int i = k * 3 + j, y = 152 + k * 26;
+            auto &a = world.agents[i];
+            button(x, y, 232, 24, "", [this, i] { agent = i; }, "agent" + to_string(i), agent == i ? 1 : 0);
+            text(x + 9, y + 7, a.name, ivory, 1, 135);
+            right(x + 222, y + 8,
+                  a.busy    ? to_string(a.busy) + t(" g", " d")
+                  : a.grade ? t("Cl. ", "Gr. ") + to_string(a.grade)
+                            : t("Specialista", "Specialist"),
+                  a.busy ? red : green, 0);
+        }
+    }
+    auto &a = world.agents[agent];
+    rect(117, 394, 726, 75, 1);
+    text(129, 405, a.name + "   /   " + a.status + "   /   " + name(a.district), ivory);
+    text(129, 426,
+         t("Abilità ", "Skill ") + pc(a.skill) + t("     Esposizione ", "     Exposure ") + pc(a.exposure),
+         cyan);
+    if (a.action >= 0)
+        text(129, 447, actions()[a.action].name + "   >   " + name(a.target), gold);
+    button(
+        637, 405, 190, 24, t("Seleziona", "Select"), [this] { openPage(offset ? Page::Orders : Page::Map); },
+        "choose", 1);
+    button(637, 434, 190, 24, t("Ordini", "Orders"), [this] { openPage(Page::Orders); }, "give", 2);
+}
+void UI::people() {
+    dialog(760, 434,
+           t("PERSONE   /   ", "PEOPLE   /   ") + (showTies ? t("LEGAMI   /   ", "TIES   /   ") : "") +
+               area().name);
+    std::vector<int> present;
+    for (int i = 0; i < int(world.people.size()); ++i)
+        if (world.people[i].district == dist)
+            present.push_back(i);
+    if (present.empty()) {
+        text(121, 113, t("Nessuna presenza", "No one here"));
+        return;
+    }
+    if (subject < 0)
+        subject = present[offset];
+    for (int i = 0; i < 12 && offset + i < int(present.size()); i++) {
+        int id = present[offset + i];
+        int y = 105 + i * 26;
+        auto &p = world.people[id];
+        button(
+            117, y, 297, 24, "", [this, id] { subject = id; }, "person" + to_string(i),
+            subject == id ? 1 : 0);
+        text(126, y + 7, p.name, ivory, 1, 153);
+        right(405, y + 8, p.role, p.unit ? red : cyan, 0);
+    }
+    button(
+        117, 433, 57, 28, "<",
+        [this, prev = offset > 0 ? present[offset - 12] : -1] {
+            if (prev >= 0) {
+                offset -= 12;
+                subject = prev;
+            }
+        },
+        "prevPeople");
+    center(265, 441, to_string(offset / 12 + 1) + " / " + to_string((present.size() + 11) / 12));
+    button(
+        357, 433, 57, 28, ">",
+        [this, nextId = offset + 12 < int(present.size()) ? present[offset + 12] : -1] {
+            if (nextId >= 0) {
+                offset += 12;
+                subject = nextId;
+            }
+        },
+        "nextPeople");
+    auto &p = world.people[subject];
+    rect(430, 105, 413, 357, 2);
+    if (world.config.contacts && showTies) {
+        ties();
+        return;
+    }
+    text(450, 125, p.name, ivory, 3);
+    text(450, 154, p.role + "   /   " + p.activity, green);
+    text(450, 185, t("Casa", "Home"), muted);
+    right(819, 185, name(p.home));
+    text(450, 208, t("Lavoro", "Work"), muted);
+    right(819, 208, name(p.work));
+    text(450, 231, t("Fonti", "Sources"), muted);
+    right(819, 231, to_string(p.known) + "/5", gold);
+    rect(450, 255, 370, 1, 7);
+    if (world.config.sandbox || p.known >= 3) {
+        meter(450, 274, 369, t("Opposizione", "Opposition"), p.loyalty, cyan);
+        meter(450, 301, 369, t("Iniziale", "Initial"), p.initial, 11);
+        meter(450, 328, 369, t("Timore", "Fear"), p.fear, red);
+        meter(450, 355, 369, t("Bisogno", "Need"), p.need, gold);
+        text(450, 384, t("Memoria ", "Memory ") + to_string(p.memory), muted);
+    } else
+        paragraph(450, 280, 357,
+                  t("Profilo riservato. L'osservazione locale può procurare le tre fonti necessarie.",
+                    "Restricted profile. Local observation can secure the three sources required."),
+                  12);
+    button(
+        450, 416, world.config.contacts ? 230 : 369, 27, t("Ordini per il distretto", "District orders"),
+        [this] {
+            action = 0;
+            openPage(Page::Orders);
+        },
+        "observe", 1);
+    if (world.config.contacts)
+        button(688, 416, 131, 27, t("Legami", "Ties"), [this] { showTies = true; }, "ties", 2);
+}
+
+// L'elenco usa l'ordine stabile di world.people filtrato per distretto.
+// Ricaviamo la pagina effettiva anche se la fonte si è trasferita.
+void UI::visitSource(int id) {
+    visits.push_back({dist, offset, subject});
+    subject = id;
+    dist = world.people[id].district;
+    int position = std::count_if(world.people.begin(), world.people.begin() + id,
+                                 [this](const auto &p) { return p.district == dist; });
+    offset = position / 12 * 12;
+}
+
+void UI::backToPerson() {
+    const auto previous = visits.back();
+    visits.pop_back();
+    dist = previous.district;
+    offset = previous.offset;
+    subject = previous.subject;
+    showTies = true;
+}
+
+void UI::ties() {
+    const auto &p = world.people[subject];
+    text(448, 119, p.name, ivory, 3, 259);
+    right(826, 122, t("Giorno ", "Day ") + to_string(world.day), gold);
+    rect(446, 143, 381, 1, 7);
+    for (int k = 0; k < 2; ++k) {
+        const auto &link = p.contacts[k];
+        const auto &source = world.people.at(link.person);
+        const int y = 151 + k * 98;
+        for (int i = 0; i < 24 * 24; ++i)
+            if (const auto ink = ci::legameIcona[k][i])
+                dot(447 + i % 24, y + i / 24, ink);
+        text(478, y + 8, k ? t("COLLEGA", "CO-WORKER") : t("VICINO", "NEIGHBOUR"), k ? gold : cyan, 0);
+        button(
+            569, y, 258, 25, source.name + "  >", [this, id = link.person] { visitSource(id); },
+            "contact" + to_string(k), 1);
+        text(448, y + 34, t("Ora a ", "Now in ") + name(source.district), ivory);
+        right(826, y + 34, t("Fiducia ", "Trust ") + to_string(link.trust) + "/100", ivory);
+        // Il rapporto descrive la sera precedente alla ricezione. Il valore
+        // zero è una stima valida, l'assenza di notizie dipende da lastDay.
+        if (link.lastDay) {
+            bool expired = world.day - link.lastDay >= 3;
+            text(448, y + 52,
+                 t("Consenso civile stimato  ", "Estimated civilian support  ") + pc(link.report), cyan);
+            right(826, y + 52,
+                  expired ? t("Rapporto scaduto", "Report expired") : t("Rapporto attivo", "Active report"),
+                  expired ? red : green);
+            text(448, y + 70, t("Percezione  G", "Perception  D") + to_string(link.lastDay - 1), muted);
+            right(826, y + 70, t("Ricezione  G", "Received  D") + to_string(link.lastDay), muted);
+        } else {
+            text(448, y + 58, t("Nessuna notizia ricevuta", "No report received"), muted);
+        }
+        rect(446, y + 89, 381, 1, 7);
+    }
+    auto signedValue = [](int value) { return (value >= 0 ? "+" : "") + to_string(value); };
+    text(448, 353, t("Correzione del segnale di opinione", "Opinion signal adjustment"), ivory);
+    right(826, 353, signedValue(p.influence), gold, 2);
+    text(448, 375, t("Correzione rientro", "Return adjustment"), ivory);
+    right(826, 375, signedValue(p.returnBias) + t(" punti percentuali", " percentage points"), gold);
+    text(448, 396,
+         t("Il rientro dipende anche dalle condizioni locali.", "Return also depends on local conditions."),
+         muted, 0);
+    button(446, 420, 187, 27, t("Profilo", "Profile"), [this] { showTies = false; }, "profile", 1);
+    if (!visits.empty())
+        button(640, 420, 187, 27, t("Indietro", "Back"), [this] { backToPerson(); }, "back", 2);
+    else
+        center(734, 430, t("Seleziona un nome >", "Select a name >"), muted, 0);
+}
+void UI::log() {
+    dialog(840, 434, t("REGISTRO DEI DISPACCI", "DISPATCH LOG"));
+    int n = int(world.log.size());
+    for (int i = 0; i < 10 && offset + i < n; i++) {
+        auto &e = world.log[n - 1 - offset - i];
+        int y = 101 + i * 32;
+        Box b{78, y, 804, 30};
+        rect(78, y, 804, 30, b.has(mx, my) ? 6 : 2);
+        text(88, y + 10, t("G ", "D ") + num(e.day), e.severity == 1 ? green : e.severity == 2 ? red : cyan);
+        paragraph(154, y + 3, 719, e.text, ivory, 1, 14);
+        hit(b, [this, d = e.district] { select(d); });
+    }
+    button(78, 436, 155, 27, t("< Più recenti", "< Newer"), [this] { offset = std::max(0, offset - 10); });
+    center(480, 444, to_string(offset / 10 + 1) + " / " + to_string((n + 9) / 10), muted);
+    button(727, 436, 155, 27, t("Precedenti >", "Older >"), [this, n] {
+        if (offset + 10 < n)
+            offset += 10;
+    });
+}
+void UI::setupForm() {
+    dialog(760, 434, t("NUOVA PARTITA", "NEW GAME"));
+    button(
+        117, 104, 360, 29, t("Campagna", "Campaign"),
+        [this] {
+            setup.sandbox = false;
+            setup.contacts = false;
+        },
+        "campaign", setup.sandbox ? 0 : 1);
+    button(
+        482, 104, 360, 29, t("Laboratorio sandbox", "Sandbox laboratory"), [this] { setup.sandbox = true; },
+        "sandbox", setup.sandbox ? 1 : 0);
+    paragraph(
+        117, 148, 705,
+        setup.sandbox
+            ? t("Dati esatti, quattro politiche a confronto, nessuna scadenza.\n"
+                "Con i legami, vicini e colleghi influenzano opinioni e rientri degli sfollati.",
+                "Exact data, four policies to compare, no time limit.\n"
+                "When enabled, neighbours and co-workers influence opinions and decisions to return home.")
+            : t("Conquista il mandato per il Palazzo o vinci le elezioni. Mantieni il potere per 10 giorni.",
+                "Secure the mandate for the Palace or win elections. Stay in power for 10 days."),
+        12);
+    // I valori restano separati dalla partita fino alla conferma.
+    auto row = [&](int i, string label, int &v, int lo, int hi, int step, string value = "") {
+        int x = 118 + (i % 2) * 372, y = 186 + (i / 2) * 49;
+        text(x, y + 9, label, ivory, 1, 177);
+        button(x + 179, y, 32, 27, "-", [=, &v] { v = std::max(lo, v - step); }, "minus" + to_string(i));
+        center(x + 259, y + 9, value.empty() ? to_string(v) : value, green, 0);
+        button(x + 310, y, 32, 27, "+", [=, &v] { v = std::min(hi, v + step); }, "plus" + to_string(i));
+    };
+    row(0, t("Classe", "Class"), setup.difficulty, 1, 3, 1,
+        setup.difficulty == 1   ? t("1 Difficile", "1 Hard")
+        : setup.difficulty == 2 ? t("2 Media", "2 Medium")
+                                : t("3 Facile", "3 Easy"));
+    row(1, t("Fondi", "Funds"), setup.budget, 0, 10000, 10);
+    row(2, t("Crisi", "Crisis"), setup.crisis, 0, 100, 5);
+    row(3, t("Repressione", "Repression"), setup.repression, 0, 100, 5);
+    row(4, t("Voci", "Rumours"), setup.rumors, 0, 100, 5);
+    row(5, t("Abitanti per zona", "Residents per area"), setup.density, 8, 128, 4);
+    if (setup.sandbox) {
+        // La variante resta provvisoria finché il giocatore non conferma.
+        // La dicitura distingue gli stati anche senza il colore di selezione.
+        const string label = t("Legami personali", "Personal ties");
+        const string state = setup.contacts ? t("ATTIVI", "ON") : t("DISATTIVATI", "OFF");
+        button(
+            118, 333, 342, 27, label + "     " + state, [this] { setup.contacts = !setup.contacts; },
+            "contacts", setup.contacts ? 1 : 0);
+    } else {
+        row(6, t("Scadenza", "Deadline"), setup.deadline, 10, 3650, 10);
+    }
+    text(490, 342, t("Seme", "Seed"));
+    button(669, 333, 32, 27, "-", [this] { --setup.seed; });
+    center(749, 342, to_string(setup.seed), green, 0);
+    button(800, 333, 32, 27, "+", [this] { ++setup.seed; });
+    if (setup.hasLocal())
+        text(117, 368,
+             t("Scenario locale attivo. Valori iniziali lo rimuove.",
+               "Local scenario active. Defaults clears it."),
+             gold, 0);
+    rect(117, 383, 725, 1, 6);
+    text(117, 396,
+         t("Attenzione. La partita non salvata verrà sostituita.", "Warning. Unsaved progress will be lost."),
+         red);
+    button(
+        117, 428, 240, 32, t("Valori iniziali", "Defaults"),
+        [this] {
+            bool lab = setup.sandbox;
+            setup = Config{};
+            setup.sandbox = lab;
+        },
+        "defaults");
+    button(
+        369, 428, 473, 32, t("Inizia partita", "Start game"),
+        [this] {
+            if (!setup.sandbox)
+                setup.contacts = false;
+            world = World(setup);
+            agent = dist = action = layer = 0;
+            openPage(Page::Brief);
+            soundPlay(2);
+        },
+        "start", 2);
+}
+void UI::useFile(bool write) {
+    auto path = (data / ("partita" + to_string(slot) + ".sav")).string();
+    bool ok = write ? world.save(path) : world.load(path);
+    if (ok && !write) {
+        dist = agent = action = layer = 0;
+        openPage(Page::Map);
+    }
+    tell(ok ? (write ? t("Partita salvata", "Game saved") : t("Partita ripristinata", "Game restored"))
+            : t("Errore di archivio", "File error"));
+    soundPlay(ok ? 6 : 3);
+}
+void UI::exportCSV() {
+    bool ok = world.csv((data / "cronologia.csv").string());
+    tell(ok ? t("Cronologia esportata in cronologia.csv", "History exported to cronologia.csv")
+            : t("Esportazione fallita", "Export failed"));
+    soundPlay(ok ? 6 : 3);
+}
+void UI::files() {
+    dialog(660, 408, t("ARCHIVIO", "FILES"));
+    text(172, 121,
+         t("Seleziona una posizione. Salvando sostituisci i dati precedenti.",
+           "Select a slot. Saving replaces any previous data."),
+         12);
+    for (int i = 1; i <= 3; i++) {
+        auto file = "partita" + to_string(i) + ".sav";
+        string info = fs::exists(data / file) ? file : t("vuota", "empty");
+        button(
+            172, 113 + 37 * i, 616, 32, num(i) + "   /   " + info, [this, i] { slot = i; },
+            "slot" + to_string(i), slot == i ? 1 : 0);
+    }
+    button(172, 269, 304, 33, t("Salva  F5", "Save  F5"), [this] { useFile(true); }, "save", 2);
+    button(484, 269, 304, 33, t("Carica  F9", "Load  F9"), [this] { useFile(false); }, "load", 1);
+    button(172, 313, 304, 31, t("Esporta CSV", "Export CSV"), [this] { exportCSV(); }, "csv");
+    button(
+        484, 313, 304, 31, t("Audio  S    ", "Sound  S    ") + (soundEnabled() ? "ON" : "OFF"),
+        [this] { toggleAudio(); }, "sound");
+    paragraph(172, 357, 616, data.string(), muted, 0, 13);
+    button(172, 409, 304, 36, t("Torna alla carta", "Back to map"), [this] { openPage(Page::Map); });
+    button(484, 409, 304, 36, t("Esci senza salvare", "Quit without saving"), [this] { running = false; });
+}
+void UI::brief() {
+    dialog(760, 434,
+           page == Page::Result ? t("ESITO DELLA CAMPAGNA", "CAMPAIGN OUTCOME")
+                                : t("DOSSIER   /   SAO MADRIGAL", "BRIEFING   /   SAO MADRIGAL"));
+    copy(117, 104, 278, 70, sky[0]);
+    text(416, 109, t("Presidente", "President"), muted);
+    right(831, 109, world.president);
+    text(416, 134, t("Rivale", "Rival"), muted);
+    right(831, 134, world.rival);
+    if (world.config.sandbox) {
+        text(416, 159, t("Modello", "Model"), muted);
+        right(831, 159,
+              world.config.contacts ? t("Legami personali", "Personal ties") : t("Classico", "Classic"),
+              gold);
+    } else {
+        text(416, 159, t("Scadenza", "Deadline"), muted);
+        right(831, 159, to_string(world.config.deadline), gold);
+    }
+    paragraph(117, 189, 720,
+              t("Dopo il golpe il rivale ha riunito l'opposizione a Nueva Laguana. Le concessioni "
+                "petrolifere si decidono al Parlamento di Santa Helena. Il Palazzo è a Estanchias Goucho.",
+                "Following the coup, the rival rallied the opposition in Nueva Laguana. Parliament in Santa "
+                "Helena decides on oil concessions. The Palace is in Estanchias Goucho."),
+              12);
+    rect(116, 249, 725, 66, 2);
+    text(131, 261, t("MANDATO", "MANDATE"), gold, 0, 180, 1);
+    paragraph(131, 282, 691, world.objective(), ivory);
+    paragraph(
+        117, 330, 718,
+        world.config.sandbox
+            ? t("Lascia trascorrere il tempo senza interventi oppure assegna missioni. Confronta quattro "
+                "politiche sul medesimo stato iniziale. Le ipotesi sono ludiche, senza validazione empirica.",
+                "Let time pass or issue orders. Compare four policies from the same starting state. This is "
+                "a game model without empirical validation.")
+            : t("Stringi patti e incontra il rivale. Per vincere, mantieni il governo civile per dieci "
+                "giorni consecutivi con almeno 3 patti, fiducia 45, servizi 35 e legittimità 35.",
+                "Secure pacts and meet the rival. To win, sustain civilian rule for ten consecutive days "
+                "with at least 3 pacts, 45 trust, 35 services and 35 legitimacy."),
+        12);
+    text(117, 397,
+         t("Dipendenza petrolifera ", "Oil dependency ") +
+             (world.trade < 0   ? t("Occidente ", "West ")
+              : world.trade > 0 ? t("Cina ", "China ")
+                                : "") +
+             pc(std::abs(world.trade)) + t("     Giorni di contratto ", "     Contract days ") +
+             to_string(world.treaty),
+         muted);
+    button(117, 428, 236, 33, t("Guida", "Help"), [this] { openPage(Page::Help); });
+    button(361, 428, 236, 33, t("Palazzo", "Palace"), [this] { select(24); });
+    button(605, 428, 236, 33, t("Prosegui", "Continue"), [this] { openPage(Page::Map); }, "continue", 2);
+}
+void UI::help() {
+    dialog(760, 434, t("GUIDA   /   COMANDI", "HELP   /   CONTROLS"));
+    int y = 110;
+    auto row = [&](string k, string label) {
+        rect(118, y - 5, 724, 24, ((y - 110) / 26) % 2 ? 3 : 2);
+        text(131, y + 2, k, gold);
+        text(310, y + 2, label, ivory);
+        y += 26;
+    };
+    row(t("Clic  /  Frecce", "Click  /  Arrows"),
+        t("Seleziona un distretto. Indica un villaggio per leggerne il nome.",
+          "Select a district. Point at a hamlet to see its name."));
+    row(t("Spazio  /  1  2  3", "Space  /  1  2  3"),
+        t("Pausa, ripresa e velocità della simulazione.", "Pause, resume and set simulation speed."));
+    row(t("Invio  /  +1", "Enter  /  +1"),
+        t("Avanza di un giorno. Le missioni richiedono tempo.", "Advance one day. Missions take time."));
+    row("D   M   T   I", t("Dossier, livelli della carta, andamento e stato locale.",
+                           "Briefing, map layers, trends and local status."));
+    row("A   P   O", t("Agenti, persone e ordini per il distretto selezionato.",
+                       "Agents, people and orders for the selected district."));
+    row("R   C", t("Registro dei dispacci, esportazione CSV della cronologia.",
+                   "Dispatch log and CSV history export."));
+    row("N   B", t("Nuova partita e confronto delle politiche nel laboratorio.",
+                   "New game and policy comparison in sandbox."));
+    row("F   F5   F9", t("Archivio, salva, carica. F5 sostituisce la posizione attiva.",
+                         "Files, save, load. F5 overwrites the active slot."));
+    row("L   S   F11", t("Lingua, audio, schermo intero.", "Language, sound and fullscreen."));
+    row(t("Tab  /  Maiusc+Tab", "Tab  /  Shift+Tab"),
+        t("Scorri i comandi e premi Invio per attivarli.", "Cycle controls and press Enter to activate."));
+    row("Esc   F1", t("Torna alla mappa o apri l'archivio. F1 per la guida.",
+                      "Return to map or open files. F1 opens help."));
+    paragraph(118, 409, 715,
+              t("Sulla carta il rombo rosso indica il Palazzo, quello blu il rivale. I valori locali sono "
+                "stime che migliorano con l'osservazione. Nel laboratorio sono esatti.",
+                "On the map, the red diamond marks the Palace, the blue one the rival. Local estimates "
+                "improve with observation. In the sandbox they are exact."),
+              green);
+}
+void UI::trends() {
+    dialog(760, 434, t("ANDAMENTO   /   SAO MADRIGAL", "TRENDS   /   SAO MADRIGAL"));
+    auto s = world.stats();
+    auto &v = world.history;
+    int n = std::min(120, int(v.size()));
+    text(119, 109, t("Giorni registrati ", "Days recorded ") + to_string(n), muted);
+    right(834, 109, t("Seme ", "Seed ") + to_string(world.config.seed), gold);
+    rect(117, 131, 724, 166, 1);
+    for (int j = 0; j <= 4; j++) {
+        int y = 146 + j * 34;
+        text(128, y - 4, pc(100 - j * 25), muted, 0);
+        line(169, y, 828, y, 5);
+    }
+    auto plot = [&](auto field, int c) {
+        for (int i = 0; i < n; i++) {
+            int x = 169 + 657 * i / std::max(1, n - 1);
+            int y = 282 - (v[v.size() - n + i].*field) * 136 / 100;
+            if (i)
+                line(169 + 657 * (i - 1) / (n - 1), 282 - (v[v.size() - n + i - 1].*field) * 136 / 100, x, y,
+                     c);
+            if (i == n - 1)
+                rect(x - 2, y - 2, 5, 5, c);
+        }
+    };
+    plot(&ci::Stats::support, cyan);
+    plot(&ci::Stats::services, green);
+    plot(&ci::Stats::tension, red);
+    plot(&ci::Stats::legitimacy, gold);
+    text(117, 312, t("Opposizione ", "Opposition ") + pc(s.support), cyan);
+    text(307, 312, t("Servizi ", "Services ") + pc(s.services), green);
+    text(477, 312, t("Tensione ", "Tension ") + pc(s.tension), red);
+    text(656, 312, t("Legittimità ", "Legitimacy ") + pc(s.legitimacy), gold);
+    text(117, 343, t("Sfollati ", "Displaced ") + to_string(s.displaced), ivory);
+    text(307, 343, t("Patti ", "Pacts ") + to_string(s.pacts));
+    text(477, 343, t("Fiducia ", "Trust ") + pc(world.trust));
+    text(656, 343, t("Transizioni ", "Transitions ") + to_string(s.transitions));
+    text(117, 374, t("Consenso per sito ", "Support by site ") + pc(s.bySite), muted);
+    text(396, 374,
+         world.oppositionRules ? t("Governo civile", "Civilian government")
+                               : t("Giunta militare", "Military junta"),
+         gold);
+    text(117, 399,
+         t("Dipendenza petrolifera ", "Oil dependency ") +
+             (world.trade < 0   ? t("Occidente ", "West ")
+              : world.trade > 0 ? t("Cina ", "China ")
+                                : "") +
+             pc(std::abs(world.trade)) + t("     Giorni di contratto ", "     Contract days ") +
+             to_string(world.treaty),
+         12);
+    button(
+        117, 430, 354, 31, t("Esporta cronologia CSV", "Export history CSV"), [this] { exportCSV(); },
+        "exptrend");
+    if (world.config.sandbox)
+        button(
+            479, 430, 362, 31, t("Confronta politiche", "Compare policies"), [this] { compute(); }, "compare",
+            1);
+    else
+        button(479, 430, 362, 31, t("Dossier", "Briefing"), [this] { openPage(Page::Brief); }, "brief", 1);
+}
+// Ogni politica eredita anche le missioni pendenti e il generatore casuale.
+// Si mostrano le statistiche delle copie senza alterare la sessione attiva.
+void UI::compute() {
+    openPage(Page::Compare);
+    comparisons.clear();
+    for (auto p : {ci::Policy::Observe, ci::Policy::Relief, ci::Policy::Opposition, ci::Policy::Pressure}) {
+        World copy = world;
+        ci::simulate(copy, period, p);
+        // Il giorno di partenza non appartiene alla finestra di confronto.
+        comparisons.push_back({copy.stats(), ci::displacement(copy, world.day)});
+    }
+}
+void UI::compare() {
+    dialog(900, 454,
+           t("LABORATORIO   /   CONFRONTO   /   ", "SANDBOX   /   COMPARISON   /   ") +
+               (world.config.contacts ? t("LEGAMI PERSONALI", "PERSONAL TIES") : t("CLASSICO", "CLASSIC")));
+    text(49, 99,
+         t("Quattro copie della partita, stesso seme e stessi ordini pendenti. La partita resta invariata.",
+           "Four copies share the same seed and pending orders. Your game stays unchanged."),
+         12);
+    int x = 48;
+    for (int i : {7, 30, 90}) {
+        button(
+            x, 124, 282, 27, to_string(i) + t(" giorni", " days"),
+            [this, i] {
+                period = i;
+                compute();
+            },
+            "period" + to_string(i), i == period ? 1 : 0);
+        x += 291;
+    }
+    const int days = comparisons.front().displacement.days;
+    const auto horizon =
+        days ? t("Giorni ", "Days ") + to_string(world.day + 1) + " - " + to_string(world.day + days)
+             : t("Nessun giorno osservato", "No days observed");
+    text(50, 169, horizon, gold);
+    right(911, 169, t("SFOLLAMENTI", "DISPLACEMENT"), green, 0);
+    rect(48, 185, 512, 1, 7);
+    rect(568, 185, 344, 1, 27);
+    const string labels[] = {
+        t("Consenso", "Support"), t("Tensione", "Tension"), t("Servizi", "Services"),
+        t("Patti", "Pacts"),      t("Cambi", "Changes"),    t("Sfollati", "Displaced"),
+        t("Picco", "Peak"),       t("Giorno", "Day"),       t("Giorni-persona", "Person-days")};
+    constexpr int columns[] = {215, 298, 383, 454, 519, 608, 680, 747, 852};
+    text(57, 198, t("Politica", "Policy"), muted, 0);
+    for (int j = 0; j < 9; j++)
+        center(columns[j], 198, labels[j], j < 5 ? muted : green, 0);
+    const string names[] = {t("Attuale", "Current"), t("Osservazione", "Observe"), t("Soccorsi", "Relief"),
+                            t("Opposizione", "Opposition"), t("Pressione", "Pressure")};
+    for (int i = 0; i < 5; i++) {
+        const auto s = i ? comparisons[i - 1].final : world.stats();
+        const auto d = i ? comparisons[i - 1].displacement : ci::Displacement{};
+        int y = 217 + i * 31;
+        rect(48, y, 864, 29, i ? 2 : 5);
+        rect(564, y, 1, 29, 6);
+        text(57, y + 10, names[i], i ? ivory : gold);
+        const string values[] = {pc(s.support),
+                                 pc(s.tension),
+                                 pc(s.services),
+                                 to_string(s.pacts),
+                                 to_string(s.transitions),
+                                 to_string(s.displaced),
+                                 d.days ? to_string(d.peak) : "-",
+                                 d.peakDay ? to_string(d.peakDay) : "-",
+                                 d.days ? to_string(d.personDays) : "-"};
+        for (int j = 0; j < 9; j++)
+            center(columns[j], y + 10, values[j], j < 6 || !i ? ivory : j == 6 ? gold : green);
+    }
+    paragraph(
+        50, 389, 860,
+        t("Sfollati indica il valore finale. Picco indica il massimo simultaneo e Giorno la prima data in "
+          "cui si verifica. "
+          "Una persona sfollata per tre giorni genera tre giorni-persona. Il giorno di partenza è escluso.",
+          "Displaced is the final count. Peak is the largest simultaneous count and Day is its first "
+          "occurrence. "
+          "One person displaced for three days adds three person-days. The starting day is excluded."),
+        12);
+    paragraph(50, 448, 860,
+              t("I cambi di governo sono cumulativi. Ripeti il confronto su più semi dalla riga di comando "
+                "per misurare la variabilità.",
+                "Government changes are cumulative. Repeat over several seeds from the command line to "
+                "measure variability."),
+              muted);
+}
+void UI::local() {
+    dialog(760, 434, t("STATO LOCALE   /   ", "LOCAL STATUS   /   ") + area().name);
+    auto d = world.report(dist);
+    int units = 0;
+    for (auto &p : world.people)
+        if (p.district == dist && p.unit)
+            units++;
+    copy(116, 104, 278, 70, views[dist]);
+    int lineN = 0;
+    auto item = [&](string label, string value, int c = ivory) {
+        int y = 110 + lineN++ * 23;
+        text(490, y, label, muted);
+        right(834, y, value, c);
+    };
+    item(t("Abitanti presenti", "Residents present"), to_string(d.population));
+    item(t("Unità", "Units"), to_string(units), red);
+    item(t("Sfollati", "Displaced"), to_string(d.displaced));
+    item(t("Patto civico", "Civic pact"), d.pact ? t("Attivo", "Active") : t("Assente", "None"),
+         d.pact ? green : muted);
+    auto duration = [&](int n) { return to_string(n) + t(" g", " d"); };
+    item(t("Coprifuoco", "Curfew"), duration(d.curfew), d.curfew ? red : muted);
+    item(t("Sciopero", "Strike"), duration(d.strike), d.strike ? red : muted);
+    item(t("Presidio", "Protection"), duration(d.guard), d.guard ? gold : muted);
+    item(t("Soccorsi", "Relief"), duration(d.aid), d.aid ? green : muted);
+    item(t("Fonti", "Intel"), pc(d.intel), cyan);
+    meter(116, 193, 328, t("Opposizione", "Opposition"), d.support, cyan);
+    meter(116, 216, 328, t("Tensione", "Tension"), d.tension, red);
+    meter(116, 239, 328, t("Servizi", "Services"), d.services, green);
+    meter(116, 262, 328, t("Scorte", "Supplies"), d.supply, gold);
+    meter(116, 285, 328, t("Danni", "Damage"), d.damage, red);
+    meter(116, 308, 328, t("Voci", "Rumours"), d.rumors, gold);
+    text(116, 346, t("COLLEGAMENTI", "LINKS"), muted, 0, 200, 1);
+    string links;
+    for (int j : d.links)
+        links += (links.empty() ? "" : "   /   ") + name(j);
+    paragraph(116, 367, 720, links, ivory);
+    button(117, 427, 236, 31, t("Persone", "People"), [this] { openPage(Page::People); }, "localpeople");
+    button(361, 427, 236, 31, t("Carta", "Map"), [this] { openPage(Page::Map); });
+    button(605, 427, 236, 31, t("Ordini", "Orders"), [this] { openPage(Page::Orders); }, "give", 2);
+}

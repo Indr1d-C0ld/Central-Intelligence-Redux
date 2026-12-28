@@ -1,0 +1,148 @@
+"""Impaginazione e controllo delle guide dal testo e dalle schermate della build."""
+import sys, subprocess, tempfile
+from pathlib import Path
+from html import escape
+from reportlab.pdfgen.canvas import Canvas
+from reportlab.lib.colors import HexColor
+from reportlab.lib.utils import ImageReader
+from reportlab.lib.pagesizes import A4
+from reportlab.pdfbase import pdfmetrics
+from reportlab.lib.styles import ParagraphStyle
+from reportlab.platypus import Paragraph
+from pypdf import PdfReader
+
+ROOT=Path(__file__).resolve().parent
+EXE=Path(sys.argv[1]).resolve() if len(sys.argv)>1 else ROOT.parents[1]/'build/cintel'
+# Caratteri PDF Base 14. Il lettore sceglie i disegni locali dei glifi.
+W,H=A4
+ink='#102E39'; teal='#096659'; gold='#F3BB63'; clay='#8A4B18'; white='#FFFDF6'; light='#E3ECE6'
+def color(s):return HexColor(s)
+
+def produce(lang,tmp):
+    en=lang=='en'
+    path=ROOT/f'Sao-Madrigal-{lang.upper()}.pdf'
+    pages=(ROOT/f'{lang}.txt').read_text(encoding='UTF-8').replace('−','-').strip().split('\n---\n')
+    if len(pages)!=16:raise ValueError('Attese 16 pagine')
+    for key in ('SAO_2','SAO_3','SAO_4','contacts=1','scenari/legami.cfg','scenari/crisi.cfg'):
+        if not any(key in p for p in pages):raise ValueError('Riferimento mancante '+key)
+    titles=[p.splitlines()[0] for p in pages]
+    gallery=tmp/lang
+    ties=tmp/f'{lang}-legami'
+    scenario=ROOT.parents[1]/'scenari/legami.cfg'
+    if not scenario.is_file():scenario=EXE.parent/'scenari/legami.cfg'
+    for target,options,expected in [(gallery,[],14),(ties,['--scenario',scenario],15)]:
+        subprocess.run([EXE,'--lang',lang,'--gallery',target,'--data',f'data-{target.name}',*options],cwd=tmp,check=True)
+        if len(list(target.glob('*.bmp')))!=expected:
+            raise ValueError(f'Numero di schermate inatteso in {target}')
+    if not (ties/'15-legami.bmp').is_file():raise ValueError('Schermata dei legami assente')
+    c=Canvas(str(path),pagesize=A4,invariant=1,lang='en-GB' if en else 'it-IT')
+    c.setTitle('Central Intelligence Redux | Sao Madrigal | '+titles[0])
+    c.setAuthor('Melchior')
+    def rect(x,y,w,h,fill):
+        c.setFillColor(color(fill));c.rect(x,y,w,h,fill=1,stroke=0)
+    def label(x,y,s,font='Helvetica',size=11,fill=ink,align=False):
+        c.setFillColor(color(fill));c.setFont(font,size)
+        (c.drawRightString if align else c.drawString)(x,y,s)
+    def para(s,width,font='Helvetica',size=10.95,leading=14.7,fill=ink):
+        p=Paragraph(escape(s),ParagraphStyle('copy',fontName=font,fontSize=size,leading=leading,textColor=color(fill)))
+        _,height=p.wrap(width,H);return p,height
+    def screenshot(name,x,y,width):
+        h=width*9/16
+        rect(x-3,y-h-3,width+6,h+6,ink)
+        source=ties if name=='15-legami' else gallery
+        c.drawImage(ImageReader(str(source/(name+'.bmp'))),x,y-h,width,h)
+        return y-h
+    def dest(i):return f'page-{i}'
+    for n,page in enumerate(pages,1):
+        content=page.splitlines()
+        title=content[0];lines=content[1:]
+        c.bookmarkPage(dest(n));c.addOutlineEntry(title,dest(n),0)
+        if n==1:
+            rect(0,0,W,H,ink)
+            rect(44,H-66,61,6,gold)
+            label(44,H-100,'M E L C H I O R    /    '+lang.upper(),'Courier',12,gold)
+            label(42,H-164,'CENTRAL INTELLIGENCE','Helvetica-Bold',36,white)
+            label(44,H-201,'SAO MADRIGAL','Helvetica-Bold',24,gold)
+            bottom=screenshot('01-carta',44,H-249,W-88)
+            label(44,bottom-62,title,'Helvetica-Bold',25,white)
+            p,h=para(lines[0],W-117,'Helvetica',14,20,white);p.drawOn(c,44,bottom-85-h)
+            label(44,61,lines[1],'Courier',9.4,gold)
+            c.showPage();continue
+        rect(0,0,W,H,white)
+        rect(0,H-15,W,15,ink)
+        label(44,H-48,'CENTRAL INTELLIGENCE     /     SAO MADRIGAL','Courier',9,teal)
+        label(W-44,H-48,lang.upper()+'    /    '+str(n).zfill(2),'Courier',9,teal,True)
+        label(43,H-93,title,'Helvetica-Bold',26)
+        assert pdfmetrics.stringWidth(title,'Helvetica-Bold',26)<W-86,title
+        rect(44,47,W-88,1,light)
+        label(44,28,titles[0]+'    /    SAO_3 + SAO_4','Courier',8.4,teal)
+        label(W-44,28,('Contents' if en else 'Indice')+'    '+str(n).zfill(2)+' / '+str(len(pages)),'Courier',8.4,teal,True)
+        c.linkRect('',dest(2),(W-190,20,W-39,45),relative=0,thickness=0)
+        y=H-118
+        if n==2:
+            for i,t in enumerate(titles[2:],3):
+                rect(44,y-23,W-88,26,light if i%2 else '#F4F4ED')
+                label(55,y-15,str(i).zfill(2),'Courier',9.6,teal);label(96,y-15,t,'Helvetica-Bold',11.4)
+                c.linkRect('',dest(i),(44,y-24,W-44,y+2),relative=0,thickness=0)
+                y-=27
+            y-=6
+        bands=0
+        for line in lines:
+            if not line:continue
+            if line.startswith('@'):
+                name,caption=line[1:].split('|',1)
+                y=screenshot(name,56,y,W-112)
+                label(56,y-18,caption,'Helvetica-Bold',9,teal)
+                assert pdfmetrics.stringWidth(caption,'Helvetica-Bold',9)<W-112,caption
+                y-=34
+            elif line.startswith('#'):
+                y-=22;label(44,y,line[1:],'Helvetica-Bold',14,teal);y-=8
+            elif line.startswith('$'):
+                size=9
+                while pdfmetrics.stringWidth(line[1:],'Courier',size)>W-108:size-=.2
+                assert size>7
+                rect(44,y-21,W-88,21,ink);label(53,y-14,line[1:],'Courier',size,white);y-=23
+            elif line.startswith('|'):
+                cells=line[1:].split('|')
+                widths={2:[141,W-229],3:[139,89,W-316],4:[56,196,56,W-396]}[len(cells)]
+                assert abs(sum(widths)-(W-88))<.1
+                row=[para(s,w-16,'Helvetica-Bold' if i==0 or len(cells)==4 and i==2 else 'Helvetica',10.0,12.7,teal if not i else ink)
+                    for i,(w,s) in enumerate(zip(widths,cells))]
+                height=max(h for _,h in row)+10
+                rect(44,y-height,W-88,height,light if bands%2==0 else '#F4F4ED')
+                bands+=1;x=44
+                for (p,h),w in zip(row,widths):p.drawOn(c,x+8,y-h-5);x+=w
+                y-=height+1
+            elif line.startswith('!'):
+                p,h=para(line[1:],W-119,'Helvetica-Bold',10.8,14.4,ink)
+                rect(44,y-h-21,W-88,h+15,'#F9E8C9');rect(44,y-h-21,4,h+15,clay)
+                p.drawOn(c,57,y-h-13);y-=h+29
+            else:
+                p,h=para(line,W-88);p.drawOn(c,44,y-h);y-=h+8
+        print(lang,n,'bottom',round(y),title)
+        if y<50:raise RuntimeError('overflow '+title)
+        c.showPage()
+    c.save()
+    doc=PdfReader(path)
+    if len(doc.pages)!=len(pages) or len(doc.outline)!=len(pages):
+        raise ValueError('Numero di pagine o segnalibri errato')
+    if doc.root_object.get('/Lang') != ('en-GB' if en else 'it-IT'):
+        raise ValueError('Lingua del documento errata')
+    ids=[p.indirect_reference.idnum for p in doc.pages]
+    for i,p in enumerate(doc.pages):
+        for ref in p['/Resources']['/Font'].values():
+            font=ref.get_object()
+            if font['/BaseFont'] not in ('/Helvetica','/Helvetica-Bold','/Courier') or '/FontDescriptor' in font:
+                raise ValueError('Carattere esterno alle famiglie standard PDF')
+        if titles[i] not in p.extract_text() or doc.get_destination_page_number(doc.outline[i])!=i:
+            raise ValueError(f'Titolo o segnalibro errato a pagina {i+1}')
+        links=[a.get_object()['/Dest'][0].idnum for a in p.get('/Annots',[])]
+        expected=[] if i==0 else [ids[1]]
+        if i==1:expected.extend(ids[2:])
+        if links!=expected:raise ValueError(f'Collegamenti errati a pagina {i+1}')
+    return len(pages)
+
+with tempfile.TemporaryDirectory() as d:
+    italian=produce('it',Path(d))
+    english=produce('en',Path(d))
+    if italian!=english:raise RuntimeError('Guide non allineate')

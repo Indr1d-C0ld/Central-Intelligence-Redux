@@ -1,0 +1,131 @@
+#pragma once
+#include <array>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+// Modello indipendente da SDL. Gli indici partono da 0 e restano stabili.
+namespace ci {
+struct Local {
+    int support = -1, services = -1, rumors = -1, supply = -1, tension = -1;
+    bool modified() const {
+        return support >= 0 || services >= 0 || rumors >= 0 || supply >= 0 || tension >= 0;
+    }
+};
+struct Config {
+    unsigned seed = 1994;
+    bool sandbox = false;
+    bool contacts = false;                         // solo laboratorio
+    int crisis = 45, repression = 55, rumors = 45; // 0..100
+    int budget = 120, deadline = 120;              // crediti e giorni
+    int difficulty = 2;                            // classe 3 facile, 2 media, 1 difficile
+    std::array<Local, 26> local{};
+    bool hasLocal() const {
+        for (auto &d : local)
+            if (d.modified())
+                return true;
+        return false;
+    }
+    int density = 52; // civili campione per distretto
+};
+struct District {
+    std::string name;
+    int x, y; // 0..1000, origine in alto a sinistra
+    std::vector<int> links;
+    int support, tension, services, supply, rumors, intel, damage; // 0..100, support = opposizione
+    int population, displaced, curfew; // persone simulate presenti, sfollati presenti, giorni
+    int strike, aid, guard, pact, bias;
+};
+struct Contact {
+    int person = -1; // indice in World::people
+    int trust = 0;   // fiducia personale 0..100
+    int report = 0;  // stima del consenso 0..100, valida se lastDay > 0
+    int lastDay = 0; // giorno di ricezione, 0 se nessun messaggio
+    bool operator==(const Contact &) const = default;
+};
+struct Person {
+    std::string name, role, activity;
+    int home, district, previous, loyalty, memory, need, fear, opinion, drive; // loyalty = opposizione
+    int work, initial, known; // lavoro, lealtà iniziale, grado di fonte 0..5
+    int faction;              // 0 governo, 1 opposizione, 2 civili, 3 studenti, 4 ribelli
+    bool unit;
+    int roleId, activityId, displacedDays;
+    std::array<Contact, 2> contacts{}; // 0 vicino di casa, 1 collega
+    int influence = 0;                 // correzione della percezione locale, da -8 a +8
+    int returnBias = 0;                // correzione della probabilità di rientro, da -10 a +10
+};
+struct Agent {
+    std::string name, role, status;
+    int grade; // 0 specialista, agenti di classe 1..3
+    int statusId;
+    int district, skill, exposure, busy, action, target; // busy giorni residui, action -1 se nessuna
+};
+struct Action {
+    std::string name, description;
+    int specialist, cost, days, risk; // indice agente preferito, crediti, giorni, %
+};
+struct Offer {
+    bool allowed;
+    int cost, days, risk;
+    std::string reason; // ostacolo se non disponibile
+};
+struct Event {
+    int day, district, severity; // -1 nazionale, 0 informazione 1 positivo 2 allerta
+    std::string text, alternate;
+};
+struct Stats {
+    int day, support, tension, services, rumors, displaced, legitimacy, budget, pacts, transitions;
+    int bySite, trade, trust, civilian;
+};
+struct World {
+    Config config;
+    int day, budget, legitimacy, transitions, trust; // trust = fiducia del rivale 0..100
+    std::string president, rival, outcome;           // outcome vuoto se in corso
+    bool oppositionRules;
+    bool english;
+    std::string otherOutcome;
+    void setEnglish(bool enabled);
+    std::vector<District> districts; // 26 centri, 0 parlamento, 24 palazzo
+    std::vector<Person> people;
+    std::array<Agent, 27> agents; // indice % 3 = politico, propaganda, militare
+    std::vector<Event> log;       // ultimo evento in fondo
+    std::vector<Stats> history;   // ultimo giorno in fondo
+    explicit World(Config config = {});
+    Offer offer(int agent, int action, int district) const;
+    bool order(int agent, int action, int district); // nessun avanzamento implicito
+    void advance(int days = 1);                      // può proseguire dopo l'esito
+    Stats stats() const;
+    std::string objective() const;
+    District report(int district) const; // stime per il giocatore, esatte in sandbox
+    bool save(const std::string &path) const;
+    bool load(const std::string &path); // fallimento senza modificare lo stato
+    bool csv(const std::string &path) const;
+    // Stato di persistenza, uso interno.
+    unsigned rng;
+    int crisisDays, stableDays, mandate;
+    int trade = 0, treaty = 0; // dipendenza -100 Occidente .. +100 Cina e giorni di accordo
+    struct Effect {
+        int due, district, action, strength;
+    };
+    std::vector<Effect> pending;
+
+  private:
+    int random(int n);
+    void event(int district, int severity, std::string it, std::string en);
+    void missions();
+    void society();
+    void government();
+};
+struct Displacement {
+    int peak = 0, peakDay = 0, personDays = 0, days = 0;
+};
+// Conteggio sullo storico disponibile, escluso il giorno iniziale.
+Displacement displacement(const World &world, int afterDay);
+const std::vector<Action> &actions();
+void setEnglish(bool enabled);
+bool isEnglish();
+bool readConfig(const std::string &path, Config &config, std::string &error);
+enum class Policy { Observe, Relief, Opposition, Pressure };
+void simulate(World &world, int days, Policy policy = Policy::Observe);
+bool compare(const Config &config, int days, int seeds, const std::string &csvPath);
+} // namespace ci

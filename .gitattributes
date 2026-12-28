@@ -1,0 +1,7 @@
+# Mantieni invariati l'atlante indicizzato, la tavolozza, le catture e le guide.
+*.idx binary
+*.rgb binary
+*.png binary
+*.pdf binary
+*.sh text eol=lf
+*.csv text eol=lf

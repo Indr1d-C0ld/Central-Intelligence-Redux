@@ -1,0 +1,111 @@
+#pragma once
+#include "audio.hpp"
+#include "pixel.hpp"
+#include "sim.hpp"
+#include <functional>
+using ci::actions;
+using ci::Config;
+using ci::World;
+enum class Page {
+    Map,
+    Local,
+    Brief,
+    Help,
+    Orders,
+    Agents,
+    People,
+    Log,
+    Setup,
+    File,
+    Trends,
+    Compare,
+    Result
+};
+struct Button {
+    Box box;
+    std::function<void()> fire;
+    string id;
+};
+struct UI : Pixels {
+    World world;
+    Config setup;
+    fs::path data;
+    bool en = false, running = true;
+    int focus = -1, mx = -1, my = -1, dist = 0, agent = 0, action = 0, layer = 0, speed = 0, offset = 0,
+        subject = -1, slot = 1, period = 30;
+    Uint64 tick = 0, lastDay = 0, until = 0;
+    string toast;
+    Page page = Page::Map;
+    std::vector<Button> buttons;
+    // Finché il pannello è aperto il mondo è in pausa. Gli indici restano
+    // validi anche se si entra nel distretto di una fonte o si cambia lingua.
+    struct Visit {
+        int district, offset, subject;
+    };
+    bool showTies = false;
+    std::vector<Visit> visits;
+    struct Branch {
+        ci::Stats final;
+        ci::Displacement displacement;
+    };
+    std::vector<Branch> comparisons;
+    using Fn = std::function<void()>;
+    string t(const char *it, const char *eng) const { return en ? eng : it; }
+    auto &area() { return world.districts[dist]; }
+    string name(int d) { return d >= 0 ? world.districts[d].name : "Sao Madrigal"; }
+    void hit(Box b, Fn fn, string id = "") { buttons.push_back({b, std::move(fn), id}); }
+    void button(int x, int y, int w, int h, const string &label, Fn fn, string id = "", int style = 0,
+                int f = 1);
+    void openPage(Page p) {
+        page = p;
+        offset = 0;
+        speed = 0;
+        subject = -1;
+        showTies = false;
+        visits.clear();
+        until = 0;
+    }
+    void select(int d) {
+        if (d >= 0)
+            dist = d;
+        openPage(Page::Map);
+    }
+    void tell(string s) {
+        toast = std::move(s);
+        until = SDL_GetTicks() + 3000;
+    }
+    void time(int s) {
+        speed = s;
+        lastDay = SDL_GetTicks();
+    }
+    void lang(bool e, bool save = false);
+    void days(int n);
+    void click(int x, int y);
+    void key(SDL_Keycode k);
+    void draw();
+    void header();
+    void map();
+    void district();
+    void local();
+    void dispatches();
+    void dialog(int w, int h, const string &title);
+    void orders();
+    void agents();
+    void people();
+    void ties();
+    void visitSource(int id);
+    void backToPerson();
+    void log();
+    void setupForm();
+    void files();
+    void brief();
+    void help();
+    void trends();
+    void compare();
+    void compute();
+    void meter(int x, int y, int w, const string &label, int val, int col);
+    void useFile(bool write);
+    void exportCSV();
+    void toggleAudio();
+    void testRun(const fs::path &gallery);
+};
