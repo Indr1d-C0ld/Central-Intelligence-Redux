@@ -4,6 +4,7 @@
 #include "icone_legami.hpp"
 #include <algorithm>
 #include <cassert>
+#include <cstdlib>
 #include <iostream>
 #include <memory>
 #include <numeric>
@@ -23,13 +24,16 @@ string salva(const World &w, string nome) {
     const auto percorso = (dati / nome).string();
     assert(w.save(percorso));
     const auto bytes = leggi(percorso);
-    assert(bytes.starts_with(w.config.contacts ? "SAO_4 " : "SAO_3 "));
+    assert(bytes.starts_with(w.config.households ? "SAO_6 " : w.config.contacts ? "SAO_5 " : "SAO_3 "));
     return bytes;
 }
 void equivalenza(const World &a, const World &b) {
     assert(a.people.size()==b.people.size() && a.rng==b.rng && a.day==b.day);
+    assert(a.journalStart==b.journalStart && a.config.households==b.config.households);
     for(size_t i=0;i<a.people.size();i++) {
         const auto &p=a.people[i], &q=b.people[i];
+        assert(p.household==q.household && p.householdBias==q.householdBias);
+        assert(p.earlierEvacuations==q.earlierEvacuations && p.evacuations==q.evacuations);
         assert(p.contacts==q.contacts && p.influence==q.influence && p.returnBias==q.returnBias);
         assert(p.opinion==q.opinion && p.district==q.district && p.loyalty==q.loyalty);
     }
@@ -84,7 +88,7 @@ void fileDiProva(bool en) {
     ripresa.advance(48);
     equivalenza(a,ripresa);
     assert(ripresa.load((dati/"rete.sav").string()) && ripresa.config.contacts);
-    std::cout<<"Archivi "<<(en?"EN → IT":"IT → EN")<<" | SAO_3 e SAO_4 | ripresa 48 giorni, file troncati e scenario assente superati.\n";
+    std::cout<<"Archivi "<<(en?"EN → IT":"IT → EN")<<" | SAO_3 e SAO_5 | ripresa 48 giorni, file troncati e scenario assente superati.\n";
 }
 
 Button *cerca(UI &u, const string &id) {
@@ -135,7 +139,7 @@ void selettore(bool en) {
     assert(u.capture(dati/(en?"rete-en.bmp":"rete-it.bmp")));
     u.days(35);
     u.key(SDLK_F5);
-    assert(leggi(dati/"partita1.sav").starts_with("SAO_4 "));
+    assert(leggi(dati/"partita1.sav").starts_with("SAO_5 "));
     World prima=u.world;
     u.key(SDLK_L);
     u.days(2);
@@ -170,8 +174,8 @@ void tastiera(UI &u, const string &id) {
 }
 
 // Confronta gli indici dei glifi previsti con quelli esposti a video.
-void scritta(const UI &u, const string &s, int y, int colore, int taglia=1) {
-    for(int x=438;x+u.width(s,taglia)<=839;++x) {
+void scritta(const UI &u, const string &s, int y, int colore, int taglia=1, int x0=438, int x1=839) {
+    for(int x=x0;x+u.width(s,taglia)<=x1;++x) {
         int inizio=x;
         bool ok=true;
         for(auto c:s) {
@@ -185,6 +189,357 @@ void scritta(const UI &u, const string &s, int y, int colore, int taglia=1) {
         if(ok) return;
     }
     throw std::runtime_error("Dato mancante a video "+s);
+}
+
+// CI-15C. Nuclei utilizzabili solo con legami personali nel laboratorio.
+// I cambi provvisori non devono toccare la partita già avviata.
+void nuclei(bool en) {
+    auto app=std::make_unique<UI>();
+    auto &u=*app;
+    u.data="qa/prove/ci15c";
+    fs::create_directories(u.data);
+    u.open("qa/rilascio/arte");
+    u.lang(en);
+    auto foto=[&](string nome) { assert(u.capture(u.data/(nome+(en?"-en.bmp":"-it.bmp")))); };
+    const auto stato=salva(u.world,"prima-nuclei.sav");
+    u.key(SDLK_N); u.draw();
+    assert(!cerca(u,"households"));
+    premi(u,"sandbox");
+    assert(!cerca(u,"households"));
+    tastiera(u,"contacts");
+    assert(cerca(u,"households") && !u.setup.households);
+    tastiera(u,"households");
+    assert(u.setup.households==1);
+    premi(u,"households");
+    assert(u.setup.households==2);
+    foto("selettore");
+    premi(u,"households");
+    assert(!u.setup.households);
+    premi(u,"households");
+    premi(u,"contacts");
+    assert(!u.setup.households && !cerca(u,"households"));
+    premi(u,"contacts");
+    premi(u,"households");
+    premi(u,"defaults");
+    assert(!u.setup.households && !u.setup.contacts && !cerca(u,"households"));
+    premi(u,"sandbox");
+    premi(u,"contacts");
+    premi(u,"households");
+    premi(u,"campaign");
+    assert(!u.setup.households && !u.setup.contacts && !cerca(u,"households"));
+    premi(u,"sandbox");
+    premi(u,"contacts");
+    premi(u,"households");
+    u.key(SDLK_ESCAPE);
+    assert(stato==salva(u.world,"annullato-nuclei.sav"));
+    for(int modo:{1,2}) {
+        Config c;
+        string errore;
+        // I parametri iniziali sono identici fra i due rami.
+        assert(readConfig("scenari/legami.cfg",c,errore));
+        u.world=World(c);
+        u.select(0);
+        u.key(SDLK_N);
+        for(int i=0;i<modo;++i) tastiera(u,"households");
+        premi(u,"start");
+        premi(u,"continue");
+        assert(u.world.config.households==modo && u.world.config.contacts);
+        u.days(60);
+        u.key(SDLK_F5);
+        assert(leggi(u.data/"partita1.sav").starts_with("SAO_6 "));
+        World prima=u.world;
+        u.key(SDLK_L);
+        u.days(2);
+        u.key(SDLK_F9);
+        assert(u.en!=en && u.world.english!=en);
+        equivalenza(prima,u.world);
+        u.key(SDLK_L);
+        const auto &p=u.world.people.at(21);
+        assert(p.name=="Fabio Cruz" && p.householdBias==4 && p.returnBias==-10);
+        assert(p.district==(modo==1?9:0) && p.displacedDays==(modo==1?41:0));
+        premi(u,"place"+to_string(p.district));
+        u.key(SDLK_P);
+        if(modo==2) premi(u,"nextPeople");
+        premi(u,"person1");
+        assert(u.subject==21);
+        tastiera(u,"ties");
+        scritta(u,modo==1?u.t("Nuclei, solo osservazione","Households, observed only"):
+                          u.t("Nuclei, incluso nel calcolo","Households, included in calculation"),396,cyan,0);
+        scritta(u,u.t("+4 punti percentuali","+4 percentage points"),396,cyan,0);
+        scritta(u,u.t("-10 punti percentuali","-10 percentage points"),375,gold);
+        foto("fabio-"+to_string(modo));
+        premi(u,"profile");
+        premi(u,"journeys");
+        scritta(u,modo==1?u.t("41 giorni","41 days"):u.t("40 giorni","40 days"),234,gold,0);
+        foto("durata-"+to_string(modo));
+        premi(u,"close");
+        equivalenza(prima,u.world);
+    }
+    std::cout<<"Nuclei "<<(en?"EN":"IT")<<" | selettore, annullamento, reset, Fabio G61, archivio SAO_6 e cambio lingua superati.\n";
+}
+
+// CI-16C. Ricava la pagina dal distretto corrente senza ipotizzare un
+// ordinamento diverso da quello usato nell'elenco Persone.
+void profilo(UI &u,int id) {
+    const auto &v=u.world.people;
+    int d=v.at(id).district;
+    u.select(d);
+    u.key(SDLK_P);
+    int indice=std::count_if(v.begin(),v.begin()+id,[d](const auto &p){return p.district==d;});
+    for(int k=0;k<indice/12;++k) premi(u,"nextPeople");
+    tastiera(u,"person"+to_string(indice%12));
+    assert(u.subject==id && u.offset==indice/12*12);
+    assert(!u.showTies && !u.showJourneys && !u.showHousehold);
+}
+
+// Ieri viene letto dalla copia del mondo ancora ferma alla sera prima.
+// Confrontiamo separatamente i glifi delle due colonne, anche se il
+// soggetto si trova nel medesimo distretto in entrambe le date.
+void testoNucleo(UI &u,const World &ieri) {
+    assert(u.showHousehold && !u.showTies && !u.showJourneys && !u.speed);
+    assert(!cerca(u,"nextPeople") && cerca(u,"profile"));
+    const auto &w=u.world;
+    const auto &p=w.people.at(u.subject), &prima=ieri.people.at(u.subject);
+    bool passato=w.day>1;
+    auto firma=[](int v){return (v>=0?"+":"")+to_string(v);};
+    scritta(u,w.config.households==1?u.t("Nuclei Osserva","Households Observe"):
+                                      u.t("Nuclei Influenza","Households Influence"),110,gold,2,126,422);
+    scritta(u,passato?u.t("IERI   G","YESTERDAY   D")+to_string(ieri.day):u.t("IERI   -","YESTERDAY   -"),
+            144,muted,0,317,514);
+    scritta(u,u.t("OGGI   G","TODAY   D")+to_string(w.day),144,muted,0,515,707);
+    int riga=0,somma=0;
+    for(int id=0;id<int(w.people.size());++id) {
+        const auto &q=w.people[id], &q0=ieri.people[id];
+        if(q.household!=p.household) continue;
+        int y=166+43*riga++;
+        bool me=id==u.subject;
+        scritta(u,q.name,y+7,me?gold:ivory,1,128,310);
+        if(me) {
+            scritta(u,u.t("SOGGETTO","SUBJECT"),y+24,gold,0,128,308);
+            assert(u.buf.at(y*W+117)==gold && u.buf.at(y*W+121)==24);
+        }
+        auto posizione=[&](const Person &persona,int x) {
+            scritta(u,w.districts.at(persona.district).name,y+7,ivory,1,x,x+195);
+            scritta(u,persona.displacedDays?u.t("Sfollato","Displaced"):u.t("Non sfollato","Not displaced"),
+                    y+24,persona.displacedDays?red:green,0,x,x+195);
+        };
+        if(passato) {
+            assert(q.previous==q0.district);
+            assert((q.displacedDays>1 || q.activityId==10)==(q0.displacedDays>0));
+            posizione(q0,317);
+        } else scritta(u,u.t("Nessun dato","No history"),y+15,muted,1,317,514);
+        posizione(q,515);
+        int punti=0;
+        if(!me && passato && prima.displacedDays) {
+            if(q0.displacedDays && q0.district==prima.district) punti=-3;
+            if(!q0.displacedDays && q0.district==prima.home) punti=4;
+        }
+        int colore=me || !passato ? muted : punti<0 ? red : punti>0 ? green : ivory;
+        scritta(u,me || !passato ? "-" : firma(punti),y+14,colore,2,710,831);
+        somma+=punti;
+    }
+    assert(riga>=2 && riga<=4);
+    if(u.subject==2) assert(riga==4);
+    if(u.subject==3) assert(riga==3);
+    if(u.subject==6) assert(riga==2);
+    assert(p.householdBias==std::clamp(somma,-8,8));
+    scritta(u,u.t("Somma  ","Sum  ")+(passato?firma(somma):"-"),359,ivory,1,128,295);
+    scritta(u,u.t("Segnale  ","Signal  ")+(passato?firma(p.householdBias):"-"),358,gold,2,510,831);
+}
+
+
+void schedaNucleo(bool en) {
+    auto app=std::make_unique<UI>();
+    auto &u=*app;
+    u.data="qa/prove/ci16c";
+    fs::create_directories(u.data);
+    u.open("qa/rilascio/arte");
+    u.lang(en);
+    Config c;
+    string err;
+    auto esci=[&]{u.key(SDLK_ESCAPE);u.draw();};
+    auto foto=[&](string nome) { assert(u.capture(u.data/(nome+(en?"-en.bmp":"-it.bmp")))); };
+    for(string nome:{"sao","crisi","legami","nuclei-controllo","nuclei"}) {
+        assert(readConfig("scenari/"+nome+".cfg",c,err));
+        u.world=World(c);
+        // Presidente, rivale, ruolo 3 e unità sono sempre esclusi.
+        for(int id:{0,1,4,9,21}) {
+            profilo(u,id);
+            assert(bool(cerca(u,"household"))==(id==21 && c.households>0));
+        }
+    }
+    for(int modo:{1,2}) {
+        const string scenario=modo==1?"nuclei-controllo":"nuclei";
+        assert(readConfig("scenari/"+scenario+".cfg",c,err));
+        for(int id:{21,690}) {
+            const bool fabio=id==21;
+            c.seed=fabio?1994:1999;
+            const int giorno=fabio?61:26;
+            World ieri(c);
+            ieri.advance(giorno-2);
+            u.world=ieri;
+            u.world.advance();
+            const auto &p=u.world.people.at(id);
+            assert(p.name==(fabio?"Fabio Cruz":"Rita Rivera"));
+            assert(p.householdBias==(fabio?4:-6));
+            assert(bool(p.displacedDays)==(fabio?(modo==1):(modo==2)));
+            const string caso=scenario+(fabio?"-fabio":"-rita");
+            const World iniziale=u.world;
+            profilo(u,id);
+            const auto dist=u.dist, pagina=u.offset;
+            tastiera(u,"household");
+            testoNucleo(u,ieri);
+            foto(caso);
+            u.key(SDLK_L); u.draw();
+            assert(u.en!=en && u.subject==id && u.dist==dist && u.offset==pagina);
+            testoNucleo(u,ieri);
+            esci();
+            assert(!u.showHousehold && u.page==Page::People && u.subject==id && u.offset==pagina);
+            premi(u,"household");
+            tastiera(u,"profile");
+            assert(!u.showHousehold && u.page==Page::People && u.subject==id && u.offset==pagina);
+            u.key(SDLK_L);
+            if(fabio) {
+                // Il ritorno al profilo di una fonte lascia intatta la visita.
+                premi(u,"ties"); premi(u,"contact1"); premi(u,"profile");
+                assert(u.visits.size()==1 && u.subject==55);
+                auto paginaFonte=u.offset;
+                premi(u,"household");
+                esci();
+                assert(!u.showHousehold && u.subject==55 && u.offset==paginaFonte && u.visits.size()==1);
+                esci();
+                assert(u.showTies && u.subject==id && u.dist==dist && u.offset==pagina);
+            }
+            premi(u,"close");
+            equivalenza(iniziale,u.world);
+            profilo(u,id);
+            premi(u,"household");
+            u.key(SDLK_F5);
+            assert(u.showHousehold && u.subject==id);
+            const auto file=u.data/"partita1.sav";
+            assert(leggi(file).starts_with("SAO_6 "));
+            if(const char *cartella=std::getenv("QA_SAO6")) {
+                const auto prima=fs::path(cartella)/(caso+".sav");
+                assert(leggi(prima).starts_with("SAO_6 "));
+                if(!en) assert(leggi(prima)==leggi(file));
+                fs::copy_file(prima,file,fs::copy_options::overwrite_existing);
+            }
+            u.key(SDLK_L);
+            u.key(SDLK_F9);
+            assert(u.page==Page::Map && !u.showHousehold && u.world.english!=en);
+            equivalenza(iniziale,u.world);
+            profilo(u,id);
+            premi(u,"household");
+            testoNucleo(u,ieri);
+            esci();
+            assert(u.subject==id && u.offset==pagina);
+            premi(u,"close");
+            u.key(SDLK_L);
+            World diretta=iniziale;
+            diretta.advance(2);
+            u.days(2);
+            equivalenza(diretta,u.world);
+            if(fabio) {
+                // Il primo rientro può essere seguito da ulteriori spostamenti.
+                const auto &storia=u.world.people.at(id).evacuations;
+                auto evento=std::find_if(storia.begin(),storia.end(),[](auto &e){return e.departed==21;});
+                assert(u.world.day==63 && evento!=storia.end() && evento->returned==(modo==1?63:61));
+            }
+        }
+    }
+    // Casi naturali. Primo giorno, gruppi da 2, 3 e 4 membri, prima
+    // partenza, due conviventi a casa e tre nello stesso rifugio.
+    assert(readConfig("scenari/nuclei-controllo.cfg",c,err));
+    struct Caso { int giorno,id,atteso; };
+    for(auto caso:std::array<Caso,7>{{{1,21,0},{2,2,0},{2,3,0},{2,6,0},{5,1111,0},{6,1117,8},{21,600,-8}}}) {
+        c.seed=caso.id==600?1999:1994;
+        World ieri(c);
+        if(caso.giorno>1) ieri.advance(caso.giorno-2);
+        u.world=ieri;
+        if(caso.giorno>1) u.world.advance();
+        assert(u.world.people.at(caso.id).householdBias==caso.atteso);
+        if(caso.id==1111) assert(u.world.people.at(caso.id).displacedDays==1);
+        profilo(u,caso.id);
+        premi(u,"household");
+        testoNucleo(u,ieri);
+        foto("caso-"+to_string(caso.id));
+        premi(u,"profile");
+        assert(u.subject==caso.id && !u.showHousehold);
+    }
+    std::cout<<"Nucleo "<<(en?"EN":"IT")<<" | Fabio, Rita, 2–4 membri, primo giorno, nuova partenza, rientro, estremi e visite verificati.\n";
+}
+
+// CI-17C. Il pannello conserva le stesse quattro copie passando da
+// Sfollamenti a Separazioni. Controlliamo anche le cifre della carta.
+void separazioni(bool en) {
+    auto app=std::make_unique<UI>();
+    auto &u=*app;
+    u.data="qa/prove/ci17c";
+    fs::create_directories(u.data);
+    u.open("qa/rilascio/arte");
+    u.lang(en);
+    for(string nome:{"sao","crisi","legami","nuclei-controllo","nuclei"}) {
+        Config c;
+        string errore;
+        assert(readConfig("scenari/"+nome+".cfg",c,errore));
+        u.world=World(c);
+        u.select(0);
+        u.period=30;
+        u.key(SDLK_B);
+        u.draw();
+        assert(bool(cerca(u,"separations"))==bool(c.households));
+        if(!c.households) continue;
+        assert(!u.showSeparations && u.comparisons.size()==4);
+        tastiera(u,"separations");
+        assert(u.showSeparations && !u.speed);
+        assert(u.capture(u.data/(nome+(en?"-en.bmp":"-it.bmp"))));
+        premi(u,"separations");
+        assert(!u.showSeparations);
+        u.key(SDLK_ESCAPE);
+        u.days(60);
+        assert(u.world.order(0,0,1));
+        const auto prima=salva(u.world,"prima-separazioni.sav");
+        u.key(SDLK_B);
+        premi(u,"separations");
+        for(int giorni:{7,30,90}) {
+            premi(u,"period"+to_string(giorni));
+            assert(u.period==giorni && u.showSeparations && u.world.day==61);
+            const auto copie=u.comparisons;
+            assert(copie.size()==4);
+            scritta(u,u.t("SEPARAZIONI","SEPARATIONS"),169,green,0,708,912);
+            scritta(u,to_string(copie[0].separation.groups)+u.t(" nuclei  x  "," households  x  ")+
+                      to_string(giorni)+u.t(" giorni"," days"),169,ivory,1,251,708);
+            for(int i=0;i<4;i++) {
+                World copia=u.world;
+                Separation s;
+                simulate(copia,giorni,Policy(i),&s);
+                assert(s==copie[i].separation && s.initial>0 && s.days==giorni);
+                assert(s.final==s.initial+s.starts-s.home-s.shelter);
+                int y=229+36*i;
+                const int centri[]={221,305,389,473,558};
+                const int valori[]={s.initial,s.final,s.starts,s.home,s.shelter};
+                for(int j=0;j<5;j++) {
+                    const auto v=to_string(valori[j]);
+                    int x=centri[j]-u.width(v)/2;
+                    scritta(u,v,y,j==1?gold:ivory,1,x,x+u.width(v));
+                }
+                scritta(u,to_string(s.separatedDays)+" / "+to_string(s.groupDays),y,green,1,613,912);
+            }
+            u.key(SDLK_L); u.draw();
+            assert(u.showSeparations && u.en!=en);
+            scritta(u,u.t("SEPARAZIONI","SEPARATIONS"),169,green,0,708,912);
+            tastiera(u,"separations");
+            assert(!u.showSeparations && u.period==giorni);
+            premi(u,"separations");
+            assert(u.showSeparations);
+            for(int i=0;i<4;i++) assert(u.comparisons[i].separation==copie[i].separation);
+            u.key(SDLK_L); u.draw();
+        }
+        u.key(SDLK_ESCAPE);
+        assert(u.page==Page::Map && !u.showSeparations);
+        assert(prima==salva(u.world,"dopo-separazioni.sav"));
+    }
+    std::cout<<"Separazioni "<<(en?"EN":"IT")<<" | esclusioni, 7/30/90 giorni, cambio vista, lingua, cifre e stato invariato.\n";
 }
 
 void navigazione(bool en) {
@@ -207,6 +562,7 @@ void navigazione(bool en) {
         u.draw();
         assert(u.page==Page::People && cerca(u,"observe"));
         assert(bool(cerca(u,"ties"))==(file=="legami"));
+        assert(bool(cerca(u,"journeys"))==c.contacts);
         if(c.contacts) {
             premi(u,"ties");
             for(int y:{209,307}) scritta(u,t("Nessuna notizia ricevuta","No report received"),y,muted);
@@ -225,6 +581,22 @@ void navigazione(bool en) {
     u.key(SDLK_P);
     tastiera(u,"person1");
     assert(u.subject==21 && u.world.people.at(21).name=="Fabio Cruz" && u.offset==0);
+    // CI-14C. Apertura da tastiera, ritorno con il mouse e scheda sempre in pausa.
+    tastiera(u,"journeys");
+    assert(u.showJourneys && !u.showTies && !u.speed);
+    scritta(u,t("Registro dal giorno 1","Records from day 1"),153,cyan);
+    scritta(u,"Santa Helena",215,ivory);
+    scritta(u,"Los Verado",215,ivory);
+    scritta(u,t("Partenza G21","Left D21"),234,cyan,0);
+    scritta(u,t("In corso","Ongoing"),234,gold,0);
+    scritta(u,t("41 giorni","41 days"),234,gold,0);
+    foto("percorsi");
+    premi(u,"nextPeople");
+    assert(u.showJourneys && u.subject==490 && u.offset==12);
+    tastiera(u,"prevPeople");
+    premi(u,"person1");
+    premi(u,"profile");
+    assert(u.subject==21 && u.offset==0 && !u.showJourneys && !u.showTies);
     tastiera(u,"ties");
     assert(u.showTies && !cerca(u,"back"));
     const auto &p=u.world.people.at(21);
@@ -261,6 +633,13 @@ void navigazione(bool en) {
     assert(u.subject==55 && u.dist==0 && u.offset==36);
     premi(u,"profile");
     assert(!u.showTies);
+    premi(u,"journeys");
+    assert(u.showJourneys && u.subject==55 && u.offset==36 && u.visits.size()==1);
+    u.key(SDLK_L); u.draw();
+    assert(u.en==en && u.showJourneys && u.subject==55 && u.offset==36);
+    u.key(SDLK_L); u.draw();
+    esc();
+    assert(!u.showJourneys && !u.showTies && u.subject==55 && u.offset==36 && u.visits.size()==1);
     esc();
     assert(u.subject==21 && u.offset==0 && u.dist==9 && u.showTies);
     u.key(SDLK_L);
@@ -293,9 +672,28 @@ void navigazione(bool en) {
     u.key(SDLK_P);
     premi(u,"nextPeople");
     assert(u.subject==21 && u.offset==12 && u.world.people.at(21).displacedDays==0);
+    premi(u,"journeys");
+    scritta(u,t("Rientro G63","Back D63"),234,green,0);
+    scritta(u,t("42 giorni","42 days"),234,gold,0);
+    foto("percorsi-rientro");
+    tastiera(u,"profile");
+    assert(!u.showJourneys && u.offset==12 && u.subject==21);
     premi(u,"ties");
     scritta(u,t("-8 punti percentuali","-8 percentage points"),375,gold);
     foto("rientro");
+    if(const char *precedente=std::getenv("QA_SAO4")) {
+        u.select(9);
+        assert(u.world.load(precedente) && u.world.journalStart==61);
+        u.key(SDLK_P);
+        premi(u,"person1");
+        premi(u,"journeys");
+        assert(u.subject==21);
+        scritta(u,t("Registro dal giorno 61","Records from day 61"),153,gold);
+        scritta(u,t("DATI PARZIALI","PARTIAL DATA"),154,gold,0);
+        scritta(u,t("Luogo ignoto","Unknown origin"),215,ivory);
+        scritta(u,t("41 giorni","41 days"),234,gold,0);
+        foto("percorsi-importati");
+    }
     std::cout<<"Legami "<<(en?"EN":"IT")<<" | Fabio Cruz, 2 icone, stime e giorni, 3 distretti, 2 livelli di visita, scadenza e ritorno superati.\n";
 }
 
@@ -395,7 +793,7 @@ int main(int argc,char **argv) {
     societa();
     if(argc==1 || string(argv[1])!="modello") {
         assert(SDL_Init(SDL_INIT_VIDEO));
-        for(bool en:{false,true}) { selettore(en); navigazione(en); }
+        for(bool en:{false,true}) { selettore(en); navigazione(en); nuclei(en); schedaNucleo(en); separazioni(en); }
         SDL_Quit();
     }
 }

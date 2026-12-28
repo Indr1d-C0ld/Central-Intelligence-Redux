@@ -1,6 +1,6 @@
 # Sao Madrigal · Progetto di gioco
 
-Edizione nativa, modelli SAO_3 e SAO_4. I dati di campagna provengono dal disco fornito. I numeri del modello sono parametri ludici. La simulazione permette di confrontare ipotesi all'interno dello stesso sistema di regole.
+Edizione nativa, modelli SAO_3, SAO_5 e SAO_6. I dati di campagna provengono dal disco fornito. I numeri del modello sono parametri ludici. La simulazione permette di confrontare ipotesi all'interno dello stesso sistema di regole.
 
 ## Il mandato
 
@@ -191,3 +191,61 @@ Entrambe le stime superano la percezione iniziale della giornata di Fabio, 20. I
 | 63 | 38% | −8 punti | 30% | 5 | Torna a Santa Helena |
 
 Il rientro richiede un valore strettamente inferiore alla soglia. A parità di situazione ed estrazione, il giorno 61 togliere la correzione avrebbe permesso il rientro. Il giorno 63 entrambe le soglie lo permettono. Il secondo esito quindi non dimostra che la rete abbia provocato il ritorno. Il confronto isola una decisione, mentre disattivare i legami dall'inizio cambia anche le condizioni precedenti. Il [test ripetibile](SIMULAZIONE.md#seguire-fabio-cruz) controlla questi passaggi.
+
+## Memoria dei percorsi
+
+Nel laboratorio con Legami personali il pannello Percorsi registra per ogni civile gli ultimi quattro sfollamenti, dal più antico al più recente. Il centro di partenza è la posizione effettiva immediatamente prima della fuga. Chi è al lavoro può partire da un distretto diverso dal domicilio. Il registro conserva l'informazione anche dopo il ritorno. La lettura non influenza le decisioni, i rapporti o il generatore casuale.
+
+Fabio parte da Santa Helena il giorno 21 e raggiunge Los Verado nella stessa giornata. Al giorno 61 conta 41 giorni-persona, al 62 ne conta 42. Al giorno 63 rientra a casa e il totale dell'episodio rimane 42. Ogni giorno in rifugio contribuisce una volta alla serie nazionale, compreso quello della partenza. Il giorno del ritorno è escluso. Una quinta fuga sostituisce la più antica, con un avviso sulla copertura. Anche importando un archivio SAO_4 la copertura può essere parziale. Per i totali nazionali usare la serie giornaliera nel suo intervallo disponibile.
+
+## Nuclei di convivenza
+
+L'esperimento chiede se la presenza di altri conviventi a casa oppure nel rifugio cambi il momento del rientro. Il laboratorio raggruppa da due a quattro civili nello stesso distretto di residenza, escludendo presidente, rivale, generali e unità. Ogni nucleo è sintetico e rimane stabile. Non deduciamo parentele da cognomi, indirizzi o occupazioni.
+
+Solo chi era sfollato la sera precedente riceve un segnale. Per ogni altro convivente si sommano 4 punti percentuali se era nel distretto di casa senza essere sfollato e si sottraggono 3 punti se era sfollato nello stesso rifugio. Altrove il contributo è zero. La somma viene limitata a un minimo di −8 e un massimo di +8. Il segnale dipende dalla fotografia della sera precedente anche quando qualcuno torna a casa oggi.
+
+In Osserva il segnale viene calcolato e visualizzato. In Influenza modifica entrambe le probabilità di rientro, ordinario e assistito, dopo la correzione delle fonti. I requisiti di servizi, scorte, tensione e aiuti restano invariati. Un esempio ipotetico con un convivente a casa e uno nello stesso rifugio dà +1 punto. Una probabilità del 28% passa al 29%. La stessa estrazione può consentire il rientro in entrambi i casi.
+
+Con seme 1994, 90 avanzamenti e nessun ordine, i 441 nuclei di Osserva lasciano invariati gli 82 rientri, i 495 sfollati finali e i 32.861 giorni-persona dello scenario con soli legami. In Influenza si osservano 85 rientri, 486 sfollati e 32.695 giorni-persona. L'effetto cumulato include le conseguenze delle decisioni precedenti. È un confronto interno al gioco. Composizione dei gruppi, pesi e probabilità sono ipotesi ludiche prive di calibrazione su famiglie reali.
+
+### Due modi di leggere il rientro
+
+Nella scheda Nucleo, la colonna di ieri spiega il segnale odierno e quella di oggi descrive l'esito. Ogni riga riporta un convivente simulato. Il nome o il cognome di una persona non consente di dedurne la parentela. Un civile fuori dal proprio distretto di residenza può essere al lavoro. Per distinguere un trasferimento ordinario dallo sfollamento occorre leggere anche lo stato. I dati della scheda sono esatti nel laboratorio. Le notizie di Legami, invece, contengono le stime delle fonti.
+
+Due prove senza ordini isolano la prima scelta divergente fra Osserva e Influenza. Nel giorno indicato la situazione della sera prima è ancora la stessa nelle due partite. La prova tiene fissi i requisiti del rientro assistito e l'estrazione. Per rientrare il numero estratto deve essere strettamente inferiore alla soglia.
+
+| Caso | Situazione della sera precedente | Soglia con le fonti | Segnale | Soglia con Influenza | Estrazione | Rientro in quel giorno |
+|---|---|---:|---:|---:|---:|---|
+| Fabio Cruz, seme 1994, giorno 61 | Eva Roca a casa, Carmen Cruz in un altro rifugio | 38 − 10 = 28 | +4 | 32 | 28 | Solo con Influenza |
+| Rita Rivera, seme 1999, giorno 26 | Tony Garcia e Joao Lemos nello stesso rifugio di Rita | 38 + 0 = 38 | −6 | 32 | 32 | Solo con Osserva |
+
+Il giorno 26 Tony Garcia torna a Matto Hanmos in entrambi gli scenari. La sua presenza a Paranos il giorno 25 continua a valere −3 per Rita. La posizione odierna incide sul segnale successivo se Rita è ancora fuori casa. Dopo la prima divergenza mutano anche le condizioni del mondo. Il confronto dei giorni successivi include quindi gli effetti indiretti.
+
+Le prove su otto semi consecutivi, da 1994 a 2001, hanno contato 691 rientri in Osserva e 713 in Influenza fra i giorni 2 e 91. Il totale degli sfollati finali sui rispettivi otto mondi è 3.924 in entrambi i casi. I giorni-persona scendono da 225.907 a 225.508. Sei coppie di partite mostrano una riduzione, due un aumento. Il conteggio dei rientri può comprendere più episodi della stessa persona. Il ritorno di un individuo non implica che l'intero nucleo sia riunito.
+
+## Separazioni e ricongiungimenti dei nuclei
+
+Il confronto distingue due conseguenze di uno sfollamento. Un gruppo intero può trovare riparo nello stesso distretto. Tutti sono sfollati, ma il gruppo mantiene una sola base. Se in seguito un membro torna a casa da solo, gli sfollati diminuiscono e nel gruppo inizia una separazione.
+
+Per chi è sfollato la base è il distretto di rifugio. Per gli altri è quello di residenza, anche quando il lavoro richiede uno spostamento. Un nucleo è separato quando ha almeno due basi distinte. L'osservazione ha risoluzione distrettuale. La vicinanza fisica, la condivisione di una stanza e i contatti effettivi restano ignoti.
+
+### Contare una volta per giornata
+
+- Prima dell'avanzamento si contano i nuclei già separati. Alla fine di ogni giornata si osservano tutti i membri dopo le decisioni individuali.
+- Da una sola base a più basi si conta un inizio. Tornando a una sola base si conta un ricongiungimento, a casa oppure in un rifugio comune. Una variazione da tre a due basi lascia aperto lo stesso episodio.
+- La giornata d'inizio contribuisce al tempo separato. Il giorno del ricongiungimento è escluso. Un episodio aperto alla fine resta tale. Un gruppo può iniziare più episodi nella stessa finestra.
+
+Con Influenza, seme 1994, il giorno 60 il nucleo di Fabio ha tre basi. Il giorno 61 Fabio torna a Santa Helena, ma Carmen è ancora a Ometepe. Il nucleo conserva due basi. Al giorno 63 Fabio è sfollato di nuovo a Los Verado. Si tratta di una seconda fuga individuale, senza un nuovo inizio di separazione del gruppo.
+
+Con seme 1999, al giorno 25 i tre membri del nucleo di Rita sono in rifugio a Paranos. Il giorno 26 Tony rientra a casa e Joao resta a Paranos. Il gruppo apre un'unica separazione sia in Osserva sia in Influenza, anche se Rita prende due decisioni diverse.
+
+### Quale denominatore usare
+
+Con [nuclei.cfg](../scenari/nuclei.cfg), seme 1994 e politica Osservazione, i primi 30 avanzamenti coprono le giornate 2–31. I 441 gruppi inizialmente riuniti registrano 205 inizi e tre ricongiungimenti in rifugio. Alla chiusura risultano separati 202 gruppi.
+
+| Domanda | Calcolo | Risultato |
+|---|---|---:|
+| Quale quota di tempo è trascorsa in separazione? | 2.751 giornate separate / (441 nuclei × 30 giorni) | 20,8% |
+| Quanti nuclei sono separati alla fine, in proporzione al totale? | 202 nuclei separati / 441 nuclei | 45,8% |
+
+Ogni gruppo pesa allo stesso modo, indipendentemente dal numero di membri. I giorni-persona di sfollamento rispondono a un'altra domanda. I conteggi finali non descrivono l'intero intervallo. Confrontando scenari, abbinare la stessa politica, il seme e la durata, e verificare la popolazione e la composizione dei nuclei. Se le numerosità variano tra semi, calcolare prima le quote di ciascun mondo. Una media tra mondi pesa ciascun seme allo stesso modo, mentre il rapporto tra somme assegna un peso maggiore ai mondi con più giorni-nucleo. Con zero giornate osservate la quota di tempo è indefinita.

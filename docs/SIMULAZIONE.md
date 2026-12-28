@@ -1,4 +1,4 @@
-# Modello nativo SAO_3 e SAO_4
+# Modello nativo SAO_3, SAO_5 e SAO_6
 
 Il contratto C++20 è in [sim.hpp](../sim/sim.hpp). Le transizioni si trovano in [sim.cpp](../sim/sim.cpp), il formato di persistenza e l'esportazione in [io.cpp](../sim/io.cpp). La libreria non richiede SDL. La tabella di progetto in [DESIGN.md](DESIGN.md) documenta azioni, esiti e bilanciamento.
 
@@ -29,6 +29,7 @@ Duplicare [sao.cfg](../scenari/sao.cfg) oppure [crisi.cfg](../scenari/crisi.cfg)
 | seed | 0–4294967295 | 1994 | Inizializzazione della popolazione, degli shock e degli ordini |
 | sandbox | 0–1 | 0 | 1 attiva il laboratorio senza scadenza |
 | contacts | 0–1 | 0 | Attiva i legami personali solo se sandbox vale 1 |
+| households | 0–2 | 0 | 1 osserva, 2 applica la correzione. Entrambi richiedono sandbox=1 e contacts=1 |
 | difficulty | 1–3 | 2 | 1 difficile, 2 media, 3 facile |
 | crisis | 0–100 | 45 | Pressione strutturale sui servizi |
 | repression | 0–100 | 55 | Coprifuoco, tensione, legittimità, rischio degli agenti |
@@ -78,6 +79,21 @@ Per ogni politica allineare le righe per seme e confrontare giorni-persona, picc
 
 La coppia di contatti è direzionale e stabile. Il calcolo giornaliero legge una copia dei valori della sera precedente. I dettagli delle regole e i limiti sono nella sezione dedicata di [DESIGN.md](DESIGN.md).
 
+## Nuclei di convivenza
+
+[Controllo](../scenari/nuclei-controllo.cfg) e [Influenza](../scenari/nuclei.cfg) derivano da legami.cfg con l'aggiunta di `households=1` e `households=2`. Per confrontare i modelli, accoppiare le righe per seme e politica.
+
+```sh
+./build/cintel --scenario scenari/nuclei-controllo.cfg --seed 1994 --days 90 --compare 1 --csv /tmp/A.csv
+./build/cintel --scenario scenari/nuclei.cfg --seed 1994 --days 90 --compare 1 --csv /tmp/B.csv
+```
+
+Per ogni distretto si ordinano gli abitanti ammessi con il canale deterministico 580 e si sceglie la dimensione 2–4 con il canale 581, senza consumare estrazioni delle missioni. Restando in cinque si evita di assegnarne quattro e lasciare un singolo. La densità minima garantisce almeno due candidati. `Person::household` è il minimo indice del gruppo o −1 per gli esclusi. La preparazione costa al massimo O(n log n), il calcolo giornaliero O(n) in tempo e memoria.
+
+Per chi era già sfollato la sera precedente, `householdBias` vale 4 volte il numero di altri conviventi a casa e non sfollati meno 3 volte il numero di altri conviventi sfollati nello stesso rifugio, limitato a [−8, +8]. Altrimenti vale zero. Solo in modalità 2 la soglia è 25 oppure 38 più `returnBias` delle fonti più `householdBias`, rispettivamente per il rientro ordinario e assistito. Si verifica ciascun criterio con la stessa estrazione intera da 0 a 99. Il CSV rimane invariato.
+
+SAO_6 aggiunge la modalità 1 o 2 dopo le 26 righe locali e, dopo il registro di SAO_5, una riga `household householdBias` per persona. Si verificano la partizione ricostruita dal seme e i segnali ricalcolati dalle posizioni precedenti. I rientrati oggi erano sfollati ieri, i partiti oggi erano ancora fuori dal rifugio. Dati mancanti o incoerenti causano il rifiuto atomico. Gli archivi da SAO_2 a SAO_5 restano privi di nuclei. I lettori precedenti non aprono SAO_6.
+
 ## Picco e durata degli sfollamenti
 
 Un numero di sfollati a fine periodo descrive una sola giornata. Per confrontare crisi di diversa durata il CSV di `--compare` conserva le sedici colonne iniziali e aggiunge quattro campi. Il CSV della cronologia giornaliera mantiene le sue quattordici colonne. Le intestazioni seguono la lingua attiva.
@@ -114,7 +130,13 @@ L'aggregazione alternativa si ispira ai riscontri del codice DOS. Le sedi indivi
 
 ## Archivi e localizzazione
 
-La campagna e il laboratorio classico continuano a scrivere SAO_3. Solo un laboratorio con legami attivi usa SAO_4. La versione identifica la variante. Dopo gli effetti pendenti SAO_4 contiene il numero atteso di persone e il numero di contatti per persona, fissato a due. Seguono le due correzioni individuali e i valori dei contatti. Il caricatore controlla dimensioni, indici, domicilio e lavoro condivisi, assenza di collegamenti a se stessi e duplicati, date e intervalli. Eventuali errori lasciano intatta la partita. È possibile riprendere anche senza il file esterno dello scenario. Le versioni del programma precedenti alla variante non leggono SAO_4.
+La campagna e il laboratorio classico continuano a scrivere SAO_3. Con legami attivi e nuclei disattivati il laboratorio scrive SAO_5, anche senza episodi. Con i nuclei scrive SAO_6. Legge anche SAO_4. La versione identifica la variante. Dopo gli effetti pendenti la sezione comune a SAO_4 e SAO_5 contiene il numero atteso di persone e il numero di contatti per persona, fissato a due. Seguono le due correzioni individuali e i valori dei contatti. Il caricatore controlla dimensioni, indici, domicilio e lavoro condivisi, assenza di collegamenti a se stessi e duplicati, date e intervalli. Eventuali errori lasciano intatta la partita. È possibile riprendere anche senza il file esterno dello scenario. Le versioni del programma precedenti alla variante non leggono SAO_4.
+
+SAO_5 aggiunge dopo l'intera rete il giorno `journalStart` di copertura continua, 1 per una partita nuova. Nell'ordine delle persone seguono una riga `earlierEvacuations numero` e da zero a quattro righe `departed origin shelter returned`. Il flag vale 1 solo quando una quinta partenza ha sostituito un episodio. Gli indici dei distretti vanno da 0 a 25. Una fuga parte da un centro collegato al rifugio e il rifugio deve differire da casa. La durata è `returned - departed`, oppure `giorno attuale + 1 - departed` per l'ultimo episodio ancora aperto con `returned = 0`.
+
+Alla lettura di SAO_4 la copertura inizia nel giorno salvato. Per chi risulta ancora fuori casa si conserva un solo episodio con `departed = giorno salvato + 1 - displacedDays`, origine ignota −1 e rifugio pari al distretto corrente. Solo questo primo episodio può avere origine ignota e precedere o coincidere con l'inizio della copertura. I viaggi già conclusi non vengono ricostruiti. La versione 0.2.0 non apre SAO_5. Per tornare alla versione precedente conservare una copia di SAO_4.
+
+Si controllano i limiti prima di allocare gli episodi, l'ordine senza sovrapposizioni, le date, gli indici, la coerenza con attività, durata e posizione e i conteggi per distretto. Sul tratto di calendario coperto integralmente il totale giornaliero deve coincidere con la cronologia nazionale. Sul tratto incompleto gli episodi conservati forniscono solo un limite inferiore. Le esportazioni CSV mantengono le stesse colonne. Le prove in [sim_tests.cpp](../tests/sim_tests.cpp) coprono anche l'importazione, la ripresa in un'altra lingua, il rifiuto atomico, la prima quinta fuga al giorno 261 nel caso di prova e il registro vuoto.
 
 Ogni salvataggio contiene un'identificazione di versione, un controllo d'integrità non crittografico, la configurazione, il generatore casuale, gli indicatori, le persone, gli agenti, i due testi dei dispacci e dell'esito, la serie storica e gli effetti pendenti. Il caricamento ricostruisce le parti immutabili dal seme e dalla versione, valida una copia temporanea e la sostituisce alla partita solo a controlli completati. La scrittura rinomina un file temporaneo nella stessa directory. Il limite di lettura è 4 MiB. Il formato non importa archivi DOS.
 
@@ -176,3 +198,63 @@ g++ -std=c++20 -Wall -Wextra -Wpedantic -Isim tests/sim_legami.cpp sim/sim.cpp s
 A Los Verado avanza di 60 giorni senza ordini. Al giorno 61 premi P, seleziona Fabio Cruz alla seconda riga della prima pagina e apri Legami. Seleziona un nome per seguire la fonte. Indietro, Esc o clic destro ripristinano la persona e la pagina precedenti. Profilo mostra di nuovo la scheda individuale. Una stima assente è ignota. Una stima scaduta rimane consultabile e smette di contribuire al segnale.
 
 Il test verifica percezioni del giorno 60, ricezione il 61 e correzioni +8 e −10. Ricostruisce anche l'estrazione giornaliera di rientro senza modificare lo stato del gioco. Il giorno 61 la probabilità assistita scende dal 38% al 28% ed esce 28. Fabio resta in rifugio fino al giorno 62 incluso. Il giorno 63 la soglia è 30 ed esce 5. Cercalo a Santa Helena, prima riga della pagina 2. In [DESIGN.md](DESIGN.md#due-segnali-di-segno-opposto-per-fabio-cruz) trovi l'interpretazione e i limiti del confronto.
+
+## Leggere il nucleo di una persona
+
+Nel laboratorio con Legami personali e Nuclei in Osserva o Influenza, premi P e scegli il nome. Dal Profilo dei soli membri, Nucleo apre il confronto tra ieri e oggi. Profilo, Esc o clic destro ripristinano soggetto, pagina e cronologia della visita. Il giorno 1 manca lo stato di ieri. Le posizioni odierne restano leggibili.
+
+Per ogni riga la posizione di ieri è `previous`. Ieri era sfollato chi oggi è in rifugio da più di un giorno oppure è appena rientrato, ossia `displacedDays > 1 || activityId == 10`. Oggi valgono `district` e `displacedDays > 0`. L'arrivo odierno in rifugio non rende retroattivo il segnale. La riga del soggetto è esclusa dalla somma. Prima si sommano tutti gli altri contributi, poi si limita il totale a ±8 punti percentuali. La scheda è di sola lettura e usa lo stato già presente in SAO_6.
+
+Per confrontare le partite dalla radice di compilazione eseguire un comando alla volta. In ciascuna prova partire dal giorno 1 senza ordini. I comandi impostano solo lo scenario, il seme e il centro inizialmente selezionato.
+
+```sh
+./build/cintel --scenario scenari/nuclei-controllo.cfg --seed 1994 --place 9
+./build/cintel --scenario scenari/nuclei.cfg --seed 1994 --place 0
+./build/cintel --scenario scenari/nuclei-controllo.cfg --seed 1999 --place 13
+./build/cintel --scenario scenari/nuclei.cfg --seed 1999 --place 19
+```
+
+| Nome e giorno | Osserva | Influenza | Segnale in entrambe |
+|---|---|---|---:|
+| Fabio Cruz, giorno 61 dopo 60 avanzamenti | Los Verado, pagina 1 riga 2 | Santa Helena, pagina 2 riga 2 | +4 |
+| Rita Rivera, giorno 26 dopo 25 avanzamenti | Matto Hanmos, pagina 1 riga 10 | Paranos, pagina 1 riga 1 | −6 |
+
+Le posizioni dipendono da seme e ordini. Le estrazioni del [confronto in DESIGN.md](DESIGN.md#due-modi-di-leggere-il-rientro) sono verificate dal [test indipendente](../tests/qa_nuclei.cpp). La scheda rende leggibili i contributi e l'esito. Il dettaglio delle estrazioni appartiene alla prova tecnica.
+
+## Misura delle separazioni
+
+Con `households=1` o `households=2`, da B scegliere Separazioni e un periodo di 7, 30 o 90 giorni. Sfollamenti torna alla vista precedente. Le due viste descrivono gli stessi quattro rami indipendenti, originati dalla giornata attuale. Il ramo del giocatore rimane invariato.
+
+Da terminale si riparte invece dallo scenario. Per verificare la figura 11 della guida e confrontare le due varianti a 90 giorni usare i comandi seguenti.
+
+```sh
+./build/cintel --scenario scenari/nuclei.cfg --days 30 --separations 1 --csv figura11.csv
+./build/cintel --scenario scenari/nuclei-controllo.cfg --days 90 --separations 1 --csv controllo.csv
+./build/cintel --scenario scenari/nuclei.cfg --days 90 --separations 1 --csv influenza.csv
+```
+
+`--separations N` richiede da 1 a 10.000 semi consecutivi e produce quattro righe per seme. Ogni mondo viene copiato prima di applicare le politiche Osservazione, Soccorsi, Opposizione e Pressione. Sono ammessi da 0 a 3.650 giorni con 30 come valore predefinito. Il file predefinito è separazioni.csv. Usare l'opzione separatamente da `--compare`, `--policy`, `--place`, `--gallery`, `--snapshot` e `--self-test`. Il tracciato dedicato segue la lingua del gioco.
+
+| Colonna IT | Colonna EN | Significato |
+|---|---|---|
+| seme | seed | Identificatore della replica |
+| politica | policy | Condotta automatica del ramo |
+| nuclei | households | Gruppi osservati |
+| giorni | days | Avanzamenti effettivi |
+| iniziali | initial | Gruppi separati prima del primo passo |
+| finali | final | Gruppi separati alla chiusura |
+| inizi | starts | Passaggi a più basi |
+| riuniti_casa | reunited_home | Ricongiungimenti a domicilio |
+| riuniti_rifugio | reunited_shelter | Ricongiungimenti in un solo distretto di rifugio |
+| giorni_separati | separated_days | Somma delle giornate separate di tutti i gruppi |
+| giorni_nucleo | household_days | Numero di nuclei moltiplicato per i giorni |
+
+Nel seme 1994 con Osservazione su 90 giorni il controllo registra 18.357 giorni separati e Influenza ne registra 18.185, su 39.690 giorni-nucleo per ciascun mondo. Sono dati del modello e del seme indicato. Per le definizioni e i limiti vedere [DESIGN.md](DESIGN.md#separazioni-e-ricongiungimenti-dei-nuclei).
+
+### Contratto C++20
+
+Il quarto parametro opzionale di `ci::simulate` è un puntatore a `ci::Separation`. Ogni chiamata azzera la misura. Con nuclei disattivati i valori restano zero e `ci::compareSeparations` restituisce falso. Con nuclei attivi e durata zero restano il conteggio dei gruppi e lo stato iniziale anche nella colonna finale. Tutti gli eventi e le durate sono zero. Se il calendario raggiunge il proprio limite si contano solo gli avanzamenti effettivi.
+
+L'osservatore registra i distretti occupati come insieme di 26 bit per nucleo. Il passaggio da più basi a una sola costituisce un ricongiungimento. Il saldo deve soddisfare `final = initial + starts - home - shelter`. Ogni giorno contribuisce una sola volta per gruppo. Il controllo della quota di tempo richiede `0 <= separatedDays <= groupDays` e `groupDays = groups × days`.
+
+Un salvataggio SAO_6 conserva lo stato da cui aprire una nuova finestra. La misura temporanea è esterna al mondo. Le due finestre contigue (A, B] e (B, C] sommano esattamente tempi e transizioni della finestra (A, C] se si prosegue lo stesso ramo con gli stessi ordini, anche dopo un caricamento. Usare lo stato iniziale della prima e quello finale della seconda. Due esecuzioni separate da terminale ripartono entrambe dal giorno 1. Le prove in [sim_tests.cpp](../tests/sim_tests.cpp) confrontano le quattro politiche, gli archivi, la ripresa, i limiti temporali e le intestazioni bilingui.

@@ -42,26 +42,36 @@ struct UI : Pixels {
     struct Visit {
         int district, offset, subject;
     };
-    bool showTies = false;
+    bool showTies = false, showJourneys = false, showHousehold = false;
     std::vector<Visit> visits;
+    bool showSeparations = false;
     struct Branch {
         ci::Stats final;
         ci::Displacement displacement;
+        ci::Separation separation;
     };
     std::vector<Branch> comparisons;
     using Fn = std::function<void()>;
     string t(const char *it, const char *eng) const { return en ? eng : it; }
+    // I due esperimenti usano lo stesso nome in tutti i pannelli.
+    string householdMode(int mode) const {
+        return t("Nuclei ", "Households ") + (mode == 1   ? t("Osserva", "Observe")
+                                              : mode == 2 ? t("Influenza", "Influence")
+                                                          : t("Off", "Off"));
+    }
     auto &area() { return world.districts[dist]; }
     string name(int d) { return d >= 0 ? world.districts[d].name : "Sao Madrigal"; }
     void hit(Box b, Fn fn, string id = "") { buttons.push_back({b, std::move(fn), id}); }
     void button(int x, int y, int w, int h, const string &label, Fn fn, string id = "", int style = 0,
                 int f = 1);
     void openPage(Page p) {
+        if (p != Page::Compare || page != Page::Compare)
+            showSeparations = false;
         page = p;
         offset = 0;
         speed = 0;
         subject = -1;
-        showTies = false;
+        showTies = showJourneys = showHousehold = false;
         visits.clear();
         until = 0;
     }
@@ -93,6 +103,12 @@ struct UI : Pixels {
     void agents();
     void people();
     void ties();
+    void journeys();
+    void household();
+    bool hasHousehold() const {
+        return world.config.sandbox && world.config.contacts && world.config.households > 0 && subject >= 0 &&
+               subject < int(world.people.size()) && world.people[subject].household >= 0;
+    }
     void visitSource(int id);
     void backToPerson();
     void log();

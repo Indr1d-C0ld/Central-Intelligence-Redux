@@ -1,6 +1,7 @@
 """CI-10C. Contrasto con la distribuzione precedente e fra varianti CLI."""
 import csv
 import hashlib
+import struct
 from pathlib import Path
 import subprocess
 
@@ -57,16 +58,24 @@ for lingua in ("it", "en"):
         path = dati / f"errore-{n}.cfg"
         path.write_text(errore+"\n")
         programma(lingua, path, "--sandbox", "--days", 1, valido=False)
-    # La quindicesima schermata deve essere prodotta dalla sessione corrente.
+    # Le due schede personali devono provenire dalla sessione corrente.
+    (dati/lingua/"galleria"/"16-percorsi.bmp").unlink(missing_ok=True)
     (dati/lingua/"galleria"/"15-legami.bmp").unlink(missing_ok=True)
     programma(lingua, variante, "--gallery", dati/lingua/"galleria")
     tavole = list((dati/lingua/"galleria").glob("*.bmp"))
     legami = dati/lingua/"galleria"/"15-legami.bmp"
-    assert len(tavole) == 15 and legami in tavole and legami.read_bytes()[:2]==b"BM"
+    percorsi = dati/lingua/"galleria"/"16-percorsi.bmp"
+    assert len(tavole) == 16 and legami in tavole and legami.read_bytes()[:2]==b"BM"
+    assert percorsi in tavole and percorsi.read_bytes()[:2] == b"BM"
+    for tavola in tavole:
+        assert struct.unpack_from("<iiHHI", tavola.read_bytes(), 18) == (960,540,1,8,0)
     # Confronto con la visita indipendente via Tab e mouse, se disponibile.
     riferimento = Path("qa/prove/ci11d") / f"fabio-{lingua}.bmp"
     if riferimento.is_file():
         assert legami.read_bytes() == riferimento.read_bytes(), ("Scheda Fabio Cruz", lingua)
+    riferimento = Path("qa/prove/ci11d") / f"percorsi-{lingua}.bmp"
+    if riferimento.is_file():
+        assert percorsi.read_bytes() == riferimento.read_bytes(), ("Percorsi Fabio Cruz", lingua)
 for file in (variante, controllo, spento):
     assert serie["it",file] == serie["en",file]
 # Incrocio con la misura sui singoli abitanti, ottenuta dal programma C++ indipendente.
@@ -84,3 +93,86 @@ print("Reti | 2 lingue, 8 semi, 4 politiche | controlli precedenti immutati, CSV
 print("Riscontri indipendenti sui singoli abitanti confermati per tutte le 16 serie in osservazione.")
 print("Scenari CLI | 10 combinazioni errate respinte | gallerie della variante IT ed EN complete.")
 print("Giorni-persona con legami meno controllo per i semi 1994–2001", differenze)
+
+# CI-14C. Riferimenti prodotti dal modello della v0.2.0, seme 1994, 90 passi.
+# Per ogni scenario si verificano sia l'osservazione sia i 4 rami su 3 semi.
+riferimenti = {
+    "sao": ("3eab9898ce2cf2b5fabe05675e392ffbc25c44078735fc149d6bfa7d1ec79ede",
+            "162d87d965698179933d4bf50f0d1f808fdbe2d42dc76e2a1eb75215febf7957"),
+    "crisi": ("7b4b4228f50d7425ab327572590a73ecde680ce487bdde3c11d7050dec1759bb",
+              "85213df8871e48c955d9cd65fddfdf3753032d8eb750996cd77216b9f730b3b9"),
+    "legami": ("12c3051827bbc7023e4145f03f4df73bceb75a7e4fe575eb337dd75db47169ad",
+               "7977ce5c6192d96b173c831f949a291306677549ed4390415f53ec150d65de25"),
+}
+for nome, coppia in riferimenti.items():
+    for indice, opzioni in enumerate(([], ["--compare",3])):
+        file = dati / f"riferimento-{nome}-{indice}.csv"
+        programma("it", Path("scenari")/f"{nome}.cfg", "--days", 90, "--csv", file, *opzioni)
+        assert hashlib.sha256(file.read_bytes()).hexdigest() == coppia[indice], (nome, opzioni)
+print("v0.2.0 | sei CSV identici su campagna, laboratorio classico e con legami personali.")
+
+# CI-16C. Il fotogramma generato dalla galleria deve corrispondere alla
+# navigazione indipendente del collaudo, anche dopo il rientro di Fabio.
+base = Path("qa/prove/ci16c")
+for lingua in ("it","en"):
+    for nome in ("nuclei-controllo","nuclei"):
+        destinazione = base / f"galleria-{nome}-{lingua}"
+        scheda = destinazione / "17-nucleo.bmp"
+        confronto = destinazione / "18-separazioni.bmp"
+        confronto.unlink(missing_ok=True)
+        scheda.unlink(missing_ok=True)
+        programma(lingua, Path("scenari")/f"{nome}.cfg", "--gallery", destinazione)
+        tavole = list(destinazione.glob("*.bmp"))
+        assert len(tavole)==18 and scheda in tavole and confronto in tavole
+        for tavola in tavole:
+            assert struct.unpack_from("<iiHHI", tavola.read_bytes(), 18)==(960,540,1,8,0)
+        visita = base / f"{nome}-fabio-{lingua}.bmp"
+        assert visita.read_bytes()==scheda.read_bytes(), (nome, lingua, "Nucleo di Fabio")
+        visita = Path("qa/prove/ci17c") / f"{nome}-{lingua}.bmp"
+        assert visita.read_bytes()==confronto.read_bytes(), (nome, lingua, "Separazioni")
+print("Gallerie 14/16/18 | schede Nucleo di Fabio e viste Separazioni identiche alle visite indipendenti.")
+
+# CI-17C. Le nove misure dopo seme e politica derivano dalle chiusure
+# giornaliere di qa_separazioni.cpp. Il file esportato è controllato per intero.
+base = Path("qa/prove/ci17c")
+attese = righe(esiti/"separazioni.csv")
+assert len(attese)==64
+intestazioni = {
+    "it": "seme,politica,nuclei,giorni,iniziali,finali,inizi,riuniti_casa,riuniti_rifugio,giorni_separati,giorni_nucleo",
+    "en": "seed,policy,households,days,initial,final,starts,reunited_home,reunited_shelter,separated_days,household_days",
+}
+politiche = {"it": ["osservazione","soccorsi","opposizione","pressione"],
+             "en": ["observation","relief","opposition","pressure"]}
+for lingua in ("it","en"):
+    for modo,nome in enumerate(("nuclei-controllo","nuclei"),1):
+        scenario=Path("scenari")/f"{nome}.cfg"
+        file=base/f"{nome}-{lingua}.csv"
+        programma(lingua,scenario,"--days",90,"--separations",8,"--csv",file)
+        rows=righe(file)
+        assert file.read_text().splitlines()[0]==intestazioni[lingua]
+        assert len(rows)==32
+        for i,r in enumerate(rows):
+            m,seme,politica,*valori=attese[32*(modo-1)+i]
+            assert [int(m),int(seme),int(politica)]==[modo,1994+i//4,i%4]
+            assert r==[seme,politiche[lingua][i%4],*valori],(lingua,nome,i,r,valori)
+        for giorni in (0,30):
+            prova=base/f"finestra-{modo}-{lingua}-{giorni}.csv"
+            durata=[] if giorni else ["--days",0]
+            programma(lingua,scenario,*durata,"--separations",1,"--csv",prova)
+            serie=righe(prova)
+            assert len(serie)==4
+            for r in serie:
+                assert r[2]==rows[0][2] and int(r[3])==giorni and int(r[-1])==int(r[2])*giorni
+                if giorni==0:
+                    assert r[4:]==["0"]*7
+    intatto=base/f"non-sostituire-{lingua}.csv"
+    intatto.write_text("invariato\n")
+    for nome in ("sao","crisi","legami"):
+        programma(lingua,Path("scenari")/f"{nome}.cfg","--separations",1,"--csv",intatto,valido=False)
+    for extra in (["--compare",1],["--policy","observe"],["--separations",1],["--self-test"],
+                  ["--gallery",base],["--snapshot",base/"prova.bmp"],["--place",0],["--days",3651]):
+        programma(lingua,scenario,"--separations",1,*extra,"--csv",intatto,valido=False)
+    for numero in (0,-1,10001):
+        programma(lingua,scenario,"--separations",numero,"--csv",intatto,valido=False)
+    assert intatto.read_text()=="invariato\n"
+print("Separazioni | 64 righe per lingua allineate alle fotografie, 0 e 30 giorni, 28 esclusioni corrette.")

@@ -32,7 +32,7 @@ Edizione nativa sperimentale dello studio Melchior per Debian x86-64. Dirigi tre
 
 I pannelli mettono in pausa la simulazione. Salva prima di chiudere il programma. Non è previsto il salvataggio automatico. Il pulsante della lingua e il tasto L agiscono anche sui dispacci storici e sugli esiti. La preferenza è scritta in `lingua.txt`. Il parametro `--lang` agisce sulla singola esecuzione. Italiano predefinito.
 
-Il percorso di salvataggio, indicato in Archivio, proviene da `SDL_GetPrefPath("Melchior", "Cintel")`, di solito `~/.local/share/Melchior/Cintel/`. Si può specificare `--data DIR`. Le partite `partita1.sav`, `partita2.sav` e `partita3.sav` contengono il mondo, le decisioni pendenti e la configurazione dello scenario. Campagna e laboratorio classico salvano in SAO_3. Solo il laboratorio con legami personali usa SAO_4 per memorizzare anche i due contatti di ciascuna persona, la fiducia, i resoconti con data di ricezione e gli effetti locali. Puoi riaprire SAO_2 e SAO_3 nel modello classico. Le build precedenti a questa estensione non leggono SAO_4. Il caricamento conserva la lingua attiva e non richiede il file di scenario originario. La selezione corrente dell'interfaccia torna al Parlamento dopo il caricamento.
+Il percorso di salvataggio, indicato in Archivio, proviene da `SDL_GetPrefPath("Melchior", "Cintel")`, di solito `~/.local/share/Melchior/Cintel/`. Si può specificare `--data DIR`. Le partite `partita1.sav`, `partita2.sav` e `partita3.sav` contengono il mondo, le decisioni pendenti e la configurazione dello scenario. Campagna e laboratorio classico salvano in SAO_3. Il laboratorio con legami personali e Nuclei Off usa SAO_5, anche a registro vuoto. Memorizza i due contatti di ciascuna persona, la fiducia, i resoconti con data di ricezione, gli effetti locali e i percorsi individuali. Osserva e Influenza salvano in SAO_6, che conserva anche il gruppo di ciascuna persona e il segnale dei conviventi. Puoi riaprire SAO_2 e SAO_3 nel modello classico, SAO_4 e SAO_5 con i legami e SAO_6 con i nuclei. La versione 0.2.0 legge SAO_4. Per conservare la compatibilità con quella versione usa una posizione diversa quando salvi in SAO_5 o SAO_6. Il caricamento conserva la lingua attiva e non richiede il file di scenario originario. La selezione corrente dell'interfaccia torna al Parlamento dopo il caricamento.
 
 Effetti sonori PCM originali. Il tasto S o il pulsante in Archivio scrive `audio.txt`. Il volume si imposta all'avvio, ad esempio `CINTEL_VOLUME=35 ./cintel`. L'intervallo è 0–100 e il valore normale è 70. Zero disattiva l'audio per la sessione. In assenza di periferica la simulazione resta giocabile.
 
@@ -52,7 +52,40 @@ La legenda riporta gli intervalli del livello attivo e distingue **stime locali*
 
 Apri **Nuova → Laboratorio sandbox** e usa **Legami personali** con un clic oppure Tab e Invio. Alla prima apertura i legami sono disattivati. La scelta vale soltanto per la partita che avvii con **Inizia partita**. Esc o la chiusura del pannello lasciano intatto il mondo corrente. Se apri Nuova durante una partita, il pannello riprende la configurazione attiva. **Valori iniziali** ripristina i parametri e spegne i legami. Selezionare **Campagna** li disattiva e ripristina il controllo della scadenza.
 
-La testata della carta indica **LAB / CLASSICO** o **LAB / LEGAMI**. Il Dossier e il pannello di confronto mostrano anche il nome del modello. Nel modello a legami personali ogni residente e unità ha due fonti stabili, un vicino e un collega. Resoconti del giorno precedente possono modificare la percezione del consenso. Per chi è sfollato, contatti nel centro di origine possono modificare anche la probabilità di rientro. L'effetto può avere segni diversi.
+La testata della carta indica **LAB / CLASSICO**, **LAB / LEGAMI**, **Nuclei Osserva** o **Nuclei Influenza**. Il Dossier e il pannello di confronto mostrano anche il nome del modello. Nel modello a legami personali ogni residente e unità ha due fonti stabili, un vicino e un collega. Resoconti del giorno precedente possono modificare la percezione del consenso. Per chi è sfollato, contatti nel centro di origine possono modificare anche la probabilità di rientro. L'effetto può avere segni diversi.
+
+### Confrontare i nuclei di conviventi
+
+Con **Legami personali** attivi seleziona **Nuclei** con un clic o con Tab e Invio. Il pulsante passa da **Off** a **Osserva**, poi a **Influenza** e torna a **Off**. Spegnere i legami, scegliere la campagna o premere **Valori iniziali** riporta i nuclei su Off. Esc annulla le modifiche. Carta, Dossier e Confronto riportano la modalità della partita.
+
+I gruppi sintetici comprendono da due a quattro civili con lo stesso distretto di residenza, senza dedurre parentele. **Persone → Legami** distingue la correzione dei contatti dalla riga dei nuclei. Le persone escluse hanno una dicitura dedicata. Il primo giorno non ci sono ancora dati di ieri.
+
+Per chi ieri era sfollato, ogni altro convivente a casa e non sfollato vale +4 punti percentuali. Ogni altro convivente sfollato nello stesso rifugio vale −3. Gli altri casi valgono zero. Il segnale complessivo resta fra −8 e +8. **Osserva** lo registra soltanto. **Influenza** lo somma alla correzione dei contatti sia nel rientro ordinario sia in quello assistito. I requisiti di rientro restano gli stessi. Il giorno del ritorno la scheda conserva il segnale dell’ultima decisione, calcolato prima degli spostamenti di oggi.
+
+### Leggere la scheda Nucleo
+
+Se il laboratorio usa Osserva o Influenza, premi **P**, seleziona un membro e scegli **Nucleo** con il mouse o con Tab e Invio. Il pulsante compare solo per le persone che appartengono a un gruppo. La riga evidenziata identifica il soggetto.
+
+- **Ieri** e **Oggi** indicano la data, il distretto e lo stato di sfollamento di ciascuno. Un civile fuori dal proprio distretto può essere al lavoro. L’indicazione **Sfollato** segnala invece un episodio di fuga. Al giorno 1 manca lo storico e i trattini indicano dati assenti.
+- **Contributo** riguarda gli altri membri. Un valore di zero è distinto dal trattino sulla riga del soggetto. La somma può superare il limite. Il segnale riportato accanto è quello conservato dal gioco dopo il limite a ±8 punti percentuali.
+- **Profilo**, Esc e il tasto destro ripristinano selezione, pagina e percorso di visita. **L** traduce la schermata. **F5** salva nella posizione attiva senza uscire. **F9** carica la posizione attiva e torna alla carta. Le scelte di navigazione del pannello non vengono salvate.
+
+Per confrontare i due esiti di Fabio Cruz, usa il seme 1994 con `nuclei-controllo.cfg` e `nuclei.cfg`. Lascia passare 60 giorni senza ordini. Nel primo scenario Fabio si trova ancora a Los Verado, prima pagina, seconda riga. Nel secondo è tornato a Santa Helena, seconda pagina, seconda riga. Il segnale vale +4 in entrambi i casi. Con il seme 1999, al giorno 26 Rita Rivera riceve invece −6 da due conviventi che il giorno prima erano nel suo stesso rifugio.
+
+### Separazioni e ricongiungimenti
+
+Apri **B → Separazioni** in un laboratorio con Nuclei attivi. Scegli 7, 30 o 90 giorni con il mouse o con Tab e Invio. **Sfollamenti** riporta alla tabella precedente. Il cambio di vista o lingua conserva i risultati delle stesse quattro copie. Ogni confronto parte dalla data corrente, anche dopo aver ricaricato una partita. Esc chiude il pannello.
+
+Per ogni membro sfollato conta il distretto di rifugio. Per gli altri vale la residenza, anche in caso di pendolarismo. Il nucleo è separato quando i distretti così individuati sono almeno due.
+
+| Colonna | Interpretazione |
+|---|---|
+| Iniziali, Finali | Nuclei separati alla data di partenza e al termine del periodo |
+| Inizi | Passaggi da riuniti a separati, compresi eventuali nuovi episodi dello stesso gruppo |
+| A casa, Rifugio | Ricongiungimenti nel distretto di residenza o in uno stesso distretto di rifugio |
+| Giorni separati / Giorni-nucleo | Somma delle sere in cui ciascun nucleo è separato, divisa per il numero dei nuclei moltiplicato per i giorni osservati |
+
+Il giorno iniziale è il riferimento. Il conteggio parte dal giorno successivo e comprende l’ultimo. Un gruppo separato prima della finestra non produce un nuovo inizio. Ogni ricongiungimento chiude un episodio. Il saldo finale equivale agli iniziali più gli inizi meno i ricongiungimenti a casa e in rifugio. Una permanenza comune in rifugio può quindi ridurre il numero di nuclei separati senza ridurre il numero degli sfollati.
 
 ### Leggere i legami di una persona
 
@@ -64,19 +97,29 @@ Seleziona un centro sulla carta e premi **P**. Scegli un nome e apri **Legami**.
 
 Premi sul nome di una fonte per entrare nella sua scheda anche fuori dal distretto. **Profilo** mostra i dati individuali. **Indietro** nella scheda Legami, Esc o il tasto destro ripercorrono le fonti una alla volta, ripristinando ogni volta persona, centro e pagina. Dalla scheda iniziale Esc torna al profilo. La **X** chiude il pannello e lascia selezionato sulla carta il distretto corrente. Il cambio di lingua con **L** conserva il percorso. Aprire altre finestre o tornare alla carta lo azzera.
 
+### Consultare i percorsi individuali
+
+Con i legami personali attivi apri **Persone** con **P** e seleziona **Percorsi** nel profilo, con il mouse o con Tab e Invio. Il registro segue gli sfollamenti dei civili. Se selezioni un’unità compare una spiegazione del limite. **Profilo**, Esc e il tasto destro tornano al profilo corrente conservando sia la pagina sia le visite alle fonti. La lingua si può cambiare anche durante la lettura con **L**.
+
+- Il registro conserva al massimo quattro episodi per persona, dal meno recente al più recente. Una dicitura segnala quando episodi precedenti sono stati rimossi. Una nuova partita inizia a raccogliere i dati dal giorno 1.
+- Ogni riga indica il centro di partenza effettivo, che può differire da casa, e il rifugio. Il conteggio include la partenza e, per gli episodi aperti, la data odierna. Per gli episodi conclusi esclude il giorno del rientro.
+- Se carichi un archivio SAO_4, i dati sono parziali. Il registro continuo parte dalla data di gioco del caricamento. Un episodio in corso conserva il rifugio e la data di partenza dedotta dai giorni già trascorsi fuori casa. L’origine resta ignota e gli episodi già conclusi non si possono ricostruire.
+
 ## Scenari e prove sperimentali
 
-I cinque file inclusi servono a isolare due ipotesi e a giocare la campagna.
+I sette file inclusi permettono di giocare la campagna e confrontare varianti del laboratorio.
 
 | Scenario | Uso |
 |---|---|
 | `sao.cfg` | Campagna iniziale |
 | `crisi.cfg` | Crisi nel laboratorio classico |
 | `legami.cfg` | Stessa crisi, con `contacts=1` |
+| `nuclei-controllo.cfg` | Legami e nuclei in Osserva, `households=1` |
+| `nuclei.cfg` | Legami e nuclei in Influenza, `households=2` |
 | `controllo.cfg` | Carrillos con servizi iniziali a 75 |
 | `ospedale.cfg` | Carrillos con servizi iniziali a 15 |
 
-La chiave `contacts` accetta 0 oppure 1. Se assente, vale 0. Per attivarla, nello stesso file indica `sandbox=1`. Il programma convalida il file prima di applicare `--sandbox`, quindi rifiuta una configurazione incoerente anche con quell'opzione. Indica un solo `--scenario` per esecuzione. Per confrontare due modelli mantieni uguali seme, durata e parametri e usa file di output distinti.
+La chiave `households` vale 0 se omessa. I valori 1 e 2 richiedono `sandbox=1` e `contacts=1`. La chiave `contacts` accetta 0 oppure 1. Se assente, vale 0. Per attivarla, nello stesso file indica `sandbox=1`. Il programma convalida il file prima di applicare `--sandbox`, quindi rifiuta una configurazione incoerente anche con quell'opzione. Indica un solo `--scenario` per esecuzione. Per confrontare due modelli mantieni uguali seme, durata e parametri e usa file di output distinti.
 
 Dal pacchetto usa i comandi qui sotto. Nei sorgenti sostituisci `./cintel` con `./build/cintel`.
 
@@ -90,12 +133,14 @@ Dal pacchetto usa i comandi qui sotto. Nei sorgenti sostituisci `./cintel` con `
 ./cintel --scenario scenari/controllo.cfg --place 1
 ./cintel --lang it --days 119 --policy opposition --csv campagna.csv
 ./cintel --lang en --scenario scenari/crisi.cfg --days 90 --compare 20 --csv branches.csv
+./cintel --lang it --scenario scenari/nuclei.cfg --days 90 --separations 1 --csv risultato.csv
 ```
 
 - `--place N` sceglie il centro iniziale da 0 a 25. Il Palazzo è nel centro 24, il Parlamento nello 0, il Consiglio regionale nell'1 e il quartier generale del rivale nel 6.
 - `--scenario FILE` legge parametri testuali. I casi ospedale e controllo cambiano soltanto `district.1.services`, da 15 a 75. Il pulsante **Valori iniziali** in Nuova rimuove le variazioni locali. Per gli altri parametri consulta [SIMULAZIONE.md](SIMULAZIONE.md).
 - `--days N` avanza di N giorni dal giorno 1, senza grafica. Ammessi 0–3650 avanzamenti. Le politiche automatiche disponibili con `--policy` sono `observe`, `relief`, `opposition` e `pressure`. Senza politica si osserva.
 - `--csv FILE` esporta la cronologia della sessione calcolata. Con `--compare N` esporta un esito aggregato per ciascuna delle quattro politiche, per N semi consecutivi a partire dal seme dello scenario o da `--seed`. Da 1 a 10.000 semi. Senza durata il confronto usa 30 giorni. Le prove più estese richiedono tempo.
+- `--separations N` esporta quattro righe per seme in `separazioni.csv` o nel file scelto con `--csv`. Accetta da 1 a 10.000 semi consecutivi e da 0 a 3.650 giorni, con 30 giorni predefiniti. A durata zero iniziali e finali coincidono, gli eventi e i giorni-nucleo sono zero e la quota non è definita. Richiede `households=1` o `households=2`. Non si combina con `--compare`, `--policy`, `--place`, `--gallery`, `--snapshot` o `--self-test`. Il CSV ordinario conserva le colonne esistenti.
 - In gioco **Confronta politiche** parte da quattro copie del mondo corrente e usa orizzonti di 7, 30 o 90 giorni. Come nel CSV di confronto, il picco degli sfollati, la prima data del massimo e i giorni-persona escludono il giorno iniziale. Il calendario degli eventi esogeni è condiviso. L'ordine delle missioni può differenziare l'estrazione degli esiti.
 
 ## Compilazione dai sorgenti
@@ -122,12 +167,13 @@ La build con libreria locale cerca SDL nella propria directory tramite `$ORIGIN`
 ./build/cintel --data build/prova-it --lang it --gallery build/catture/it
 ./build/cintel --data build/prova-en --lang en --gallery build/catture/en
 ./build/cintel --data build/prova-legami --lang it --scenario scenari/legami.cfg --gallery build/catture/legami
+./build/cintel --data build/prova-nuclei --lang it --scenario scenari/nuclei.cfg --gallery build/catture/nuclei
 ./build/cintel --place 24 --snapshot build/palazzo.bmp
 ./build/cintel --sandbox --days 35 --policy relief --snapshot build/isola.bmp
 CINTEL_VOLUME=0 ./build/cintel --data build/prova-muta --self-test
 ```
 
-Le catture sono BMP indicizzati 960 × 540. La galleria standard genera 14 viste. Con `--scenario scenari/legami.cfg` si aggiunge `15-legami.bmp`, la scheda di Fabio Cruz al giorno 61 a Los Verado dopo 60 giorni senza ordini. La prova verifica la navigazione fra le due fonti e il ritorno alla pagina iniziale senza far avanzare il generatore casuale. Controlla anche il selettore con mouse e tastiera, l’annullamento, il reset, il passaggio alla campagna e la ripresa in un’altra lingua dopo 35 giorni simulati. `--gallery` percorre le viste applicative con gli stessi comandi della prova `--self-test`. Il collaudo usa una sottocartella `test-ui/` separata dai salvataggi del giocatore. Prova le aree cliccabili dei 26 centri sui quattro livelli, un incarico, la ricarica in altra lingua, i pannelli, gli esiti e la tastiera. Esegui le prove di navigazione con la partita iniziale, senza avanzamenti da riga di comando e con fondi sufficienti per l'osservazione. I quattro test CTest comprendono l’interfaccia nelle due lingue, la simulazione generale e la verifica numerica di Fabio Cruz (`sim_legami`). Le asserzioni dei test restano attive anche in Release.
+Le catture sono BMP indicizzati 960 × 540. La galleria standard genera 14 viste. Con `--scenario scenari/legami.cfg` si aggiungono `15-legami.bmp` e `16-percorsi.bmp`. Entrambe mostrano Fabio Cruz al giorno 61 a Los Verado dopo 60 giorni senza ordini. La partenza da Santa Helena al giorno 21 porta il totale provvisorio a 41 giorni-persona. Gli scenari dei nuclei aggiungono `17-nucleo.bmp` e `18-separazioni.bmp` alle 16 schermate. Il primo scatto segue Fabio nel distretto effettivo. Il secondo mostra il confronto di 30 giorni dal giorno 1. In `legami.cfg` Fabio rientra a Santa Helena al giorno 63 con 42 giorni-persona complessivi. La prova verifica la navigazione fra le due fonti e il ritorno alla pagina iniziale senza far avanzare il generatore casuale. Controlla anche il selettore con mouse e tastiera, l’annullamento, il reset, il passaggio alla campagna e la ripresa in un’altra lingua dopo 35 giorni simulati. `--gallery` percorre le viste applicative con gli stessi comandi della prova `--self-test`. Il collaudo usa una sottocartella `test-ui/` separata dai salvataggi del giocatore. Prova le aree cliccabili dei 26 centri sui quattro livelli, un incarico, la ricarica in altra lingua, i pannelli, gli esiti e la tastiera. Esegui le prove di navigazione con la partita iniziale, senza avanzamenti da riga di comando e con fondi sufficienti per l'osservazione. I quattro test CTest comprendono l’interfaccia nelle due lingue, la simulazione generale e la verifica numerica di Fabio Cruz (`sim_legami`). Le asserzioni dei test restano attive anche in Release.
 
 Per aggiungere una voce dell'interfaccia usa `UI::t` con testo italiano e inglese negli stessi punti di disegno. Mantieni i caratteri accentati in UTF-8 nell'intervallo latino occidentale. I profili e le azioni dipendono dagli identificativi del modello. Ogni dispaccio ed esito conserva le due traduzioni. Dopo aver modificato il testo genera entrambe le gallerie e verifica i pannelli più densi.
 

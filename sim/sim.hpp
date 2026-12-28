@@ -27,6 +27,7 @@ struct Config {
         return false;
     }
     int density = 52; // civili campione per distretto
+    int households = 0; // 0 disattivato, 1 osservazione, 2 influenza sui rientri
 };
 struct District {
     std::string name;
@@ -43,7 +44,13 @@ struct Contact {
     int lastDay = 0; // giorno di ricezione, 0 se nessun messaggio
     bool operator==(const Contact &) const = default;
 };
+struct Evacuation {
+    int departed, origin, shelter, returned; // origine ignota -1 da SAO_4, rientro 0 se in corso
+    bool operator==(const Evacuation &) const = default;
+};
 struct Person {
+    std::vector<Evacuation> evacuations{}; // ultimi quattro episodi, in ordine cronologico
+    bool earlierEvacuations = false;        // almeno un episodio rimosso per raggiunto limite
     std::string name, role, activity;
     int home, district, previous, loyalty, memory, need, fear, opinion, drive; // loyalty = opposizione
     int work, initial, known; // lavoro, lealtà iniziale, grado di fonte 0..5
@@ -52,6 +59,8 @@ struct Person {
     int roleId, activityId, displacedDays;
     std::array<Contact, 2> contacts{}; // 0 vicino di casa, 1 collega
     int influence = 0;                 // correzione della percezione locale, da -8 a +8
+    int household = -1;     // indice del primo convivente, -1 se escluso
+    int householdBias = 0;  // segnale potenziale di ieri, da -8 a +8 punti percentuali
     int returnBias = 0;                // correzione della probabilità di rientro, da -10 a +10
 };
 struct Agent {
@@ -79,6 +88,7 @@ struct Stats {
 };
 struct World {
     Config config;
+    int journalStart = 1; // inizio della copertura continua, anche dopo importazione di SAO_4
     int day, budget, legitimacy, transitions, trust; // trust = fiducia del rivale 0..100
     std::string president, rival, outcome;           // outcome vuoto se in corso
     bool oppositionRules;
@@ -110,6 +120,7 @@ struct World {
     std::vector<Effect> pending;
 
   private:
+    bool validHouseholds() const;
     int random(int n);
     void event(int district, int severity, std::string it, std::string en);
     void missions();
@@ -126,6 +137,14 @@ void setEnglish(bool enabled);
 bool isEnglish();
 bool readConfig(const std::string &path, Config &config, std::string &error);
 enum class Policy { Observe, Relief, Opposition, Pressure };
-void simulate(World &world, int days, Policy policy = Policy::Observe);
+// Misura autonoma della finestra. Senza nuclei tutti i valori restano zero.
+// I ricongiungimenti a casa e in rifugio sono eventi, anche ripetuti.
+struct Separation {
+    int groups = 0, days = 0, initial = 0, final = 0, starts = 0;
+    int home = 0, shelter = 0, separatedDays = 0, groupDays = 0;
+    bool operator==(const Separation &) const = default;
+};
+void simulate(World &world, int days, Policy policy = Policy::Observe, Separation *separation = nullptr);
+bool compareSeparations(const Config &config, int days, int seeds, const std::string &path);
 bool compare(const Config &config, int days, int seeds, const std::string &csvPath);
 } // namespace ci

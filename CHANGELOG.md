@@ -4,6 +4,16 @@
 
 ## Italiano
 
+### v0.3.0 · 29 dicembre 2026
+
+[Scarica il gioco](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.3.0) per Windows, Debian 13 o Linux generico x86-64. Le [guide](manuali/edizione/Sao-Madrigal-IT.pdf) illustrano la nuova prova alle pagine 17–20.
+
+- **Percorsi.** Nel laboratorio con Legami personali, apri Persone, scegli un civile e premi Percorsi. Per ciascuno degli ultimi quattro sfollamenti puoi vedere partenza, rifugio, eventuale rientro e durata. Il giorno del rientro è escluso dal conteggio.
+- **Nuclei.** Nel laboratorio con Legami personali puoi raggruppare i civili che abitano nello stesso distretto. [Osserva](scenari/nuclei-controllo.cfg) registra l’effetto ipotetico dei conviventi. [Influenza](scenari/nuclei.cfg) lo applica alla probabilità di rientro soltanto quando il rientro è già possibile. I gruppi sono sintetici.
+- **Ieri e oggi.** In Persone, scegli un civile e apri [Nucleo](docs/NUCLEO-IT.png). Confronta la posizione di ciascun convivente nelle due giornate e leggi come la situazione di ieri ha contribuito al segnale di rientro. Il laboratorio mostra anche i dati che il civile non conosce.
+- **Separazioni.** Nel confronto delle politiche puoi seguire i nuclei che si dividono e si ricongiungono a casa o in un rifugio. I tragitti di lavoro lasciano invariato il conteggio. Il comando `--separations` esporta i risultati per seme e politica in un CSV separato.
+- **Compatibilità.** Le partite con nuclei si salvano in SAO_6. I legami senza nuclei usano SAO_5. Per riaprire una partita con v0.2.0 conserva anche il vecchio archivio in una posizione distinta. Da SAO_4 si può ricostruire la data di inizio dello sfollamento in corso. Il luogo di partenza e gli episodi già conclusi restano ignoti. Campagna e laboratorio classico continuano a usare SAO_3.
+
 ### v0.2.0 · 29 dicembre 2026
 
 La campagna di Sao Madrigal e il laboratorio condividono una simulazione a giorni. Il profilo classico resta quello iniziale. Puoi attivare i legami personali nel laboratorio.
@@ -18,6 +28,16 @@ La campagna di Sao Madrigal e il laboratorio condividono una simulazione a giorn
 - **Verifiche.** La prova [Fabio Cruz](tests/sim_legami.cpp) segue una decisione di rientro nella stessa situazione descritta nella [guida italiana](manuali/edizione/Sao-Madrigal-IT.pdf). Il [protocollo del modello](docs/SIMULAZIONE.md) descrive i limiti degli esperimenti.
 
 ## English
+
+### v0.3.0 · 29 December 2026
+
+[Download the game](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.3.0) for Windows, Debian 13 or generic Linux x86-64. The [player’s guide](manuali/edizione/Sao-Madrigal-EN.pdf) walks through the new experiment on pages 17–20.
+
+- **Journeys.** In a sandbox with personal ties, open People, choose a civilian and select Journeys. The last four episodes of displacement show departure, shelter, return if applicable and days away. The day of return is excluded.
+- **Households.** In a sandbox with personal ties, group civilians who live in the same district. [Observe](scenari/nuclei-controllo.cfg) records the potential effect of other household members. [Influence](scenari/nuclei.cfg) applies it to the probability of going home only when return is already possible. Households are synthetic.
+- **Yesterday and today.** Under People, choose a civilian and open [Household](docs/NUCLEO-EN.png). Compare each member’s location over two days and see how yesterday’s situation contributed to the signal to return home. The lab also shows information unavailable to the civilian.
+- **Separations.** The policy comparison tracks households that split up and reunite at home or in a shared shelter. Commuting leaves these counts unchanged. Use `--separations` to export results by seed and policy to a separate CSV file.
+- **Compatibility.** Games with households use SAO_6. Personal ties without households use SAO_5. Keep the previous save in a separate slot to reopen it in v0.2.0. When importing SAO_4 the game can recover the start date of an ongoing displacement. The departure district and earlier completed episodes remain unknown. The campaign and classic sandbox still use SAO_3.
 
 ### v0.2.0 · 29 December 2026
 

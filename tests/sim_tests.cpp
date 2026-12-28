@@ -34,6 +34,105 @@ void checkBudget(const World &w, const fs::path &dir, int expected) {
     }
     assert(i == w.history.size());
 }
+void checkSeparation(const fs::path &dir) {
+    auto verify = [](const Separation &s) {
+        assert(s.groups > 0 && s.days >= 0);
+        assert(s.initial >= 0 && s.initial <= s.groups);
+        assert(s.final >= 0 && s.final <= s.groups);
+        assert(s.starts >= 0 && s.home >= 0 && s.shelter >= 0);
+        assert(s.final == s.initial + s.starts - s.home - s.shelter);
+        assert(s.groupDays == s.groups * s.days);
+        assert(s.separatedDays >= 0 && s.separatedDays <= s.groupDays);
+    };
+    Config c;
+    std::string error;
+    assert(readConfig("scenari/nuclei.cfg", c, error));
+    World start(c), off;
+    Separation s{1,2,3,4,5,6,7,8,9};
+    simulate(off, 1, Policy::Observe, &s);
+    assert(s == Separation{} && off.day == 2);
+    auto path = (dir / "separation.csv").string();
+    assert(!compareSeparations(off.config, 0, 1, path));
+    assert(!compareSeparations(c, 3651, 1, path) && !compareSeparations(c, -1, 1, path));
+    assert(!compareSeparations(c, 1, 0, path) && !compareSeparations(c, 1, 10001, path));
+    assert(!fs::exists(path));
+
+    // Un pendolare resta domiciliato a casa. Spostare due membri nello stesso
+    // rifugio, o in due rifugi diversi, cambia invece lo stato del gruppo.
+    World fixed = start;
+    std::vector<int> members;
+    for (size_t i = 0; i < fixed.people.size(); ++i)
+        if (fixed.people[i].household == fixed.people.at(21).household)
+            members.push_back(int(i));
+    assert(members.size() == 3);
+    auto snapshot = [&](int expected) {
+        simulate(fixed, 0, Policy::Observe, &s);
+        verify(s);
+        assert(s.groups == 441 && !s.days && !s.separatedDays && !s.starts && !s.home && !s.shelter);
+        assert(s.initial == expected && s.final == expected);
+    };
+    fixed.people[members[0]].district = 9;
+    snapshot(0);
+    fixed.people[members[0]].displacedDays = 1;
+    snapshot(1);
+    for (int id : members) {
+        fixed.people[id].district = 9;
+        fixed.people[id].displacedDays = 1;
+    }
+    snapshot(0);
+    fixed.people[members[2]].district = 8;
+    snapshot(1);
+
+    // L'osservatore non cambia ordini, estrazioni, eventi o dati persistenti.
+    for (auto policy : {Policy::Observe, Policy::Relief, Policy::Opposition, Policy::Pressure}) {
+        World whole = start, plain = start, left = start, right;
+        Separation a, b;
+        simulate(whole, 90, policy, &s);
+        simulate(plain, 90, policy);
+        simulate(left, 30, policy, &a);
+        assert(left.save((dir / "branch").string()));
+        assert(right.load((dir / "branch").string()));
+        simulate(right, 60, policy, &b);
+        verify(s);
+        verify(a);
+        verify(b);
+        assert(a.final > 0 && a.final == b.initial);
+        assert(s.initial == a.initial && s.final == b.final && s.days == a.days + b.days);
+        assert(s.starts == a.starts + b.starts && s.home == a.home + b.home);
+        assert(s.shelter == a.shelter + b.shelter && s.separatedDays == a.separatedDays + b.separatedDays);
+        if (policy == Policy::Observe) {
+            assert((a == Separation{441,30,0,202,205,0,3,2751,13230}));
+            assert((s == Separation{441,90,0,265,315,40,10,18185,39690}));
+        }
+        assert(whole.rng == plain.rng && whole.rng == right.rng);
+        assert(whole.save((dir / "whole").string()) && plain.save((dir / "plain90").string()));
+        assert(right.save((dir / "joined").string()));
+        assert(read(dir / "whole") == read(dir / "plain90"));
+        assert(read(dir / "whole") == read(dir / "joined"));
+    }
+    for (bool en : {false,true}) {
+        setEnglish(en);
+        assert(compareSeparations(c, 0, 1, path));
+        std::istringstream input(read(path));
+        std::string line;
+        std::getline(input, line);
+        assert(line == (en ? "seed,policy,households,days,initial,final,starts,reunited_home,reunited_shelter,separated_days,household_days"
+                           : "seme,politica,nuclei,giorni,iniziali,finali,inizi,riuniti_casa,riuniti_rifugio,giorni_separati,giorni_nucleo"));
+        int rows = 0;
+        while (std::getline(input,line)) {
+            ++rows;
+            assert(line.ends_with(",441,0,0,0,0,0,0,0,0"));
+        }
+        assert(rows == 4);
+    }
+    setEnglish(false);
+    c.density = 8;
+    assert(compareSeparations(c, 3650, 1, path));
+    World longRun(c);
+    simulate(longRun, 3650, Policy::Observe, &s);
+    verify(s);
+    assert(s.days == 3650 && longRun.day == 3651);
+}
 void checkDisplacement(const fs::path &dir) {
     auto verify = [](Displacement value, int peak, int peakDay, int personDays, int days) {
         assert(value.peak == peak && value.peakDay == peakDay);
@@ -124,6 +223,156 @@ void checkDisplacement(const fs::path &dir) {
     }
     setEnglish(false);
 }
+void checkHouseholds(const fs::path &dir) {
+    std::string err;
+    Config plain, watch, effect;
+    assert(readConfig("scenari/legami.cfg", plain, err) && !plain.households);
+    assert(readConfig("scenari/nuclei-controllo.cfg", watch, err) && watch.households == 1);
+    assert(readConfig("scenari/nuclei.cfg", effect, err) && effect.households == 2);
+    for (auto line : {"households=1", "sandbox=1\nhouseholds=1", "contacts=1\nhouseholds=2",
+                      "sandbox=1\ncontacts=1\nhouseholds=3", "households=-1",
+                      "sandbox=1\ncontacts=1\nhouseholds=2\nhouseholds=1"}) {
+        std::ofstream(dir / "hh.cfg") << line;
+        Config cfg;
+        assert(!readConfig((dir / "hh.cfg").string(), cfg, err) && cfg.households == 0);
+    }
+    std::ofstream(dir / "hh.cfg") << "households=1\ncontacts=1\nsandbox=1\n";
+    Config ordered;
+    assert(readConfig((dir / "hh.cfg").string(), ordered, err) && ordered.households == 1);
+    for (int bad : {-1, 1, 2, 3}) {
+        Config cfg;
+        cfg.households = bad;
+        bool rejected = false;
+        try {
+            World invalid(cfg);
+        } catch (const std::invalid_argument &) {
+            rejected = true;
+        }
+        assert(rejected);
+    }
+
+    auto path = (dir / "households").string();
+    for (int density : {8, 9, 52, 128}) {
+        auto cfg = watch;
+        cfg.density = density;
+        World w(cfg);
+        std::vector<int> counts(w.people.size());
+        for (int i = 0; i < int(w.people.size()); ++i) {
+            const auto &p = w.people[i];
+            assert(!p.householdBias);
+            if (i < 2 || p.unit || p.roleId == 3) {
+                assert(p.household == -1);
+            } else {
+                assert(p.household >= 0 && p.household <= i);
+                const auto &first = w.people[p.household];
+                assert(first.home == p.home && first.household == p.household);
+                ++counts[p.household];
+            }
+        }
+        for (int n : counts)
+            assert(n == 0 || (n >= 2 && n <= 4));
+        assert(w.save(path) && read(path).starts_with("SAO_6 "));
+        assert(w.load(path));
+    }
+
+    // Isoliamo un nucleo di quattro persone. Anche se qualcuno si muove
+    // durante il passo, il segnale di ciascuno dipende solo dalla vigilia.
+    World sample(watch);
+    std::vector<int> group;
+    for (int i = 0; i < int(sample.people.size()); ++i) {
+        if (sample.people[i].household != i)
+            continue;
+        group.clear();
+        for (int j = i; j < int(sample.people.size()); ++j)
+            if (sample.people[j].household == i)
+                group.push_back(j);
+        if (group.size() == 4)
+            break;
+    }
+    assert(group.size() == 4);
+    for (int away = 1; away <= 4; ++away) {
+        World trial = sample;
+        for (int i = 0; i < away; ++i) {
+            auto &p = trial.people[group[i]];
+            p.district = trial.districts[p.home].links.front();
+            p.displacedDays = 1;
+        }
+        trial.advance();
+        constexpr int expected[] = {0, 8, 5, -2, -8};
+        for (int i = 0; i < 4; ++i)
+            assert(trial.people[group[i]].householdBias == (i < away ? expected[away] : 0));
+    }
+    World baseline(plain), observed(watch), applied(effect);
+    int nonzero = 0, differences = 0;
+    for (int day = 2; day <= 91; ++day) {
+        baseline.advance();
+        observed.advance();
+        applied.advance();
+        assert(baseline.rng == observed.rng && observed.rng == applied.rng);
+        for (size_t i = 0; i < applied.people.size(); ++i) {
+            const auto &p = baseline.people[i], &q = observed.people[i], &r = applied.people[i];
+            assert(p.household == -1 && p.householdBias == 0);
+            assert(q.household == r.household && q.household == sample.people[i].household);
+            assert(p.district == q.district && p.contacts == q.contacts && p.activityId == q.activityId &&
+                   p.opinion == q.opinion && p.evacuations == q.evacuations);
+            nonzero += q.householdBias != 0;
+            differences += q.displacedDays != r.displacedDays;
+        }
+        if (day == 61) {
+            assert(applied.save(path));
+            World en;
+            en.setEnglish(true);
+            assert(en.load(path) && en.english && en.config.households == 2);
+            en.advance(30);
+            en.setEnglish(false);
+            assert(en.save((dir / "hh-resume").string()));
+        }
+    }
+    assert(nonzero && differences);
+    assert(baseline.csv((dir / "base.csv").string()) && observed.csv((dir / "watch.csv").string()));
+    assert(read(dir / "base.csv") == read(dir / "watch.csv"));
+    assert(applied.save(path) && read(path) == read(dir / "hh-resume"));
+    assert(observed.save((dir / "watch").string()));
+    const auto intact = read(path);
+    auto body = intact.substr(intact.find('\n') + 1);
+    auto mutate = [&](const std::string &bad) {
+        unsigned sum = 2166136261u;
+        for (unsigned char c : bad)
+            sum = (sum ^ c) * 16777619u;
+        std::ofstream(dir / "hh-bad") << "SAO_6 " << sum << '\n' << bad;
+        assert(!applied.load((dir / "hh-bad").string()));
+        assert(applied.save(path) && read(path) == intact);
+    };
+    size_t mode = 0;
+    for (int i = 0; i < 27; ++i)
+        mode = body.find('\n', mode) + 1;
+    assert(body.substr(mode, 3) == "2 \n");
+    mutate(std::string(body).replace(mode, 1, "0"));
+    mutate(std::string(body).replace(mode, 1, "3"));
+    auto start = body.size();
+    for (size_t i = 0; i < applied.people.size(); ++i)
+        start = body.rfind('\n', start - 2) + 1;
+    assert(body.substr(start, 6) == "-1 0 \n");
+    mutate(body.substr(0, start));
+    mutate(body.substr(0, body.size() - 6));
+    mutate(std::string(body).replace(start, 2, "0"));
+    mutate(std::string(body).replace(start + 3, 1, "1"));
+    mutate(std::string(body).replace(start + 3, 1, "-9"));
+    mutate(body + "0 0\n");
+    for (const auto &p : applied.people) {
+        if (p.householdBias != 0) {
+            auto pos = body.find(' ', start) + 1;
+            mutate(std::string(body).replace(pos, body.find(' ', pos) - pos, "0"));
+            break;
+        }
+        start = body.find('\n', start) + 1;
+    }
+    assert(applied.load((dir / "watch").string()) && applied.config.households == 1);
+    assert(baseline.save(path) && read(path).starts_with("SAO_5 "));
+    assert(applied.load(path) && !applied.config.households);
+    for (const auto &p : applied.people)
+        assert(p.household == -1 && !p.householdBias);
+}
 void checkContacts(const fs::path &dir) {
     std::string error;
     Config plain, network;
@@ -183,7 +432,7 @@ void checkContacts(const fs::path &dir) {
     active.advance(25);
     assert(active.save((dir / "network").string()));
     const auto archive = read(dir / "network");
-    assert(archive.starts_with("SAO_4 "));
+    assert(archive.starts_with("SAO_5 "));
     World resumed;
     resumed.setEnglish(true);
     assert(resumed.load((dir / "network").string()) && resumed.config.contacts);
@@ -219,7 +468,7 @@ void checkContacts(const fs::path &dir) {
         unsigned sum = 2166136261u;
         for (unsigned char c : bad)
             sum = (sum ^ c) * 16777619u;
-        std::ofstream(dir / "bad-network") << "SAO_4 " << sum << '\n' << bad;
+        std::ofstream(dir / "bad-network") << "SAO_5 " << sum << '\n' << bad;
         assert(!resumed.load((dir / "bad-network").string()));
         assert(resumed.save((dir / "check").string()) && read(dir / "check") == read(dir / "final"));
     };
@@ -230,6 +479,91 @@ void checkContacts(const fs::path &dir) {
         reject(std::string(data).replace(first, data.find(' ', first) - first, invalid));
     reject(std::string(data).replace(second, data.find(' ', second) - second,
                                      data.substr(first, data.find(' ', first) - first)));
+    // Il primo blocco conserva esattamente il formato SAO_4.
+    auto journal = [](const std::string &bytes) {
+        size_t pos = bytes.rfind("\n1360 2 \n") + 1;
+        assert(pos != 0);
+        for (int line = 0; line < 1 + 3 * 1360; ++line) {
+            pos = bytes.find('\n', pos) + 1;
+            assert(pos != 0);
+        }
+        return pos;
+    };
+    auto start = journal(data);
+    reject(data.substr(0, start));
+    reject(std::string(data).replace(start, 1, "0"));
+    reject(std::string(data).replace(start, 1, "27"));
+    auto firstPerson = data.find('\n', start) + 1;
+    for (auto line : {"0 5", "1 0", "0 -1", "0 1 4 0 9 10"})
+        reject(std::string(data).replace(firstPerson, data.find('\n', firstPerson)-firstPerson, line));
+
+    auto path = (dir / "journey").string();
+    assert(original.save(path) && read(path).starts_with("SAO_5 "));
+    World journey;
+    assert(journey.load(path) && journey.journalStart == 1);
+    for (const auto &p : journey.people)
+        assert(!p.earlierEvacuations && p.evacuations.empty());
+    journey.advance(60);
+    assert(journey.save(path));
+    auto g61 = read(path);
+    auto body = g61.substr(g61.find('\n') + 1);
+    auto at = body.find("\n21 0 9 0 ", journal(body));
+    assert(at != std::string::npos);
+    for (auto invalid : {"0 0 9 0", "62 0 9 0", "20 0 9 0", "21 0 0 0", "21 0 26 0",
+                         "21 -1 9 0", "21 26 9 0", "21 9 9 0", "21 0 9 21", "21 0 9 62", "21 0 9 54"})
+        reject(std::string(body).replace(at+1, 8, invalid));
+
+    // Migreremo soltanto le partenze ancora aperte. La sorgente del viaggio è ignota.
+    auto old = body.substr(0, journal(body));
+    unsigned sum = 2166136261u;
+    for (unsigned char c : old)
+        sum = (sum ^ c) * 16777619u;
+    std::ofstream(path) << "SAO_4 " << sum << '\n' << old;
+    World legacy;
+    legacy.setEnglish(true);
+    assert(legacy.load(path) && legacy.journalStart == 61 && legacy.english);
+    assert((legacy.people[21].evacuations == std::vector<Evacuation>{{21,-1,9,0}}));
+    for (const auto &p : legacy.people)
+        assert(p.evacuations.size() == size_t(p.displacedDays > 0) && !p.earlierEvacuations);
+    assert(legacy.save(path) && read(path).starts_with("SAO_5 "));
+    World restored;
+    restored.setEnglish(false);
+    assert(restored.load(path) && !restored.english && restored.journalStart == 61);
+    restored.advance(2);
+    journey.advance(2);
+    assert((restored.people[21].evacuations == std::vector<Evacuation>{{21,-1,9,63}}));
+    assert(restored.rng == journey.rng && restored.save(path));
+    assert(restored.csv((dir/"after.csv").string()) && journey.csv((dir/"before.csv").string()));
+    assert(read(dir/"after.csv") == read(dir/"before.csv"));
+
+    // Confronto con un elenco completo delle partenze e dei rientri.
+    World longRun(network);
+    std::vector<std::vector<Evacuation>> exhaustive(longRun.people.size());
+    while (longRun.day < 261) {
+        longRun.advance();
+        for (size_t j=0; j<longRun.people.size(); ++j) {
+            const auto &p = longRun.people[j];
+            auto &events = exhaustive[j];
+            if (p.displacedDays == 1)
+                events.push_back({longRun.day, p.previous, p.district, 0});
+            if (!p.displacedDays && !events.empty() && !events.back().returned)
+                events.back().returned = longRun.day;
+            assert(p.earlierEvacuations == (events.size() > 4));
+            assert(p.evacuations.size() == std::min<size_t>(4, events.size()));
+            assert(std::equal(p.evacuations.rbegin(), p.evacuations.rend(), events.rbegin()));
+        }
+    }
+    assert(std::any_of(longRun.people.begin(), longRun.people.end(),
+                       [](const Person &p){return p.earlierEvacuations;}));
+    assert(longRun.save(path) && restored.load(path));
+    for (auto &p : restored.people) {
+        if (!p.earlierEvacuations) continue;
+        std::swap(p.evacuations[0], p.evacuations[1]);
+        assert(!restored.save(path));
+        break;
+    }
+    for (const auto &p : baseline.people)
+        assert(p.evacuations.empty() && !p.earlierEvacuations);
     assert(resumed.load((dir / "plain").string()) && !resumed.config.contacts);
     assert(resumed.people[0].contacts[0].person == -1);
 }
@@ -261,7 +595,9 @@ int main(int argc, char **argv) {
                ("ci_sim_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::create_directory(dir);
     checkDisplacement(dir);
+    checkSeparation(dir);
     checkContacts(dir);
+    checkHouseholds(dir);
     World w;
     check(w);
     assert(w.people.size() == 1360 && w.districts.size() == 26 && w.agents.size() == 27);

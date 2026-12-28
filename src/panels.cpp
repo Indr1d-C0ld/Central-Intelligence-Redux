@@ -107,8 +107,16 @@ void UI::agents() {
     button(637, 434, 190, 24, t("Ordini", "Orders"), [this] { openPage(Page::Orders); }, "give", 2);
 }
 void UI::people() {
+    // Conserva l'intera selezione del profilo mentre si legge la tabella.
+    if (showHousehold && hasHousehold()) {
+        household();
+        return;
+    }
     dialog(760, 434,
-           t("PERSONE   /   ", "PEOPLE   /   ") + (showTies ? t("LEGAMI   /   ", "TIES   /   ") : "") +
+           t("PERSONE   /   ", "PEOPLE   /   ") +
+               (showTies       ? t("LEGAMI   /   ", "TIES   /   ")
+                : showJourneys ? t("PERCORSI   /   ", "JOURNEYS   /   ")
+                               : "") +
                area().name);
     std::vector<int> present;
     for (int i = 0; i < int(world.people.size()); ++i)
@@ -151,6 +159,10 @@ void UI::people() {
         "nextPeople");
     auto &p = world.people[subject];
     rect(430, 105, 413, 357, 2);
+    if (world.config.contacts && showJourneys) {
+        journeys();
+        return;
+    }
     if (world.config.contacts && showTies) {
         ties();
         return;
@@ -176,14 +188,185 @@ void UI::people() {
                     "Restricted profile. Local observation can secure the three sources required."),
                   12);
     button(
-        450, 416, world.config.contacts ? 230 : 369, 27, t("Ordini per il distretto", "District orders"),
+        450, 416,
+        hasHousehold()          ? 81
+        : world.config.contacts ? 139
+                                : 369,
+        27, world.config.contacts ? t("Ordini", "Orders") : t("Ordini per il distretto", "District orders"),
         [this] {
             action = 0;
             openPage(Page::Orders);
         },
         "observe", 1);
-    if (world.config.contacts)
-        button(688, 416, 131, 27, t("Legami", "Ties"), [this] { showTies = true; }, "ties", 2);
+    if (hasHousehold()) {
+        button(537, 416, 81, 27, t("Legami", "Ties"), [this] { showTies = true; }, "ties", 2);
+        button(624, 416, 92, 27, t("Percorsi", "Journeys"), [this] { showJourneys = true; }, "journeys", 1);
+        button(722, 416, 97, 27, t("Nucleo", "Household"), [this] { showHousehold = true; }, "household", 1);
+    } else if (world.config.contacts) {
+        button(597, 416, 107, 27, t("Legami", "Ties"), [this] { showTies = true; }, "ties", 2);
+        button(712, 416, 107, 27, t("Percorsi", "Journeys"), [this] { showJourneys = true; }, "journeys", 1);
+    }
+}
+
+// Lettura dello stato già simulato. Come nel controllo di coerenza di
+// householdSignals, chi è appena rientrato (attività 10) ieri era sfollato.
+// Uno spostamento tra due distretti da solo non prova lo sfollamento.
+void UI::household() {
+    const auto &p = world.people.at(subject);
+    const int mode = world.config.households;
+    const bool history = world.day > 1;
+    auto yesterday = [](const ci::Person &q) { return q.displacedDays > 1 || q.activityId == 10; };
+    auto sign = [](int n) { return (n >= 0 ? "+" : "") + to_string(n); };
+    dialog(760, 434, t("NUCLEO   /   ", "HOUSEHOLD   /   ") + p.name);
+    text(126, 110, householdMode(mode), gold, 2);
+    right(830, 110, t("Distretto di casa   /   ", "Home district   /   ") + name(p.home), green);
+    rect(117, 134, 726, 29, 1);
+    text(128, 144, t("CONVIVENTI", "MEMBERS"), muted, 0);
+    text(317, 144,
+         history ? t("IERI   G", "YESTERDAY   D") + to_string(world.day - 1) : t("IERI   -", "YESTERDAY   -"),
+         muted, 0);
+    text(515, 144, t("OGGI   G", "TODAY   D") + to_string(world.day), muted, 0);
+    right(830, 144, t("CONTRIBUTO", "CONTRIBUTION"), muted, 0);
+    int y = 166, total = 0;
+    for (int id = 0; id < int(world.people.size()); ++id) {
+        const auto &q = world.people[id];
+        if (q.household != p.household)
+            continue;
+        const bool self = id == subject;
+        int contribution = 0;
+        if (!self && history && yesterday(p)) {
+            if (!yesterday(q) && q.previous == p.home)
+                contribution = 4;
+            if (yesterday(q) && q.previous == p.previous)
+                contribution = -3;
+        }
+        total += contribution;
+        rect(117, y, 726, 41, self ? 24 : 2);
+        if (self)
+            rect(117, y, 3, 41, gold);
+        text(128, y + 7, q.name, self ? gold : ivory, 1, 181);
+        text(128, y + 24, self ? t("SOGGETTO", "SUBJECT") : q.role, self ? gold : muted, 0, 180);
+        auto location = [&](int x, int district, bool displaced) {
+            text(x, y + 7, name(district), ivory);
+            text(x, y + 24, displaced ? t("Sfollato", "Displaced") : t("Non sfollato", "Not displaced"),
+                 displaced ? red : green, 0);
+        };
+        if (history)
+            location(317, q.previous, yesterday(q));
+        else
+            text(317, y + 15, t("Nessun dato", "No history"), muted);
+        location(515, q.district, q.displacedDays > 0);
+        right(830, y + 14, self || !history ? "-" : sign(contribution),
+              self || !history   ? muted
+              : contribution < 0 ? red
+              : contribution > 0 ? green
+                                 : ivory,
+              2);
+        y += 43;
+    }
+    // Il totale a destra è quello effettivamente registrato nel modello.
+    // La somma dei singoli segnali può superare il limite in entrambe le direzioni.
+    rect(117, 346, 726, 36, 1);
+    text(128, 359, t("Somma  ", "Sum  ") + (history ? sign(total) : "-"), ivory);
+    center(406, 359, t("Limite da -8 a +8", "Limit -8 to +8"), muted);
+    right(830, 358, t("Segnale  ", "Signal  ") + (history ? sign(p.householdBias) : "-"), gold, 2);
+    text(118, 392,
+         t("Contributi di ieri in punti percentuali. La posizione da sola non indica una fuga.",
+           "Yesterday's contributions in percentage points. Location alone does not indicate displacement."),
+         ivory, 0);
+    const auto detail =
+        !history ? t("Primo giorno. Nessuna osservazione precedente.", "Day one. No previous observations.")
+        : !yesterday(p) ? t("Il soggetto ieri non era sfollato. Segnale nullo.",
+                            "The subject was not displaced yesterday. Zero signal.")
+        : mode == 1     ? t("Solo osservazione. Il segnale non modifica il rientro.",
+                            "Observation only. The signal does not affect the return.")
+                        : t("Il segnale modifica la probabilità di rientro solo se il rientro è ammissibile.",
+                            "The signal changes the chance of returning only when return is possible.");
+    text(118, 411, detail, cyan);
+    button(117, 435, 225, 29, t("Profilo", "Profile"), [this] { showHousehold = false; }, "profile", 1);
+    right(833, 446,
+          t("Gruppo simulato. Nessuna parentela dedotta.", "Simulated group. No family links inferred."),
+          muted, 0);
+}
+
+// Il registro è una vista in sola lettura. Non si può desumere il luogo
+// di partenza dalla residenza, soprattutto dopo un'importazione da SAO_4.
+void UI::journeys() {
+    const auto &p = world.people.at(subject);
+    const auto &records = p.evacuations;
+    text(448, 119, p.name, ivory, 3, 242);
+    right(826, 122, t("Giorno ", "Day ") + to_string(world.day), gold);
+    rect(446, 143, 381, 1, 7);
+    if (p.unit) {
+        text(448, 163, p.role, cyan, 2);
+        paragraph(448, 195, 367,
+                  t("Il registro degli sfollamenti riguarda i civili. Gli spostamenti di questa unità non "
+                    "vengono registrati.",
+                    "Displacement records cover civilians. This unit's movements are not recorded."),
+                  ivory);
+    } else {
+        const bool partial = world.journalStart > 1;
+        text(448, 153, t("Registro dal giorno ", "Records from day ") + to_string(world.journalStart),
+             partial ? gold : cyan);
+        right(826, 154, partial ? t("DATI PARZIALI", "PARTIAL DATA") : t("SFOLLAMENTI", "DISPLACEMENT"),
+              partial ? gold : muted, 0);
+        if (p.earlierEvacuations)
+            text(448, 174,
+                 t("Solo gli ultimi 4 episodi. I precedenti sono stati rimossi.",
+                   "Only the last 4 episodes. Earlier records were removed."),
+                 gold, 0);
+        else if (partial)
+            text(448, 174,
+                 t("SAO_4 conserva solo l'episodio in corso al caricamento.",
+                   "SAO_4 keeps only the episode active when loaded."),
+                 muted, 0);
+        else
+            text(448, 174,
+                 t("Ultimi quattro episodi, dal più vecchio al più recente.",
+                   "Last four episodes, from oldest to newest."),
+                 muted, 0);
+        if (records.empty()) {
+            paragraph(448, 218, 360,
+                      t("Nessuno sfollamento registrato per questa persona.",
+                        "No displacement recorded for this person."),
+                      ivory);
+        } else {
+            text(448, 194, t("PARTENZA", "DEPARTURE"), muted, 0);
+            right(826, 194, t("RIFUGIO", "SHELTER"), muted, 0);
+            int y = 207;
+            for (const auto &e : records) {
+                // Il giorno del rientro è escluso, la giornata ancora in
+                // rifugio è inclusa anche se è il primo giorno in fuga.
+                const int duration = (e.returned ? e.returned : world.day + 1) - e.departed;
+                rect(446, y, 381, 1, 7);
+                text(448, y + 8, e.origin < 0 ? t("Luogo ignoto", "Unknown origin") : name(e.origin), ivory);
+                center(635, y + 8, ">", muted);
+                right(826, y + 8, name(e.shelter), ivory);
+                text(448, y + 27, t("Partenza G", "Left D") + to_string(e.departed), cyan, 0);
+                center(635, y + 27,
+                       e.returned ? t("Rientro G", "Back D") + to_string(e.returned)
+                                  : t("In corso", "Ongoing"),
+                       e.returned ? green : gold, 0);
+                right(826, y + 27,
+                      to_string(duration) + (duration == 1 ? t(" giorno", " day") : t(" giorni", " days")),
+                      gold, 0);
+                y += 49;
+            }
+        }
+        if (records.size() <= 2) {
+            rect(446, 314, 381, 1, 7);
+            text(448, 327, t("Casa", "Home"), muted);
+            right(826, 327, name(p.home), green);
+            paragraph(448, 351, 376,
+                      t("La durata include il giorno della partenza ed esclude quello del rientro. Se lo "
+                        "sfollamento è in corso, conta anche oggi.",
+                        "Duration includes the day of departure and excludes the day of return. Ongoing "
+                        "episodes include today."),
+                      12, 1, 16);
+        }
+    }
+    button(446, 420, 187, 27, t("Profilo", "Profile"), [this] { showJourneys = false; }, "profile", 1);
+    center(734, 430, t("Esc   /   Torna al profilo", "Esc   /   Back to profile"), muted, 0);
 }
 
 // L'elenco usa l'ordine stabile di world.people filtrato per distretto.
@@ -243,11 +426,35 @@ void UI::ties() {
     auto signedValue = [](int value) { return (value >= 0 ? "+" : "") + to_string(value); };
     text(448, 353, t("Correzione del segnale di opinione", "Opinion signal adjustment"), ivory);
     right(826, 353, signedValue(p.influence), gold, 2);
-    text(448, 375, t("Correzione rientro", "Return adjustment"), ivory);
+    const int mode = world.config.households;
+    text(448, 375,
+         mode ? t("Rientro, contatti", "Return, contacts") : t("Correzione rientro", "Return adjustment"),
+         ivory);
     right(826, 375, signedValue(p.returnBias) + t(" punti percentuali", " percentage points"), gold);
-    text(448, 396,
-         t("Il rientro dipende anche dalle condizioni locali.", "Return also depends on local conditions."),
-         muted, 0);
+    // Il valore salvato riguarda l'ultima decisione, anche quando il soggetto
+    // è appena rientrato. Non lo ricalcoliamo dalle posizioni correnti.
+    if (mode) {
+        if (p.household < 0)
+            text(448, 396,
+                 t("Nuclei non applicabili a questa persona", "Households do not apply to this person"),
+                 muted, 0);
+        else if (world.day == 1)
+            text(448, 396,
+                 t("Nuclei, in attesa del primo aggiornamento", "Households, awaiting the first update"),
+                 muted, 0);
+        else {
+            text(448, 396,
+                 mode == 1 ? t("Nuclei, solo osservazione", "Households, observed only")
+                           : t("Nuclei, incluso nel calcolo", "Households, included in calculation"),
+                 cyan, 0);
+            right(826, 396, signedValue(p.householdBias) + t(" punti percentuali", " percentage points"),
+                  cyan, 0);
+        }
+    } else
+        text(448, 396,
+             t("Il rientro dipende anche dalle condizioni locali.",
+               "Return also depends on local conditions."),
+             muted, 0);
     button(446, 420, 187, 27, t("Profilo", "Profile"), [this] { showTies = false; }, "profile", 1);
     if (!visits.empty())
         button(640, 420, 187, 27, t("Indietro", "Back"), [this] { backToPerson(); }, "back", 2);
@@ -280,6 +487,7 @@ void UI::setupForm() {
         [this] {
             setup.sandbox = false;
             setup.contacts = false;
+            setup.households = 0;
         },
         "campaign", setup.sandbox ? 0 : 1);
     button(
@@ -287,7 +495,12 @@ void UI::setupForm() {
         "sandbox", setup.sandbox ? 1 : 0);
     paragraph(
         117, 148, 705,
-        setup.sandbox
+        setup.sandbox && setup.contacts
+            ? t("Nuclei di conviventi simulati. Osserva mostra il segnale di ieri.\n"
+                "Influenza lo applica al calcolo della probabilità di rientro degli sfollati.",
+                "Simulated households. Observe displays yesterday's signal.\n"
+                "Influence applies it to the chance of returning home after displacement.")
+        : setup.sandbox
             ? t("Dati esatti, quattro politiche a confronto, nessuna scadenza.\n"
                 "Con i legami, vicini e colleghi influenzano opinioni e rientri degli sfollati.",
                 "Exact data, four policies to compare, no time limit.\n"
@@ -318,8 +531,19 @@ void UI::setupForm() {
         const string label = t("Legami personali", "Personal ties");
         const string state = setup.contacts ? t("ATTIVI", "ON") : t("DISATTIVATI", "OFF");
         button(
-            118, 333, 342, 27, label + "     " + state, [this] { setup.contacts = !setup.contacts; },
-            "contacts", setup.contacts ? 1 : 0);
+            118, 333, setup.contacts ? 173 : 342, 27, label + (setup.contacts ? " " : "     ") + state,
+            [this] {
+                setup.contacts = !setup.contacts;
+                if (!setup.contacts)
+                    setup.households = 0;
+            },
+            "contacts", setup.contacts ? 1 : 0, setup.contacts ? 0 : 1);
+        if (setup.contacts) {
+            button(
+                297, 333, 163, 27, householdMode(setup.households),
+                [this] { setup.households = (setup.households + 1) % 3; }, "households",
+                setup.households ? 1 : 0, 0);
+        }
     } else {
         row(6, t("Scadenza", "Deadline"), setup.deadline, 10, 3650, 10);
     }
@@ -349,6 +573,8 @@ void UI::setupForm() {
         [this] {
             if (!setup.sandbox)
                 setup.contacts = false;
+            if (!setup.contacts)
+                setup.households = 0;
             world = World(setup);
             agent = dist = action = layer = 0;
             openPage(Page::Brief);
@@ -408,7 +634,9 @@ void UI::brief() {
     if (world.config.sandbox) {
         text(416, 159, t("Modello", "Model"), muted);
         right(831, 159,
-              world.config.contacts ? t("Legami personali", "Personal ties") : t("Classico", "Classic"),
+              world.config.households ? householdMode(world.config.households)
+              : world.config.contacts ? t("Legami personali", "Personal ties")
+                                      : t("Classico", "Classic"),
               gold);
     } else {
         text(416, 159, t("Scadenza", "Deadline"), muted);
@@ -551,19 +779,34 @@ void UI::compute() {
     comparisons.clear();
     for (auto p : {ci::Policy::Observe, ci::Policy::Relief, ci::Policy::Opposition, ci::Policy::Pressure}) {
         World copy = world;
-        ci::simulate(copy, period, p);
+        // Le viste condividono la stessa esecuzione per ciascuna politica.
+        ci::Separation separation;
+        ci::simulate(copy, period, p, world.config.households ? &separation : nullptr);
         // Il giorno di partenza non appartiene alla finestra di confronto.
-        comparisons.push_back({copy.stats(), ci::displacement(copy, world.day)});
+        comparisons.push_back({copy.stats(), ci::displacement(copy, world.day), separation});
     }
 }
 void UI::compare() {
     dialog(900, 454,
            t("LABORATORIO   /   CONFRONTO   /   ", "SANDBOX   /   COMPARISON   /   ") +
-               (world.config.contacts ? t("LEGAMI PERSONALI", "PERSONAL TIES") : t("CLASSICO", "CLASSIC")));
-    text(49, 99,
-         t("Quattro copie della partita, stesso seme e stessi ordini pendenti. La partita resta invariata.",
-           "Four copies share the same seed and pending orders. Your game stays unchanged."),
-         12);
+               (world.config.households ? householdMode(world.config.households)
+                : world.config.contacts ? t("LEGAMI PERSONALI", "PERSONAL TIES")
+                                        : t("CLASSICO", "CLASSIC")));
+    if (world.config.households) {
+        text(49, 99,
+             t("Stesse quattro copie. Il cambio di vista non fa avanzare il tempo.",
+               "Same four copies. Switching views does not advance time."),
+             12);
+        button(
+            731, 90, 181, 25,
+            showSeparations ? t("Sfollamenti", "Displacement") : t("Separazioni", "Separations"),
+            [this] { showSeparations = !showSeparations; }, "separations", 1);
+    } else
+        text(49, 99,
+             t("Quattro copie della partita, stesso seme e stessi ordini pendenti. La partita resta "
+               "invariata.",
+               "Four copies share the same seed and pending orders. Your game stays unchanged."),
+             12);
     int x = 48;
     for (int i : {7, 30, 90}) {
         button(
@@ -580,6 +823,55 @@ void UI::compare() {
         days ? t("Giorni ", "Days ") + to_string(world.day + 1) + " - " + to_string(world.day + days)
              : t("Nessun giorno osservato", "No days observed");
     text(50, 169, horizon, gold);
+    const string names[] = {t("Attuale", "Current"), t("Osservazione", "Observe"), t("Soccorsi", "Relief"),
+                            t("Opposizione", "Opposition"), t("Pressione", "Pressure")};
+    if (showSeparations && world.config.households) {
+        const auto &window = comparisons.front().separation;
+        center(476, 169,
+               to_string(window.groups) + t(" nuclei  x  ", " households  x  ") + to_string(window.days) +
+                   t(" giorni", " days"),
+               ivory);
+        right(911, 169, t("SEPARAZIONI", "SEPARATIONS"), green, 0);
+        rect(48, 185, 864, 1, 27);
+        text(57, 198, t("Politica", "Policy"), muted, 0);
+        constexpr int columns[] = {221, 305, 389, 473, 558, 764};
+        const string labels[] = {t("Iniziali", "Initial"),
+                                 t("Finali", "Final"),
+                                 t("Inizi", "Starts"),
+                                 t("A casa", "At home"),
+                                 t("Rifugio", "Shelter"),
+                                 t("Giorni separati / Giorni-nucleo", "Separated days / Household-days")};
+        for (int j = 0; j < 6; ++j)
+            center(columns[j], 198, labels[j], j < 3 ? muted : green, 0);
+        for (int i = 0; i < 4; ++i) {
+            const auto &s = comparisons[i].separation;
+            const int y = 217 + i * 36;
+            rect(48, y, 864, 34, i % 2 ? 2 : 4);
+            rect(611, y, 1, 34, 7);
+            text(57, y + 12, names[i + 1], ivory);
+            const int values[] = {s.initial, s.final, s.starts, s.home, s.shelter};
+            for (int j = 0; j < 5; ++j)
+                center(columns[j], y + 12, to_string(values[j]), j == 1 ? gold : ivory);
+            center(columns[5], y + 12,
+                   s.groupDays ? to_string(s.separatedDays) + " / " + to_string(s.groupDays)
+                               : t("Non disponibile", "Unavailable"),
+                   green);
+        }
+        paragraph(50, 373, 856,
+                  t("Iniziali e finali contano i nuclei separati. Inizi conta le nuove separazioni. A casa e "
+                    "Rifugio contano i ricongiungimenti nel distretto di residenza o in un rifugio comune.",
+                    "Initial and final count separated households. Starts counts new separations. At home "
+                    "and Shelter count reunions in the home district or in a shared shelter."),
+                  12);
+        paragraph(
+            50, 424, 856,
+            t("Ogni sera conta una volta per nucleo. Il gruppo è separato se i membri vivono in distretti "
+              "diversi. Chi lavora altrove senza essere sfollato conta a casa. Il giorno iniziale è escluso.",
+              "Each evening counts once per household. A group is separated when members live in different "
+              "districts. Commuters count at home unless displaced. The starting day is excluded."),
+            muted);
+        return;
+    }
     right(911, 169, t("SFOLLAMENTI", "DISPLACEMENT"), green, 0);
     rect(48, 185, 512, 1, 7);
     rect(568, 185, 344, 1, 27);
@@ -591,8 +883,6 @@ void UI::compare() {
     text(57, 198, t("Politica", "Policy"), muted, 0);
     for (int j = 0; j < 9; j++)
         center(columns[j], 198, labels[j], j < 5 ? muted : green, 0);
-    const string names[] = {t("Attuale", "Current"), t("Osservazione", "Observe"), t("Soccorsi", "Relief"),
-                            t("Opposizione", "Opposition"), t("Pressione", "Pressure")};
     for (int i = 0; i < 5; i++) {
         const auto s = i ? comparisons[i - 1].final : world.stats();
         const auto d = i ? comparisons[i - 1].displacement : ci::Displacement{};

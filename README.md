@@ -4,9 +4,9 @@
 
 **Sao Madrigal** · Strategia politica e simulazione sociale / Political strategy and social simulation
 
-Linux x86-64 · C++20 · SDL3 · 960 × 540 · 256 colori / colours
+Windows · Debian 13 · Linux · x86-64 · C++20 · SDL3 · 960 × 540 · 256 colori / colours
 
-**v0.2.0** · [Note di versione](CHANGELOG.md#italiano) · [Release notes](CHANGELOG.md#english) · [GPL-3.0-only](LICENSE)
+**[Scarica la versione stabile / Download the latest release](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/latest)** · Windows x86-64 ZIP · Debian amd64 DEB · Linux x86-64 TAR.GZ · [Note di versione](CHANGELOG.md#italiano) · [Release notes](CHANGELOG.md#english) · [GPL-3.0-only](LICENSE)
 
 ![Carta di Sao Madrigal con Santa Helena selezionata e due dispacci del primo giorno. Map of Sao Madrigal on day one, with Santa Helena selected.](docs/CARTA.png)
 
@@ -33,6 +33,14 @@ Le tue fonti possono sbagliare. Mentre valuti un rapporto, i residenti decidono 
 
 ### Installazione
 
+Scegli il pacchetto x86-64 nella [pagina delle versioni](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/latest). Confronta l’impronta del file con la voce corrispondente in `SHA256SUMS`. Puoi usare `Get-FileHash` in PowerShell o `sha256sum` su Linux.
+
+| Sistema | Avvio offline |
+|---|---|
+| Windows | Estrai lo ZIP e apri `cintel.exe`. Tieni `SDL3.dll`, `arte` e `scenari` nella cartella estratta. |
+| Debian 13 | Installa il file `.deb` con il gestore dei pacchetti e avvia dal menu Giochi o con `central-intelligence-redux`. |
+| Linux generico | Estrai il `.tar.gz` ed esegui `./cintel` nella cartella estratta. SDL3 è inclusa. Consulta `AVVIO.txt` per le librerie richieste. |
+
 **Dai sorgenti su Debian 13 x86-64.** Installa i pacchetti indicati. Le intestazioni e la libreria di SDL3 provengono dal sistema. Solo la compilazione dei sorgenti pubblici richiede `python3-pil` e `fonts-dejavu-core` per generare i caratteri bitmap. Il gioco installato funziona senza Python.
 
 ```sh
@@ -46,8 +54,6 @@ ctest --test-dir build --output-on-failure
 ```
 
 Per le prove estese servono anche `python3` e `pkg-config`. Lo [script di collaudo](tests/qa_verifica.sh) usa la directory `qa/` e sostituisce i risultati precedenti. Il [riferimento tecnico](docs/AVVIO.md) descrive installazione locale, prove senza schermo, catture e struttura del codice.
-
-**Da un pacchetto Linux già disponibile in locale.** Estrai tutta la cartella, entra nella directory che contiene il programma ed esegui `./cintel`. Conserva `arte/` e la libreria `libSDL3.so.0` se inclusa. Per una build con SDL3 di sistema serve `libsdl3-0`. Il gioco funziona offline.
 
 ### Comandi
 
@@ -65,7 +71,7 @@ Per le prove estese servono anche `python3` e `pkg-config`. Lo [script di collau
 
 **Tastiera e accessibilità.** Tab e Maiusc+Tab scorrono i comandi. Invio attiva la selezione. I pannelli fermano il tempo. I dispacci restano leggibili senza audio. Il pulsante IT/EN o il tasto L traduce anche lo storico e conserva la preferenza. L'italiano è la lingua iniziale.
 
-**Salvataggi.** Scegli una delle tre posizioni in Archivio. F5 sovrascrive quella attiva. Salva prima di chiudere o iniziare una nuova partita. L'archivio mostra la cartella dei dati, modificabile con `--data DIR`. La campagna e il laboratorio classico usano SAO_3 per conservare scenario, ordini pendenti e stato casuale. Con i legami attivi si usa SAO_4, che conserva anche contatti, fiducia e notizie ricevute. Il gioco legge SAO_2, SAO_3 e SAO_4. Le versioni precedenti del gioco non aprono SAO_4. I salvataggi DOS sono incompatibili.
+**Salvataggi.** Scegli una delle tre posizioni in Archivio. F5 sovrascrive quella attiva. Salva prima di chiudere o iniziare una nuova partita. L'archivio mostra la cartella dei dati, modificabile con `--data DIR`. La campagna e il laboratorio classico usano SAO_3 per conservare scenario, ordini pendenti e stato casuale. Con i legami attivi e Nuclei Off si usa SAO_5, che conserva anche contatti, fiducia, notizie e percorsi individuali. Osserva e Influenza usano SAO_6 per conservare anche i nuclei e il loro ultimo segnale. Il gioco legge SAO_2, SAO_3, SAO_4, SAO_5 e SAO_6. Per tenere una copia compatibile con la versione 0.2.0, salva la partita importata da SAO_4 in un’altra posizione. I salvataggi DOS sono incompatibili.
 
 ### Laboratorio
 
@@ -73,13 +79,41 @@ Scegli **Nuova → Laboratorio sandbox** per osservare l'isola senza scadenza, c
 
 **Legami personali.** Nella nuova partita puoi attivare questa opzione con un clic o con Tab e Invio. Il modello classico è quello iniziale. Con i legami attivi ogni abitante e ogni unità ha due contatti stabili, un vicino e un collega. I loro resoconti imperfetti e la fiducia nelle fonti possono cambiare le opinioni e la decisione di tornare a casa dopo uno sfollamento. La carta indica il modello attivo. **Valori iniziali** e **Campagna** disattivano i legami. Esc annulla le modifiche.
 
-Ci sono cinque scenari. `sao.cfg` avvia la campagna. `crisi.cfg` e `legami.cfg` differiscono soltanto per i legami personali. `controllo.cfg` e `ospedale.cfg` isolano l'effetto dei servizi a Carrillos. Per esplorare la variante a legami attivi esegui `./build/cintel --scenario scenari/legami.cfg`. Nei file personalizzati `contacts=1` richiede `sandbox=1`.
+Ci sono sette scenari. `sao.cfg` avvia la campagna. `crisi.cfg` e `legami.cfg` differiscono soltanto per i legami personali. `controllo.cfg` e `ospedale.cfg` isolano l'effetto dei servizi a Carrillos. Per esplorare la variante a legami attivi esegui `./build/cintel --scenario scenari/legami.cfg`. Nei file personalizzati `contacts=1` richiede `sandbox=1`.
+
+**Nuclei.** Attiva **Legami personali** per vedere il selettore. Con un clic o Tab e Invio passa da **Off** a **Osserva**, poi a **Influenza** e di nuovo a **Off**. I nuclei sono gruppi sintetici di due, tre o quattro civili che abitano nello stesso distretto. Il gioco non attribuisce rapporti di parentela.
+
+Confronta [nuclei-controllo.cfg](scenari/nuclei-controllo.cfg) e [nuclei.cfg](scenari/nuclei.cfg) a parità di seme e ordini. In **Persone → Legami** la riga Nuclei mostra il segnale dei conviventi per l’ultima decisione di rientro, separato dal contributo dei contatti. **Osserva** lo misura soltanto. **Influenza** lo applica in punti percentuali alla probabilità di tornare a casa, se le condizioni consentono il rientro.
+
+**Chi ha influito sul rientro di Fabio?** Avvia `nuclei.cfg` con il seme 1994 e lascia trascorrere 60 giorni senza ordini. A Santa Helena premi **P**, cerca Fabio Cruz nella seconda riga della seconda pagina e apri **Nucleo**. Ieri Fabio era sfollato a Los Verado. Eva, a casa, contribuisce con +4 punti percentuali. Carmen è in un altro rifugio e contribuisce con zero. Oggi Fabio è rientrato. In `nuclei-controllo.cfg` ritrovi lo stesso segnale, ma al giorno 61 Fabio è ancora a Los Verado. Avanza altri due giorni in entrambe le partite. Al giorno 63 nel controllo Fabio torna a casa. Con Influenza fugge di nuovo a Los Verado. In **Percorsi** puoi distinguere i due episodi.
+
+![Il nucleo di Fabio. La scheda confronta i giorni 60 e 61 e distingue il distretto di ciascuno dallo stato di sfollamento.](docs/NUCLEO-IT.png)
+
+**Nucleo** è disponibile nel profilo di chi fa parte di un gruppo. **Profilo**, Esc e il tasto destro tornano alla stessa persona. F5 salva nella posizione attiva. F9 carica e riapre la carta.
+
+**Il ritorno di Fabio riunisce il nucleo?** Al giorno 61, Carmen è ancora a Ometepe. Il nucleo resta separato. Per misurare il fenomeno sull’intera isola, avvia `nuclei.cfg` e al giorno 1 premi **B → Separazioni**. Usa **Sfollamenti** per tornare alla prima tabella. Entrambe mostrano gli esiti delle stesse quattro simulazioni.
+
+![Separazioni dal giorno 2 al 31. Con Osservazione, 441 nuclei trascorrono 2.751 giorni separati su 13.230 giorni-nucleo.](docs/SEPARAZIONI-IT.png)
+
+Un nucleo conta una volta per sera. È separato se i suoi membri vivono in distretti diversi. Chi lavora altrove senza essere sfollato conta a casa. Un ricongiungimento in un rifugio comune chiude la separazione anche se lo sfollamento continua.
+
+Per esportare il confronto a 90 giorni esegui `./build/cintel --lang it --scenario scenari/nuclei.cfg --days 90 --separations 1 --csv risultato.csv`. Il numero dopo `--separations` indica quanti semi consecutivi provare. Questa opzione richiede **Nuclei** attivi e si usa in alternativa a `--compare`.
+
+**Quanto conta il seme?** Nei primi otto mondi di prova (1994–2001) senza ordini, l’influenza dei conviventi ha sempre ridotto il tempo di separazione. Abbiamo poi fissato altri 32 semi prima di guardare i risultati. In 16 mondi la quota di tempo è diminuita, in quattro è rimasta uguale e in 12 è aumentata. La differenza mediana è stata di −0,0013 punti percentuali, con valori da −1,27 a +0,73. Il risultato del primo campione dipendeva molto dalle condizioni di partenza.
+
+Per ripetere la prova a 90 giorni su entrambi gli scenari, usa `--seed 32001 --separations 32` e scegli due nomi diversi per i CSV. Confronta le righe della politica Osservazione a parità di seme. Dividi `giorni_separati` per `giorni_nucleo` in ogni mondo, poi sottrai la quota di Osserva da quella di Influenza.
 
 **Segui una notizia.** Avvia `legami.cfg` e lascia passare 60 giorni senza impartire ordini. Al giorno 61 seleziona Los Verado, apri **Persone** con **P** e scegli **Fabio Cruz → Legami**. Il vicino e la collega, entrambi a Santa Helena, riferiscono oggi le loro impressioni di ieri. Stimano il consenso al movimento civile al 35% e al 36%. Il segnale che Fabio usa per formarsi un'opinione aumenta di 8 punti. La probabilità di tornare a casa, se le condizioni lo consentono, scende di 10 punti percentuali.
 
 ![La scheda di Fabio Cruz a Los Verado mostra i rapporti di Miguel Lemos e Julia Sosa e la fiducia in ciascuna fonte.](docs/LEGAMI-IT.png)
 
 Seleziona il nome di una fonte per seguirne i legami anche in un altro distretto. **Profilo** mostra i suoi dati. **Indietro**, Esc o il tasto destro ti riportano alla persona e alla pagina di provenienza. Un rapporto scade tre giorni dopo la ricezione. Puoi ancora leggerlo, ma smette di contribuire al segnale di opinione.
+
+**Quanto dura lo sfollamento?** Da **Profilo → Percorsi** puoi seguire gli ultimi quattro episodi di ogni civile. Fabio parte da Santa Helena il giorno 21. Al giorno 61 ha trascorso 41 giorni a Los Verado. Fai avanzare il gioco di due giorni senza ordini e cercalo a Santa Helena, nella seconda pagina di **Persone**. Rientra al giorno 63 dopo 42 giorni fuori casa. Il conteggio esclude il giorno del rientro.
+
+![Percorsi di Fabio Cruz al giorno 61. La partenza da Santa Helena è registrata al giorno 21 e il rifugio è Los Verado.](docs/PERCORSI-IT.png)
+
+**Profilo**, Esc o il tasto destro ti riportano alla stessa persona senza perdere le fonti visitate. Se carichi un archivio SAO_4, il registro inizia al giorno del caricamento. Di un episodio ancora in corso si recuperano la data di partenza e il rifugio. Il luogo di partenza rimane ignoto.
 
 ![Confronto di trenta giorni nello scenario di crisi. Per ogni politica sono visibili gli sfollati finali, il picco, il primo giorno del picco e i giorni-persona.](docs/CONFRONTO-IT.png)
 
@@ -137,6 +171,14 @@ Your sources can be wrong. As you evaluate a report, residents decide whether to
 
 ### Installation
 
+Choose the x86-64 package on the [releases page](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/latest). Compare its digest with the corresponding entry in `SHA256SUMS`. Use `Get-FileHash` in PowerShell or `sha256sum` on Linux.
+
+| System | Running offline |
+|---|---|
+| Windows | Extract the ZIP and open `cintel.exe`. Keep `SDL3.dll`, `arte` and `scenari` in the extracted folder. |
+| Debian 13 | Install the `.deb` with your package manager and start the game from the Games menu or with `central-intelligence-redux --lang en`. |
+| Generic Linux | Extract the `.tar.gz` and run `./cintel --lang en` in the extracted folder. SDL3 is included. See `AVVIO.txt` for system libraries. |
+
 **From source on Debian 13 x86-64.** Install the packages below. The build uses system SDL3 headers and libraries. Only the public source build needs `python3-pil` and `fonts-dejavu-core` to generate the bitmap fonts. The installed game runs without Python.
 
 ```sh
@@ -150,8 +192,6 @@ ctest --test-dir build --output-on-failure
 ```
 
 Extended testing also requires `python3` and `pkg-config`. The [test script](tests/qa_verifica.sh) runs in `qa/` and replaces previous results. The [technical reference, in Italian](docs/AVVIO.md) covers local installation, headless testing, screenshots and code structure.
-
-**From an existing local Linux package.** Extract the whole directory, enter the folder containing the executable and run `./cintel --lang en`. Keep `arte/` and the bundled `libSDL3.so.0` if present. A build linked against system SDL3 needs `libsdl3-0`. The game runs offline.
 
 ### Controls
 
@@ -169,7 +209,7 @@ Extended testing also requires `python3` and `pkg-config`. The [test script](tes
 
 **Keyboard and accessibility.** Tab and Shift+Tab cycle through controls. Enter activates the selection. Panels pause the clock. Dispatches remain readable with sound off. IT/EN or L translates past reports and saves your language preference. The default language is Italian.
 
-**Saving.** Select one of three slots in Files. F5 overwrites the active slot. Save before quitting or starting a new game. Files shows the data directory. Override it with `--data DIR`. The campaign and classic sandbox use SAO_3 to preserve the scenario, pending orders and random state. With personal ties enabled, SAO_4 also stores contacts, trust and past reports. The game reads SAO_2, SAO_3 and SAO_4. Older builds cannot open SAO_4. DOS saves are incompatible.
+**Saving.** Select one of three slots in Files. F5 overwrites the active slot. Save before quitting or starting a new game. Files shows the data directory. Override it with `--data DIR`. The campaign and classic sandbox use SAO_3 to preserve the scenario, pending orders and random state. With personal ties enabled and Households Off, SAO_5 also stores contacts, trust, past reports and individual journeys. Observe and Influence use SAO_6 to preserve households and their latest signal. The game reads SAO_2, SAO_3, SAO_4, SAO_5 and SAO_6. To keep a copy compatible with version 0.2.0, save an imported SAO_4 game in a different slot. DOS saves are incompatible.
 
 ### Sandbox
 
@@ -177,13 +217,41 @@ Select **New → Sandbox laboratory** to observe the island with exact local dat
 
 **Personal ties.** Click this option in New Game or use Tab and Enter. Classic mode is the default. With ties enabled, each resident and unit has two persistent contacts, a neighbour and a co-worker. Their imperfect reports and the trust placed in each source can shape opinions and decisions to return home after displacement. The map shows the active model. **Defaults** and **Campaign** turn ties off. Esc discards changes.
 
-There are five scenarios. `sao.cfg` starts the campaign. `crisi.cfg` and `legami.cfg` differ only in personal ties. `controllo.cfg` and `ospedale.cfg` isolate the effect of services in Carrillos. Run `./build/cintel --scenario scenari/legami.cfg` to explore personal ties. In custom files, `contacts=1` requires `sandbox=1`.
+There are seven scenarios. `sao.cfg` starts the campaign. `crisi.cfg` and `legami.cfg` differ only in personal ties. `controllo.cfg` and `ospedale.cfg` isolate the effect of services in Carrillos. Run `./build/cintel --scenario scenari/legami.cfg` to explore personal ties. In custom files, `contacts=1` requires `sandbox=1`.
+
+**Households.** Enable **Personal ties** to reveal the selector. Click it or use Tab and Enter to cycle from **Off** to **Observe**, **Influence** and back to **Off**. Each simulated household groups two to four civilians with the same home district. The model assumes no family relationship.
+
+Compare [nuclei-controllo.cfg](scenari/nuclei-controllo.cfg) and [nuclei.cfg](scenari/nuclei.cfg) with the same seed and orders. In **People → Ties**, the Households row shows the signal for the latest return decision, separate from the contacts’ contribution. **Observe** only measures it. **Influence** applies it in percentage points to the chance of returning home when local conditions allow.
+
+**Who influenced Fabio’s return?** Run `nuclei.cfg` with seed 1994 and let 60 days pass without orders. In Santa Helena press **P**, select Fabio Cruz in the second row on page two and open **Household**. Yesterday Fabio was displaced in Los Verado. Eva was home and contributed +4 percentage points. Carmen was in another shelter and contributed zero. Today Fabio is back home. In `nuclei-controllo.cfg` the signal is the same, but on day 61 Fabio is still in Los Verado. Advance two more days in both games. On day 63 Fabio returns home in the control run. Under Influence he flees to Los Verado again. **Journeys** shows the two separate episodes.
+
+![Fabio’s household. The panel compares days 60 and 61 and shows each person’s location and displacement status separately.](docs/NUCLEO-EN.png)
+
+**Household** appears in a member’s profile. **Profile**, Esc or a right-click returns you to the same person. F5 saves in the active slot. F9 loads the game and reopens the map.
+
+**Does Fabio’s return reunite his household?** On day 61 Carmen is still in Ometepe. The household remains separated. To measure this across the island, start `nuclei.cfg` and choose **B → Separations** on day 1. Select **Displacement** to return to the first table. Both views use the same four simulations.
+
+![Separations from day 2 to day 31. Under Observe, 441 households spend 2,751 of 13,230 household-days apart.](docs/SEPARAZIONI-EN.png)
+
+Each household counts once per evening. Members living in different districts count as separated. Commuters count at home unless displaced. Reuniting in a shared shelter ends the separation even when displacement continues.
+
+To export a 90-day comparison run `./build/cintel --lang en --scenario scenari/nuclei.cfg --days 90 --separations 1 --csv results.csv`. The number after `--separations` selects how many consecutive seeds to run. This option requires **Households** to be enabled and is an alternative to `--compare`.
+
+**How much does the seed matter?** In our first eight test worlds (1994–2001), with no orders, household influence always reduced the time spent apart. We then selected 32 more seeds before looking at their results. The share of time spent apart fell in 16 worlds, stayed the same in four and rose in 12. The median difference was −0.0013 percentage points, ranging from −1.27 to +0.73. The initial result depended heavily on the starting conditions.
+
+To repeat the 90-day test with both scenarios, use `--seed 32001 --separations 32` and give each CSV a different name. Match the observation policy rows by seed. Divide `separated_days` by `household_days` in each world, then subtract the Observe share from the Influence share.
 
 **Trace a report.** Start `legami.cfg` and let 60 days pass without issuing orders. On day 61, select Los Verado, press **P** to open **People** and choose **Fabio Cruz → Ties**. His neighbour and co-worker, both in Santa Helena, report yesterday's impressions today. They estimate support for the civilian movement at 35% and 36%. The signal shaping Fabio's opinion rises by 8 points. His chance of returning home, if local conditions allow, falls by 10 percentage points.
 
 ![Fabio Cruz in Los Verado sees reports from Miguel Lemos and Julia Sosa along with his trust in each source.](docs/LEGAMI-EN.png)
 
 Select a source's name to follow their ties, even in another district. **Profile** shows their details. **Back**, Esc or a right-click returns you to the previous person and page. Three days after receipt a report expires. It remains visible and stops contributing to the opinion signal.
+
+**How long does displacement last?** Choose **Profile → Journeys** to view each civilian’s last four episodes. Fabio leaves Santa Helena on day 21. By day 61 he has spent 41 days in Los Verado. Advance two more days without orders and find him on the second page of **People** in Santa Helena. He returns on day 63 after 42 days away. The count excludes the day of return.
+
+![Fabio Cruz on day 61. Journeys shows his departure from Santa Helena on day 21 and his shelter in Los Verado.](docs/PERCORSI-EN.png)
+
+Choose **Profile**, press Esc or right-click to go back to the same person and keep your history of visited sources. When you load an SAO_4 save, records start on the day of loading. For an ongoing episode the game can recover the departure date and shelter. The place of departure remains unknown.
 
 ![Thirty-day crisis simulation showing the final displaced population, peak, first peak day and person-days for each policy.](docs/CONFRONTO-EN.png)
 

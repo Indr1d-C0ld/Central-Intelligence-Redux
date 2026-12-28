@@ -1,6 +1,6 @@
 Player’s guide
 Campaign and sandbox. Follow a local crisis, compare four policies and discover how personal ties can change life on the island.
-NATIVE EDITION    /    LINUX X86-64    /    SAO_3 AND SAO_4 SAVES
+X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5 AND SAO_6 SAVES
 ---
 Contents
 #An island after a coup
@@ -13,9 +13,9 @@ The DOS edition provides the setting, locations, departments and Palace objectiv
 Your first day
 @01-carta|Fig. 1  /  The campaign opens paused with Santa Helena selected.
 #Installation and language
-Extract the Linux x86-64 folder on Debian. Keep cintel, arte, scenari and the SDL3 library together if bundled. Otherwise install system libsdl3-0. Open a terminal in this folder and run the game.
+Windows. Extract the ZIP and open cintel.exe. Keep SDL3.dll beside it. On Debian 13 install the .deb and start from the Games menu. On generic Linux extract the .tar.gz and open a terminal in the extracted folder.
 $./cintel --lang en
-For a source build follow README.md. If arte/tipi.bin is absent, CMake generates glyphs from DejaVu Sans Bold with Python and Pillow. Debian requires python3-pil and fonts-dejavu-core.
+The examples use ./cintel on generic Linux. Replace it with .\cintel.exe in PowerShell or central-intelligence-redux after installing the .deb. For source builds see README.md. CMake generates missing glyphs with Pillow and DejaVu Sans Bold.
 Press L or choose IT/EN to switch languages during play. The game remembers the selection made in the interface. Press D to open the Briefing and check your mandate and deadline.
 #Your first report
 1. Begin with the default settings and seed 1994. Press O at Santa Helena. Keep the political specialist Irene Alba selected and choose Observation. Check the 9% risk, the cost of 3 credits and the duration of 2 days.
@@ -40,7 +40,7 @@ The simulation starts paused. Opening a panel stops the calendar. When you close
 |L, S|Switch language or turn sound effects on and off.
 |F1, F11|Quick help and fullscreen.
 #Sound and signals
-Short effects distinguish selection, dispatching an order, confirmation, refusal, a new message, alerts and file actions. The game remembers the sound preference. Initial volume accepts integers from 0 to 100 and defaults to 70. Zero starts a silent session.
+Short effects distinguish selection, dispatching an order, confirmation, refusal, a new message, alerts and file actions. The game remembers the sound preference. Initial volume accepts integers from 0 to 100 and defaults to 70. Zero starts a silent session. Example for the Linux shell.
 $CINTEL_VOLUME=0 ./cintel
 ---
 Reading the map
@@ -118,7 +118,7 @@ Files and history
 @09-archivio|Fig. 6  /  Each slot has a separate save file. The panel displays its folder.
 #Save a branch and return to it
 Press F and choose one of the three slots. Save replaces its previous contents. From the map, F5 saves directly and F9 loads. Save the progress you want to keep before starting a new game or quitting.
-The campaign and classic sandbox use SAO_3. Only Personal ties mode writes SAO_4 saves, which also preserve contacts, trust and messages. Both formats include the scenario, memory, log, orders, delayed effects and random state. SAO_2 and SAO_3 saves load in your active language. The DOS game uses a separate format.
+The campaign and classic sandbox use SAO_3. Personal ties also stores sources and journeys in SAO_5. Households in Observe or Influence mode requires SAO_6. All include the scenario, memory, log, orders, delayed effects and random state. Saves from SAO_2 to SAO_6 load in your active language. The DOS game uses a separate format.
 #Finding the data
 On Linux the usual location is ~/.local/share/Melchior/Cintel/. Choose a different folder with --data. Save files are named partita1.sav, partita2.sav and partita3.sav.
 Press C to export cronologia.csv and replace the previous export. Today’s balance immediately reflects confirmed orders, even while paused. History stores up to 7,300 days and the log retains up to 512 dispatches. Periodically copy the CSV elsewhere to keep longer series.
@@ -127,7 +127,7 @@ Sandbox laboratory
 @12-confronto|Fig. 7  /  From the same situation, the comparison shows four possible futures.
 #Starting a comparison
 Press N and select Sandbox laboratory. Class 1 is hard, 2 medium and 3 easy. You see actual data and play without a deadline. Enable Personal ties before starting or keep the Classic model. The Briefing shows your choice. The campaign always uses the classic model.
-Press B and choose 7, 30 or 90 days. All four branches share a seed, pending orders and the calendar of external shocks. Your active game stays unchanged. The starting day is excluded.
+Press B and choose 7, 30 or 90 days. Branches share the seed, commitments and shocks. Your game stays unchanged. The starting day is excluded. With households see Separations, page 20.
 |Observe|Completes existing commitments without new orders.
 |Relief|Combines mediation, checks and aid in struggling districts.
 |Opposition|Builds trust, pacts and support, then seeks the Palace and stability.
@@ -140,6 +140,7 @@ Creating a scenario
 Copy scenari/sao.cfg or scenari/crisi.cfg. Write one key and an integer per line. Comments begin with #. Omitted values stay unchanged. Unknown keys, duplicates and out-of-range values cause an error.
 |seed, sandbox|Seed 0–4294967295. Sandbox 1, campaign 0.
 |contacts|0 for Classic. 1 enables ties only with sandbox=1.
+|households|0 Off, 1 Observe, 2 Influence. Requires ties when enabled.
 |difficulty, deadline|Class 1–3. Final campaign day 10–3650.
 |crisis, repression, rumors|Background crisis, repression and rumours from 0 to 100.
 |budget, density|Initial funds 0–10000. People per settlement 8–128, plus eight senior figures for the island.
@@ -178,6 +179,7 @@ $./cintel --scenario scenari/ospedale.cfg --days 30 --compare 20 --csv esiti.csv
 The first command writes a national time series from day 1 through day 8. The second runs four policies across twenty consecutive seeds and writes eighty final rows on day 31. Terminal comparisons start from the scenario. In the game B starts from the current day.
 For one policy use --policy observe, relief, opposition or pressure with --days. Set the first seed with --seed and force sandbox mode with --sandbox. Negative dependency in the CSV indicates the West and positive values indicate China.
 The daily CSV keeps its 14 columns. Only --compare appends displaced_peak, peak_day, person_days and observed_days after the seed, policy and final values. The last field includes days without displacement. If the peak is zero, the file records 0 for its date.
+With households, use --separations in place of --compare to export separations. The example on page 20 writes four rows per seed to a separate CSV.
 !These are game assumptions. Comparisons measure the Sao Madrigal model and cannot predict a real country’s politics.
 ---
 Glossary and references
@@ -189,6 +191,7 @@ Glossary and references
 |Rumours|Noise in the information environment. It affects both player uncertainty and residents’ perceptions.
 |Tension|Local social pressure. It contributes to strikes, curfews, damage and movement.
 |Services, supplies|The state of public facilities and available materials. A district can have supplies without being able to distribute them.
+|Household|Simulated group of residents. Open Household from Profile to compare yesterday and today. See page 19.
 |Seed|The number that initialises the simulation. The same build, settings, seed and orders reproduce the same sequence.
 #Comparing personal ties
 $./cintel --scenario scenari/crisi.cfg --days 90 --compare 1 --csv base.csv
@@ -197,7 +200,7 @@ The two scenarios differ only by contacts=1. With seed 1994 and Observe, total p
 #Opening a source
 In the sandbox with Personal ties enabled, press P and select a name. Ties opens the sources panel. Profile returns to that person’s details. Select the neighbour’s or co-worker’s name to follow them, even to another district. Use Back, Esc or right click to return to the original person and page. You can also use Tab and Enter.
 #Further offline material
-Press F1 for quick help. README.md, docs/DESIGN.md and docs/SIMULAZIONE.md cover this edition in Italian. The scenari folder contains five examples.
+Press F1 for quick help. README.md, docs/DESIGN.md and docs/SIMULAZIONE.md cover this edition in Italian. The scenari folder contains seven examples.
 ---
 News for Fabio Cruz
 @15-legami|Fig. 8  /  Los Verado, day 61. Two reports from Santa Helena reach Fabio Cruz.
@@ -208,3 +211,55 @@ Miguel Lemos shares Fabio’s home district and Julia Sosa his work district. Th
 #Two different effects
 The opinion signal gains 8 points. Fabio’s perception rises from 20 to 24 as he adjusts gradually. Returning home also depends on the sources’ fear and needs. The adjustment of −10 percentage points reduces his chance of return with active aid from 38% to 28%.
 !Fabio stays in the shelter. Two days later he returns to Santa Helena. Find him in the first row of page two. The adjustment is still negative. It changes the probability while leaving the outcome open.
+---
+Fabio Cruz’s journey
+@16-percorsi|Fig. 9  /  Day 61. Fabio has spent 41 days in shelter in Los Verado.
+#From departure to return
+Continue the example on page 16 in the sandbox with Personal ties. On day 61 press P in Los Verado. Select Fabio Cruz in the second row of the first page. From Profile, open Journeys. Select Profile, press Esc or right click to return to the same profile.
+Fabio left Santa Helena on day 21. The origin records where the resident was just before leaving and can differ from home. Arrival at the shelter counts as the first day. On day 61 the calculation is 61 - 21 + 1 = 41.
+Return to the map and advance two days. In Santa Helena, find Fabio in the first row of the second page. He came home on day 63. The duration stays at 42 days because the day of return is excluded.
+#How much the journal retains
+Each person keeps the last four episodes, oldest first. A notice indicates when the journal has dropped earlier episodes. Use the daily history for national totals.
+!Importing SAO_4 recovers only ongoing displacement. The counter reveals the start date but the origin remains unknown. Continuous coverage begins on the saved day. Keep a separate copy of your SAO_4 file. Version 0.2.0 cannot read SAO_5.
+---
+Households
+#Testing the return home
+Press N and choose the sandbox. Enable Personal ties to reveal Households. Press the button to cycle through Off, Observe, Influence and back to Off. The map, briefing and comparison show the active mode.
+|Off|households=0. The default. Personal ties remain available.
+|Observe|households=1. Calculates the household signal without applying it.
+|Influence|households=2. Adds the signal to the chance of returning home when local conditions allow.
+Values 1 and 2 require sandbox=1 and contacts=1. Each household groups two to four civilians with the same home district. The president, rival, generals and units are excluded. The groups are synthetic and imply no kinship.
+#Reading the signal
+Press P, select a name and open Ties. The Households row is separate from the return adjustment from sources. It uses the other members’ locations on the previous evening. Only residents who were already displaced receive a signal.
+|At home|+4 percentage points per member in the home district who was not displaced.
+|In the same shelter|-3 points per displaced member in the same settlement.
+|Elsewhere|No contribution. The total is limited to the range -8 to +8 points.
+Hypothetical example. One member at home and one in the same shelter give +1 point. In Influence mode a return chance of 28% after the adjustment from sources rises to 29%. In Observe mode it stays at 28%.
+A member’s Profile also offers Household. The panel highlights the selected person. Compare each member’s district and status yesterday and today. On day 1 there are no previous-day data. Select Profile, press Esc or right click to return to the same profile.
+#Comparing two runs
+$./cintel --scenario scenari/nuclei-controllo.cfg --seed 1994 --days 90 --compare 1 --csv A.csv
+$./cintel --scenario scenari/nuclei.cfg --seed 1994 --days 90 --compare 1 --csv B.csv
+Match rows by policy. Under the Observe policy, person-days fall from 32,861 to 32,695. The policy sets orders. The household mode determines whether to apply the signal. Try other seeds before interpreting the difference.
+!Earlier versions cannot read SAO_6. Keep your older saves separate. This experiment describes the game and cannot measure how real families make decisions.
+---
+Fabio’s household
+@17-nucleo|Fig. 10  /  Influence. On day 61 Fabio is back in Santa Helena.
+#One signal, two outcomes
+$./cintel --scenario scenari/nuclei-controllo.cfg --seed 1994 --place 9
+$./cintel --scenario scenari/nuclei.cfg --seed 1994 --place 0
+Run one game at a time. Advance 60 days without orders. On day 61 press P. In Observe, find Fabio Cruz in Los Verado on page 1, row 2. In Influence he is in Santa Helena on page 2, row 2. Select Fabio and open Household from Profile.
+#Why Fabio came home earlier
+Yesterday Fabio was in a shelter in Los Verado. Eva Roca at home adds 4 points. Carmen Cruz in another shelter adds none. Contacts lower the assisted return threshold from 38% to 28%. In Observe it stays at 28%. In Influence it rises to 32%. The draw is 28 and must fall below the threshold. In Observe Fabio returns on day 63. In Influence he returns on day 61 but is displaced again in Los Verado on day 63.
+Household shows exact sandbox data. Someone away from home may be at work. Check whether they are displaced. Reports from sources in Ties can be inaccurate.
+!Seed 1999. On day 25 Rita Rivera shares a shelter in Paranos with two other members. On day 26 the −6 signal lowers the threshold from 38% to 32%. A draw of 32 lets Rita return only in Observe.
+---
+Separations and reunions
+@18-separazioni|Fig. 11  /  Households in Influence mode. The comparison covers days 2 to 31.
+#Four policies, one starting point
+Start nuclei.cfg with seed 1994. On day 1 press B, select 30 days and open Separations. You can also choose 7 or 90 days. Displacement returns to the previous view. Esc returns to the map.
+A household is separated when members have different bases. A displaced person counts in the shelter district. Others count at home even if they work elsewhere. Sharing a shelter district ends a separation even if nobody has returned home.
+#Reading the Observe row
+No households start apart. There are 205 starts and 3 reunions in shelter, leaving 202 households apart. A separation already in progress when the window opens counts under Initial and is excluded from Starts.
+Each evening counts once per household. Over 30 days with 441 households, 2,751 of 13,230 household-days are spent apart, or 20.8%. To find the final share alone divide 202 by 441.
+$./cintel --scenario scenari/nuclei.cfg --days 90 --separations 1 --csv risultato.csv
+!The command covers 90 days. Use --days 30 to reproduce the figure. Compare shares over the same period and seed. With zero days the share of time is unavailable.

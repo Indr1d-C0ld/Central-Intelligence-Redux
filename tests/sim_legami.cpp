@@ -68,6 +68,8 @@ void prova() {
     verifica(w.day == 61 && q.displacedDays == 41 && q.loyalty == 30 && q.opinion == 24,
              "Stato di Fabio al giorno 61 inatteso");
 
+    verifica(w.journalStart == 1 && q.evacuations == std::vector<ci::Evacuation>{{21, casa, rifugio, 0}},
+             "Percorso di Fabio al giorno 61 inatteso");
     int segnale = 0, rientroGrezzo = 0;
     for (int k : {0, 1}) {
         const auto &link = q.contacts[k];
@@ -100,6 +102,11 @@ void prova() {
     w.advance();
     posizione(w, casa, 2, 1);
     rientro(giorno62, w, -8, 5);
+    const auto &registro = w.people.at(fabio).evacuations;
+    verifica(registro == std::vector<ci::Evacuation>{{21, casa, rifugio, 63}},
+             "Percorso di Fabio al giorno 63 inatteso");
+    std::cout << "Partenza G21, rientro G63. Giorni-persona "
+              << registro.back().returned - registro.back().departed << ".\n";
     verifica(w.day == 63 && w.people.at(fabio).displacedDays == 0, "Rientro mancante");
 }
 } // namespace

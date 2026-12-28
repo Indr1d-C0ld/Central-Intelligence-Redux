@@ -1,6 +1,8 @@
 #include "sim.hpp"
 #include <algorithm>
 #include <array>
+#include <bit>
+#include <cstdlib>
 #include <numeric>
 #include <utility>
 #include <limits>
@@ -170,6 +172,83 @@ void connectPeople(std::vector<Person> &people, unsigned seed) {
     }
 }
 
+// Convivenze sintetiche. Due canali dedicati per ordine e taglia lasciano
+// intatto il generatore degli eventi e delle missioni. L'indice minimo del
+// gruppo identifica il primo membro nell'elenco stabile delle persone.
+std::vector<int> assignHouseholds(const std::vector<Person> &people, unsigned seed) {
+    std::array<std::vector<int>, N> residents;
+    std::vector<int> assignment(people.size(), -1);
+    for (int id = 2; id < int(people.size()); ++id) {
+        const auto &p = people[id];
+        if (!p.unit && p.roleId != 3)
+            residents[p.home].push_back(id);
+    }
+    for (int d = 0; d < N; ++d) {
+        auto &ids = residents[d];
+        std::sort(ids.begin(), ids.end(), [=](int a, int b) {
+            unsigned x = noise(seed, d, a, 580), y = noise(seed, d, b, 580);
+            return x == y ? a < b : x < y;
+        });
+        for (int pos = 0, left = int(ids.size()); left >= 2;) {
+            int n = left <= 4 ? left : 2 + int(noise(seed, d, pos, 581) % 3);
+            // Con cinque persone residue, quattro più una diventano tre più due.
+            if (left - n == 1)
+                --n;
+            auto begin = ids.begin() + pos;
+            int first = *std::min_element(begin, begin + n);
+            for (int j = 0; j < n; ++j)
+                assignment[ids[pos + j]] = first;
+            pos += n;
+            left -= n;
+        }
+    }
+    return assignment;
+}
+
+// Si calcolano tutti i segnali prima di muovere la prima persona. Al controllo
+// dell'archivio la posizione di ieri è previous e chi è rientrato oggi era
+// sfollato ieri, mentre chi è partito oggi non lo era.
+std::vector<int> householdSignals(const std::vector<Person> &people, bool replay) {
+    struct Group {
+        int count = 0;
+        std::array<int, 4> members{};
+    };
+    std::vector<Group> groups(people.size());
+    std::vector<int> result(people.size());
+    for (int i = 0; i < int(people.size()); ++i) {
+        int id = people[i].household;
+        if (id == -1)
+            continue;
+        if (id < 0 || id >= int(groups.size()) || groups[id].count >= 4)
+            throw std::invalid_argument("household");
+        auto &group = groups[id];
+        group.members[group.count++] = i;
+    }
+    auto displaced = [replay](const Person &p) {
+        return replay ? p.displacedDays > 1 || p.activityId == 10 : p.displacedDays > 0;
+    };
+    auto place = [replay](const Person &p) { return replay ? p.previous : p.district; };
+    for (int i = 0; i < int(people.size()); ++i) {
+        const auto &p = people[i];
+        if (p.household < 0 || !displaced(p))
+            continue;
+        int bias = 0;
+        const auto &group = groups[p.household];
+        for (int j = 0; j < group.count; ++j) {
+            int id = group.members[j];
+            if (id == i)
+                continue;
+            const auto &q = people[id];
+            if (!displaced(q) && place(q) == p.home)
+                bias += 4;
+            if (displaced(q) && place(q) == place(p))
+                bias -= 3;
+        }
+        result[i] = clamp(bias, -8, 8);
+    }
+    return result;
+}
+
 // Le fonti descrivono ciò che hanno percepito alla chiusura del giorno precedente.
 // Nessuno può ricevere e ritrasmettere la stessa notizia in una singola giornata.
 void listen(World &world) {
@@ -263,9 +342,29 @@ void World::event(int i, int severity, string it, string en) {
     if (log.size() > 512)
         log.erase(log.begin(), log.begin() + 64);
 }
+bool World::validHouseholds() const {
+    // sane() ha già verificato gli indici dei distretti.
+    if (!config.households)
+        return std::all_of(people.begin(), people.end(), [](const Person &p) {
+            return p.household == -1 && p.householdBias == 0;
+        });
+    const auto ids = assignHouseholds(people, config.seed);
+    for (size_t i = 0; i < people.size(); ++i)
+        if (people[i].household != ids[i])
+            return false;
+    const auto signals = householdSignals(people, true);
+    for (size_t i = 0; i < people.size(); ++i)
+        if (people[i].householdBias != (day == 1 ? 0 : signals[i]))
+            return false;
+    return true;
+}
 World::World(Config c)
     : config(c), day(1), legitimacy(64), transitions(0), oppositionRules(false), english(language),
       rng(c.seed), crisisDays(0), stableDays(0), mandate(-1) {
+    if (config.households < 0 || config.households > 2 ||
+        (config.households && (!config.contacts || !config.sandbox)))
+        throw std::invalid_argument(english ? "Households require the sandbox and personal ties"
+                                            : "I nuclei richiedono laboratorio e legami personali");
     if (config.contacts && !config.sandbox)
         throw std::invalid_argument(english ? "Contacts require the sandbox"
                                             : "I legami richiedono il laboratorio");
@@ -414,6 +513,11 @@ World::World(Config c)
     }
     if (config.contacts)
         connectPeople(people, config.seed);
+    if (config.households) {
+        const auto ids = assignHouseholds(people, config.seed);
+        for (size_t i = 0; i < people.size(); ++i)
+            people[i].household = ids[i];
+    }
     president = people[0].name;
     rival = people[1].name;
     for (unsigned i = 0; i < agents.size(); ++i) {
@@ -790,9 +894,13 @@ void World::society() {
         } else if (p.displacedDays) {
             auto &home = districts[p.home];
             bool returnAid = p.displacedDays > 6 && home.aid > 0 && home.services >= 25;
-            if ((home.tension < 55 && home.supply > 30 && home.services > 35 && roll < 25 + p.returnBias) ||
-                (returnAid && roll < 38 + p.returnBias)) {
+            const int bias = p.returnBias + (config.households == 2 ? p.householdBias : 0);
+            if ((home.tension < 55 && home.supply > 30 && home.services > 35 && roll < 25 + bias) ||
+                (returnAid && roll < 38 + bias)) {
                 p.district = p.home;
+                // Registro passivo. Il giorno del rientro è già trascorso a casa.
+                if (config.contacts && !p.evacuations.empty())
+                    p.evacuations.back().returned = day;
                 p.displacedDays = 0;
                 act(p, 10, english);
             } else {
@@ -811,6 +919,14 @@ void World::society() {
             if (best != i) {
                 p.district = best;
                 p.displacedDays = 1;
+                if (config.contacts) {
+                    if (p.evacuations.size() == 4) {
+                        p.evacuations.erase(p.evacuations.begin());
+                        p.earlierEvacuations = true;
+                    }
+                    // Può partire anche dal lavoro o da un centro visitato.
+                    p.evacuations.push_back({day, i, best, 0});
+                }
                 act(p, 9, english);
             } else
                 act(p, 3, english);
@@ -1081,6 +1197,11 @@ void World::advance(int days) {
         ++day;
         if (config.contacts)
             listen(*this);
+        if (config.households) {
+            const auto signals = householdSignals(people, false);
+            for (size_t i = 0; i < people.size(); ++i)
+                people[i].householdBias = signals[i];
+        }
         missions();
         society();
         government();
@@ -1104,7 +1225,65 @@ Displacement displacement(const World &world, int afterDay) {
     }
     return result;
 }
-void simulate(World &w, int days, Policy policy) {
+namespace {
+// Osservatore locale alla chiamata. Il gruppo usa come indice il primo
+// convivente. Un bit per distretto distingue le basi senza contare due
+// volte chi condivide il rifugio. I pendolari conservano la base di casa.
+struct SeparationWindow {
+    std::vector<std::uint32_t> bases;
+    std::vector<unsigned char> wasSeparated;
+
+    void sample(const World &w, Separation &s, bool opening) {
+        if (opening) {
+            bases.resize(w.people.size());
+            wasSeparated.resize(w.people.size());
+        }
+        std::fill(bases.begin(), bases.end(), 0u);
+        for (const auto &p : w.people) {
+            if (p.household < 0)
+                continue;
+            const int base = p.displacedDays > 0 ? p.district : p.home;
+            bases[p.household] |= std::uint32_t{1} << base;
+        }
+        s.final = 0;
+        for (size_t id = 0; id < bases.size(); ++id) {
+            const auto occupied = bases[id];
+            if (!occupied)
+                continue;
+            const bool separated = !std::has_single_bit(occupied);
+            s.final += separated;
+            if (opening)
+                ++s.groups;
+            else if (!wasSeparated[id] && separated)
+                ++s.starts;
+            else if (wasSeparated[id] && !separated) {
+                if (occupied == (std::uint32_t{1} << w.people[id].home))
+                    ++s.home;
+                else
+                    ++s.shelter;
+            }
+            wasSeparated[id] = separated;
+        }
+        if (opening) {
+            // Le separazioni già in corso sono il riferimento per il primo passo.
+            s.initial = s.final;
+        } else {
+            ++s.days;
+            s.separatedDays += s.final;
+            s.groupDays += s.groups;
+        }
+    }
+};
+} // namespace
+void simulate(World &w, int days, Policy policy, Separation *separation) {
+    SeparationWindow window;
+    if (separation) {
+        *separation = {};
+        if (w.config.households > 0)
+            window.sample(w, *separation, true);
+        else
+            separation = nullptr;
+    }
     for (int d = 0; d < days; ++d) {
         if (policy != Policy::Observe) {
             for (int a = 0; a < 3; ++a) {
@@ -1165,7 +1344,11 @@ void simulate(World &w, int days, Policy policy) {
                 w.order(a, m, location);
             }
         }
+        const int before = w.day;
         w.advance();
+        // La giornata si conta solo dopo la decisione di tutti gli individui.
+        if (separation && w.day > before)
+            window.sample(w, *separation, false);
     }
 }
 } // namespace ci

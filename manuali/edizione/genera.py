@@ -22,19 +22,31 @@ def produce(lang,tmp):
     en=lang=='en'
     path=ROOT/f'Sao-Madrigal-{lang.upper()}.pdf'
     pages=(ROOT/f'{lang}.txt').read_text(encoding='UTF-8').replace('−','-').strip().split('\n---\n')
-    if len(pages)!=16:raise ValueError('Attese 16 pagine')
-    for key in ('SAO_2','SAO_3','SAO_4','contacts=1','scenari/legami.cfg','scenari/crisi.cfg'):
+    if len(pages)!=20:raise ValueError('Attese 20 pagine')
+    if not any(s.startswith('|') for s in pages[17].splitlines()) or any(s.startswith('@') for s in pages[17].splitlines()):
+        raise ValueError('A pagina 18 sono richiesti testo e tabella senza immagini')
+    captures={16:'15-legami',17:'16-percorsi',19:'17-nucleo',20:'18-separazioni'}
+    for number,name in captures.items():
+        images=[line[1:].split('|',1)[0] for line in pages[number-1].splitlines() if line.startswith('@')]
+        if images!=[name]:raise ValueError(f'Attesa {name} a pagina {number}')
+    for key in ('SAO_2','SAO_3','SAO_4','SAO_5','SAO_6','contacts=1','scenari/legami.cfg','scenari/crisi.cfg'):
         if not any(key in p for p in pages):raise ValueError('Riferimento mancante '+key)
     titles=[p.splitlines()[0] for p in pages]
     gallery=tmp/lang
     ties=tmp/f'{lang}-legami'
-    scenario=ROOT.parents[1]/'scenari/legami.cfg'
-    if not scenario.is_file():scenario=EXE.parent/'scenari/legami.cfg'
-    for target,options,expected in [(gallery,[],14),(ties,['--scenario',scenario],15)]:
+    households=tmp/f'{lang}-nuclei'
+    def scenario(file):
+        source=ROOT.parents[1]/'scenari'/file
+        return source if source.is_file() else EXE.parent/'scenari'/file
+    sources={'15-legami':ties,'16-percorsi':ties,'17-nucleo':households,'18-separazioni':households}
+    for target,options,expected in [(gallery,[],14),
+                                    (ties,['--scenario',scenario('legami.cfg')],16),
+                                    (households,['--scenario',scenario('nuclei.cfg')],18)]:
         subprocess.run([EXE,'--lang',lang,'--gallery',target,'--data',f'data-{target.name}',*options],cwd=tmp,check=True)
         if len(list(target.glob('*.bmp')))!=expected:
             raise ValueError(f'Numero di schermate inatteso in {target}')
-    if not (ties/'15-legami.bmp').is_file():raise ValueError('Schermata dei legami assente')
+    for name in captures.values():
+        if not (sources[name]/(name+'.bmp')).is_file():raise ValueError('Schermata assente '+name)
     c=Canvas(str(path),pagesize=A4,invariant=1,lang='en-GB' if en else 'it-IT')
     c.setTitle('Central Intelligence Redux | Sao Madrigal | '+titles[0])
     c.setAuthor('Melchior')
@@ -49,7 +61,7 @@ def produce(lang,tmp):
     def screenshot(name,x,y,width):
         h=width*9/16
         rect(x-3,y-h-3,width+6,h+6,ink)
-        source=ties if name=='15-legami' else gallery
+        source=sources.get(name,gallery)
         c.drawImage(ImageReader(str(source/(name+'.bmp'))),x,y-h,width,h)
         return y-h
     def dest(i):return f'page-{i}'
@@ -75,16 +87,16 @@ def produce(lang,tmp):
         label(43,H-93,title,'Helvetica-Bold',26)
         assert pdfmetrics.stringWidth(title,'Helvetica-Bold',26)<W-86,title
         rect(44,47,W-88,1,light)
-        label(44,28,titles[0]+'    /    SAO_3 + SAO_4','Courier',8.4,teal)
+        label(44,28,titles[0]+'    /    SAO_3 + SAO_5 + SAO_6','Courier',8.4,teal)
         label(W-44,28,('Contents' if en else 'Indice')+'    '+str(n).zfill(2)+' / '+str(len(pages)),'Courier',8.4,teal,True)
         c.linkRect('',dest(2),(W-190,20,W-39,45),relative=0,thickness=0)
         y=H-118
         if n==2:
             for i,t in enumerate(titles[2:],3):
-                rect(44,y-23,W-88,26,light if i%2 else '#F4F4ED')
-                label(55,y-15,str(i).zfill(2),'Courier',9.6,teal);label(96,y-15,t,'Helvetica-Bold',11.4)
-                c.linkRect('',dest(i),(44,y-24,W-44,y+2),relative=0,thickness=0)
-                y-=27
+                rect(44,y-17,W-88,20,light if i%2 else '#F4F4ED')
+                label(55,y-11,str(i).zfill(2),'Courier',9.6,teal);label(96,y-11,t,'Helvetica-Bold',11.4)
+                c.linkRect('',dest(i),(44,y-17,W-44,y+3),relative=0,thickness=0)
+                y-=21
             y-=6
         bands=0
         for line in lines:

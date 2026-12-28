@@ -14,6 +14,8 @@ namespace {
 using std::string;
 namespace fs = std::filesystem;
 bool valid(const Config &c, bool complete = true) {
+    if (c.households < 0 || c.households > 2 || (complete && c.households && !c.contacts))
+        return false;
     if (complete && c.contacts && !c.sandbox)
         return false;
     for (auto &d : c.local)
@@ -115,6 +117,118 @@ template <class Archive, class W> void contactFields(Archive &f, W &w) {
             f.line(link.person, link.trust, link.report, link.lastDay);
     }
 }
+// La sezione SAO_5 segue l'intera rete SAO_4. Il numero di persone è
+// già verificato. Il limite viene applicato prima di allocare gli episodi.
+void writeJournal(Writer &f, const World &w) {
+    f.line(w.journalStart);
+    for (const auto &p : w.people) {
+        f.line(p.earlierEvacuations, int(p.evacuations.size()));
+        for (const auto &e : p.evacuations)
+            f.line(e.departed, e.origin, e.shelter, e.returned);
+    }
+}
+bool readJournal(Reader &f, World &w, bool legacy) {
+    if (w.day < 1 || w.day > 1000000)
+        return false;
+    if (legacy)
+        w.journalStart = w.day;
+    else
+        f.line(w.journalStart);
+    for (auto &p : w.people) {
+        if (legacy) {
+            // SAO_4 conserva il contatore e il rifugio, ma non l'origine.
+            if (p.displacedDays < 0 || p.displacedDays >= w.day)
+                return false;
+            if (p.displacedDays)
+                p.evacuations.push_back({w.day + 1 - p.displacedDays, -1, p.district, 0});
+        } else {
+            int n;
+            f.line(p.earlierEvacuations, n);
+            if (n < 0 || n > 4)
+                return false;
+            p.evacuations.resize(n);
+            for (auto &e : p.evacuations)
+                f.line(e.departed, e.origin, e.shelter, e.returned);
+        }
+    }
+    return true;
+}
+bool saneJournal(const World &w) {
+    if (w.journalStart < 1 || w.journalStart > w.day || w.history.empty() ||
+        w.history.size() > 7300 || w.history.size() > size_t(w.day))
+        return false;
+    // Intervalli semiaperti. Il confronto con la cronologia nazionale è
+    // esatto dove la copertura è completa, un limite inferiore nel passato.
+    const int first = w.day + 1 - int(w.history.size());
+    std::vector<int> delta(w.history.size() + 1);
+    int complete = w.journalStart;
+    std::array<int, 26> displaced{};
+    for (size_t id = 0; id < w.people.size(); ++id) {
+        const auto &p = w.people[id];
+        const auto &list = p.evacuations;
+        if (list.size() > 4 || (p.earlierEvacuations && list.size() != 4) ||
+            (!list.empty() && (p.unit || id < 2 || p.roleId == 3)))
+            return false;
+        int previous = 1;
+        if (p.earlierEvacuations) {
+            if (list.front().departed < w.journalStart + 2)
+                return false;
+            complete = std::max(complete, list.front().departed);
+        }
+        for (const auto &e : list) {
+            if (!previous || e.departed <= previous || e.departed > w.day ||
+                e.shelter < 0 || e.shelter >= 26 || e.shelter == p.home ||
+                (e.returned && (e.returned <= e.departed || e.returned > w.day)))
+                return false;
+            if (e.departed <= w.journalStart) {
+                if (e.origin != -1 || &e != &list.front() ||
+                    (e.returned && e.returned <= w.journalStart))
+                    return false;
+            } else {
+                if (e.origin < 0 || e.origin >= 26 || e.origin == e.shelter)
+                    return false;
+                const auto &links = w.districts[e.origin].links;
+                if (std::find(links.begin(), links.end(), e.shelter) == links.end())
+                    return false;
+            }
+            int end = e.returned ? e.returned : w.day + 1;
+            if (end > first) {
+                ++delta[std::max(e.departed, first) - first];
+                --delta[end - first];
+            }
+            previous = e.returned;
+        }
+        bool active = !list.empty() && !list.back().returned;
+        bool returned = !list.empty() && list.back().returned == w.day;
+        if (active != (p.displacedDays > 0) || active != (p.activityId == 9 || p.activityId == 15))
+            return false;
+        if (active) {
+            const auto &e = list.back();
+            bool departure = e.departed == w.day;
+            if (p.district != e.shelter || w.day - e.departed + 1 != p.displacedDays ||
+                p.activityId != (departure ? 9 : 15) ||
+                (departure ? (e.origin >= 0 && p.previous != e.origin) : p.previous != e.shelter))
+                return false;
+            ++displaced[e.shelter];
+        }
+        // Un rientro concluso il giorno dell'importazione non è ricostruibile.
+        if ((returned && (p.district != p.home || p.previous != list.back().shelter || p.activityId != 10)) ||
+            (!returned && p.activityId == 10 && w.day != w.journalStart))
+            return false;
+    }
+    for (int j = 0; j < 26; ++j)
+        if (w.districts[j].displaced != displaced[j])
+            return false;
+    int total = 0;
+    for (int i = 0; i < int(w.history.size()); ++i) {
+        const auto &row = w.history[i];
+        total += delta[i];
+        if (row.day != first + i || row.displaced < total ||
+            (row.day >= complete && row.displaced != total))
+            return false;
+    }
+    return true;
+}
 bool saneContacts(const World &w) {
     if (!w.config.sandbox || int(w.people.size()) != 8 + w.config.density * 26)
         return false;
@@ -165,6 +279,8 @@ bool sane(const World &w) {
             !pct(p.initial) || !valid(p.known, 0, 5) || !valid(p.faction, 0, 4) || !valid(p.roleId, 0, 22) ||
             !valid(p.activityId, 0, 19) || !valid(p.displacedDays, 0, w.day))
             return false;
+    if (w.config.contacts && !saneJournal(w))
+        return false;
     for (auto &a : w.agents) {
         if (!valid(a.grade, 0, 3) || !valid(a.statusId, 0, 4) || !loc(a.district) || !loc(a.target) ||
             !pct(a.skill) || !pct(a.exposure) || !valid(a.busy, 0, 14) || !valid(a.action, -1, 13))
@@ -257,6 +373,8 @@ bool readConfig(const string &path, Config &config, string &error) {
             c.sandbox = n;
         else if (key == "contacts" && n <= 1)
             c.contacts = n;
+        else if (key == "households" && n <= 2)
+            c.households = int(n);
         else if (key == "crisis")
             c.crisis = n;
         else if (key == "repression")
@@ -278,6 +396,9 @@ bool readConfig(const string &path, Config &config, string &error) {
     }
     if (in.bad() || keys.empty())
         return fail("Scenario illeggibile", "Unreadable scenario");
+    if (c.households && (!c.contacts || !c.sandbox))
+        return fail("I nuclei richiedono laboratorio e legami personali",
+                    "Households require the sandbox and personal ties");
     if (c.contacts && !c.sandbox)
         return fail("I legami richiedono il laboratorio", "Contacts require the sandbox");
     config = c;
@@ -285,20 +406,26 @@ bool readConfig(const string &path, Config &config, string &error) {
     return true;
 }
 bool World::save(const string &path) const {
-    if (config.contacts && (!valid(config) || !sane(*this)))
+    if (!valid(config) || (config.contacts && !sane(*this)) || !validHouseholds())
         return false;
     Writer f;
     configFields(f, config);
+    if (config.households)
+        f.line(config.households);
     fields(f, *this);
     f.line(int(log.size()), int(history.size()), int(pending.size()));
     records(f, *this);
     if (config.contacts) {
         f.line(int(people.size()), 2);
         contactFields(f, *this);
+        writeJournal(f, *this);
+        if (config.households)
+            for (const auto &p : people)
+                f.line(p.household, p.householdBias);
     }
     auto data = f.stream.str();
-    return writeFile(path,
-                     (config.contacts ? "SAO_4 " : "SAO_3 ") + std::to_string(check(data)) + "\n" + data);
+    const char *version = config.households ? "SAO_6 " : config.contacts ? "SAO_5 " : "SAO_3 ";
+    return writeFile(path, version + std::to_string(check(data)) + "\n" + data);
 }
 bool World::load(const string &path) {
     std::error_code ec;
@@ -312,8 +439,12 @@ bool World::load(const string &path) {
             return false;
         string data((std::istreambuf_iterator<char>(file)), {});
         bool previous = magic.starts_with("SAO_2 ");
-        bool contacts = magic.starts_with("SAO_4 ");
+        bool households = magic.starts_with("SAO_6 ");
+        bool journal = households || magic.starts_with("SAO_5 ");
+        bool contacts = journal || magic.starts_with("SAO_4 ");
         if (file.bad() || magic != (previous   ? "SAO_2 "
+                                    : households ? "SAO_6 "
+                                    : journal  ? "SAO_5 "
                                     : contacts ? "SAO_4 "
                                                : "SAO_3 ") +
                                        std::to_string(check(data)))
@@ -322,6 +453,11 @@ bool World::load(const string &path) {
         Config c;
         c.contacts = contacts;
         configFields(f, c, !previous);
+        if (households) {
+            f.line(c.households);
+            if (c.households < 1 || c.households > 2)
+                return false;
+        }
         if (!valid(c))
             return false;
         World candidate(c);
@@ -340,9 +476,21 @@ bool World::load(const string &path) {
             if (nodes != int(candidate.people.size()) || degree != 2)
                 return false;
             contactFields(f, candidate);
+            if (!readJournal(f, candidate, !journal))
+                return false;
+        }
+        if (households) {
+            // Le identità devono coincidere anche con la partizione originale
+            // generata dal seme, prima di interpretare i dati mutabili.
+            for (auto &p : candidate.people) {
+                int id;
+                f.line(id, p.householdBias);
+                if (id != p.household)
+                    return false;
+            }
         }
         f.stream >> std::ws;
-        if (!f.stream.eof() || !sane(candidate))
+        if (!f.stream.eof() || !sane(candidate) || !candidate.validHouseholds())
             return false;
         // Anche gli archivi precedenti riportano il saldo effettivo della giornata
         // corrente. I saldi delle giornate già chiuse restano quelli registrati.
@@ -364,15 +512,26 @@ bool World::csv(const string &path) const {
     }
     return writeFile(path, out.str());
 }
-bool compare(const Config &c, int days, int seeds, const string &path) {
-    if (!valid(c) || days < 0 || days > 3650 || seeds < 1 || seeds > 10000)
+namespace {
+// Le due esportazioni usano le stesse quattro copie e la stessa politica.
+// Le colonne storiche rimangono invariate anche quando i nuclei sono attivi.
+bool compareBranches(const Config &c, int days, int seeds, const string &path, bool separations) {
+    if (!valid(c) || days < 0 || days > 3650 || seeds < 1 || seeds > 10000 ||
+        (separations && !c.households) || path.empty())
         return false;
     bool en = isEnglish();
     std::ostringstream out;
     out << (en ? "seed,policy," : "seme,politica,");
-    headerFields(out, en);
-    out << (en ? ",displaced_peak,peak_day,person_days,observed_days\n"
-               : ",picco_sfollati,giorno_picco,giorni_persona,giorni_osservati\n");
+    if (separations) {
+        out << (en ? "households,days,initial,final,starts,reunited_home,reunited_shelter,"
+                     "separated_days,household_days\n"
+                   : "nuclei,giorni,iniziali,finali,inizi,riuniti_casa,riuniti_rifugio,"
+                     "giorni_separati,giorni_nucleo\n");
+    } else {
+        headerFields(out, en);
+        out << (en ? ",displaced_peak,peak_day,person_days,observed_days\n"
+                   : ",picco_sfollati,giorno_picco,giorni_persona,giorni_osservati\n");
+    }
     constexpr const char *names[][2] = {{"osservazione", "observation"},
                                         {"soccorsi", "relief"},
                                         {"opposizione", "opposition"},
@@ -383,8 +542,15 @@ bool compare(const Config &c, int days, int seeds, const string &path) {
         World base(cfg);
         for (int p = 0; p < 4; ++p) {
             World branch = base;
-            simulate(branch, days, Policy(p));
+            Separation s;
+            simulate(branch, days, Policy(p), separations ? &s : nullptr);
             out << cfg.seed << ',' << names[p][en] << ',';
+            if (separations) {
+                out << s.groups << ',' << s.days << ',' << s.initial << ',' << s.final << ','
+                    << s.starts << ',' << s.home << ',' << s.shelter << ',' << s.separatedDays << ','
+                    << s.groupDays << '\n';
+                continue;
+            }
             statsFields(out, branch.stats());
             const auto impact = displacement(branch, base.day);
             out << ',' << impact.peak << ',' << impact.peakDay << ',' << impact.personDays << ','
@@ -392,5 +558,12 @@ bool compare(const Config &c, int days, int seeds, const string &path) {
         }
     }
     return writeFile(path, out.str());
+}
+} // namespace
+bool compare(const Config &c, int days, int seeds, const string &path) {
+    return compareBranches(c, days, seeds, path, false);
+}
+bool compareSeparations(const Config &c, int days, int seeds, const string &path) {
+    return compareBranches(c, days, seeds, path, true);
 }
 } // namespace ci

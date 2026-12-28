@@ -75,7 +75,13 @@ void UI::key(SDL_Keycode k) {
         return;
     }
     if (k == SDLK_ESCAPE) {
-        if (page == Page::People && !visits.empty())
+        // Il registro appartiene al profilo. Chiuderlo non consuma la
+        // cronologia delle visite alle fonti personali.
+        if (page == Page::People && showHousehold)
+            showHousehold = false;
+        else if (page == Page::People && showJourneys)
+            showJourneys = false;
+        else if (page == Page::People && !visits.empty())
             backToPerson();
         else if (page == Page::People && showTies)
             showTies = false;
@@ -87,11 +93,11 @@ void UI::key(SDL_Keycode k) {
         openPage(Page::Help);
         return;
     }
-    if (page == Page::File && k == SDLK_F5) {
+    if ((page == Page::File || (page == Page::People && showHousehold)) && k == SDLK_F5) {
         useFile(true);
         return;
     }
-    if (page == Page::File && k == SDLK_F9) {
+    if ((page == Page::File || (page == Page::People && showHousehold)) && k == SDLK_F9) {
         useFile(false);
         return;
     }
@@ -247,9 +253,12 @@ void UI::header() {
     string title = "CENTRAL INTELLIGENCE";
     text(67, 9, title, 0, 3, 300, -1);
     text(66, 8, title, ivory, 3, 300, -1);
-    text(68, 30, "SAO MADRIGAL", gold, 0, 140, 1);
-    rect(186, 30, 1, 7, 9);
-    if (world.config.sandbox) {
+    const int mode = world.config.households;
+    text(mode ? 65 : 68, 30, "SAO MADRIGAL", gold, 0, 140, mode ? 0 : 1);
+    rect(mode ? 167 : 186, 30, 1, 7, 9);
+    if (mode)
+        text(173, 30, householdMode(mode), green, 0, 140);
+    else if (world.config.sandbox) {
         const string model =
             world.config.contacts ? t("LAB / LEGAMI", "LAB / TIES") : t("LAB / CLASSICO", "LAB / CLASSIC");
         text(198, 30, model, green, 0, 114);

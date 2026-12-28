@@ -53,7 +53,17 @@ void UI::testRun(const fs::path &gallery) {
     check(std::any_of(buttons.begin(), buttons.end(), [](auto &b) { return b.id == "ties"; }) ==
               world.config.contacts,
           "ties visibility");
+    check(std::any_of(buttons.begin(), buttons.end(), [](auto &b) { return b.id == "journeys"; }) ==
+              world.config.contacts,
+          "journeys visibility");
+    check(std::any_of(buttons.begin(), buttons.end(), [](auto &b) { return b.id == "household"; }) ==
+              hasHousehold(),
+          "household visibility");
     if (world.config.contacts) {
+        press("journeys");
+        draw();
+        check(showJourneys && world.people[subject].evacuations.empty(), "empty journeys");
+        key(SDLK_ESCAPE);
         press("ties");
         draw();
         check(showTies && !world.people[subject].contacts[0].lastDay, "no report");
@@ -123,16 +133,47 @@ void UI::testRun(const fs::path &gallery) {
     // il generatore casuale della partita né spostarne il calendario.
     const auto initialRng = world.rng;
     const auto initialConfig = world.config;
+    check(std::any_of(buttons.begin(), buttons.end(), [](auto &b) { return b.id == "separations"; }) ==
+              bool(initialConfig.households),
+          "separations visibility");
+    if (initialConfig.households) {
+        for (size_t n = 0; n < buttons.size(); ++n) {
+            key(SDLK_TAB);
+            if (buttons.at(focus).id == "separations")
+                break;
+        }
+        check(focus >= 0 && buttons.at(focus).id == "separations", "separations keyboard");
+        key(SDLK_RETURN);
+        check(showSeparations && period == 30 && world.day == 1, "separations overview");
+        shot("18-separazioni");
+        press("lang");
+        draw();
+        press("lang");
+    }
     for (int horizon : {7, 90, 30}) {
         press("period" + to_string(horizon));
         check(world.day == 1 && world.rng == initialRng && comparisons.size() == 4, "branch isolation");
         for (const auto &branch : comparisons) {
+            const auto &s = branch.separation;
+            if (initialConfig.households)
+                check(showSeparations && s.days == horizon && s.groups > 0 &&
+                          s.groupDays == s.days * s.groups &&
+                          s.final == s.initial + s.starts - s.home - s.shelter &&
+                          s.separatedDays <= s.groupDays,
+                      "separations window");
+            else
+                check(s == ci::Separation{}, "no households");
             const auto &d = branch.displacement;
             check(d.days == horizon && branch.final.day == world.day + horizon &&
                       d.peak >= branch.final.displaced && d.personDays >= d.peak &&
                       (d.peak ? d.peakDay > world.day && d.peakDay <= branch.final.day : d.peakDay == 0),
                   "displacement window");
         }
+    }
+    if (initialConfig.households) {
+        auto result = comparisons.front().separation;
+        press("separations");
+        check(!showSeparations && comparisons.front().separation == result, "return to displacement");
     }
     press("lang");
     draw();
@@ -149,14 +190,43 @@ void UI::testRun(const fs::path &gallery) {
     press("contacts");
     draw();
     check(setup.contacts && buf[339 * W + 124] != offPixel, "contacts button");
-    press("defaults");
-    check(!setup.contacts, "contacts reset");
+    // Una scelta nel selettore ciclico è provvisoria finché non si avvia
+    // il laboratorio. Ogni uscita dalla variante deve azzerare i nuclei.
+    for (int expected : {1, 2, 0, 1}) {
+        press("households");
+        check(setup.households == expected, "households cycle");
+    }
     press("contacts");
+    draw();
+    check(!setup.households &&
+              std::none_of(buttons.begin(), buttons.end(), [](auto &b) { return b.id == "households"; }),
+          "households hidden");
+    press("contacts");
+    press("households");
+    press("campaign");
+    check(!setup.contacts && !setup.households, "households campaign");
+    press("sandbox");
+    press("contacts");
+    press("households");
+    press("defaults");
+    check(!setup.contacts && !setup.households, "contacts reset");
+    press("contacts");
+    draw();
+    for (size_t i = 0; i < buttons.size(); ++i) {
+        key(SDLK_TAB);
+        if (buttons.at(focus).id == "households")
+            break;
+    }
+    check(focus >= 0 && buttons.at(focus).id == "households", "households keyboard");
+    key(SDLK_RETURN);
+    check(setup.households == 1, "observe households");
     key(SDLK_ESCAPE);
-    check(page == Page::Map && world.config.contacts == previousContacts && world.rng == initialRng,
+    check(page == Page::Map && world.config.contacts == previousContacts &&
+              world.config.households == initialConfig.households && world.rng == initialRng,
           "cancel contacts");
     press("setup");
-    check(setup.contacts == previousContacts, "restore model selection");
+    check(setup.contacts == previousContacts && setup.households == initialConfig.households,
+          "restore model selection");
     press("defaults");
     draw();
     for (size_t i = 0; i < buttons.size(); ++i) {
@@ -167,6 +237,8 @@ void UI::testRun(const fs::path &gallery) {
     check(focus >= 0 && buttons.at(focus).id == "contacts", "keyboard contacts");
     key(SDLK_RETURN);
     check(setup.contacts, "confirm contacts");
+    for (int i = 0; i < initialConfig.households; ++i)
+        press("households");
     press("start");
     press("continue");
     check(world.config.sandbox && world.config.contacts, "personal ties active");
@@ -176,7 +248,7 @@ void UI::testRun(const fs::path &gallery) {
     key(SDLK_F5);
     string version;
     std::ifstream(data / "partita2.sav") >> version;
-    check(version == "SAO_4", "contacts save");
+    check(version == (initialConfig.households ? "SAO_6" : "SAO_5"), "contacts save");
     press("setup");
     press("campaign");
     draw();
@@ -194,6 +266,12 @@ void UI::testRun(const fs::path &gallery) {
     for (size_t i = 0; i < world.people.size(); ++i) {
         const auto &p = world.people[i];
         const auto &q = saved.people[i];
+        check(p.evacuations == q.evacuations && p.earlierEvacuations == q.earlierEvacuations &&
+                  world.journalStart == saved.journalStart,
+              "restored journeys");
+        check(p.household == q.household && p.householdBias == q.householdBias &&
+                  world.config.households == initialConfig.households,
+              "restored households");
         check(p.contacts == q.contacts && p.influence == q.influence && p.returnBias == q.returnBias,
               "restored relationships");
     }
@@ -204,14 +282,18 @@ void UI::testRun(const fs::path &gallery) {
     if (initialConfig.contacts) {
         world = World(initialConfig);
         world.advance(60);
-        // Se lo scenario è personalizzato, scegli una fonte effettivamente
-        // attiva anche quando Los Verado è quasi o del tutto deserta.
+        // Con i nuclei il medesimo soggetto può essere già rientrato.
+        // Seguiamo la persona, non una riga fissa della lista di Los Verado.
+        // Se non ci sono rapporti, scegliamo una fonte attiva nello scenario.
         auto target = world.people.begin();
         int best = -1;
         for (auto it = world.people.begin(); it != world.people.end(); ++it) {
+            if (initialConfig.households && it->household < 0)
+                continue;
             const auto &links = it->contacts;
-            const int score = (links[0].lastDay > 0) + (links[1].lastDay > 0) +
-                              (it->district == 9 && it - world.people.begin() == 21 ? 1 : 0);
+            const int score =
+                (links[0].lastDay > 0) + (links[1].lastDay > 0) +
+                (it - world.people.begin() == 21 && (links[0].lastDay || links[1].lastDay) ? 2 : 0);
             if (score > best) {
                 best = score;
                 target = it;
@@ -226,6 +308,54 @@ void UI::testRun(const fs::path &gallery) {
         press("person" + to_string(row % 12));
         press("ties");
         shot("15-legami");
+        press("profile");
+        press("journeys");
+        shot("16-percorsi");
+        press("profile");
+        if (initialConfig.households) {
+            const auto selected = subject, start = offset, currentDist = dist;
+            const auto rng = world.rng;
+            draw();
+            for (size_t n = 0; n < buttons.size(); ++n) {
+                key(SDLK_TAB);
+                if (buttons.at(focus).id == "household")
+                    break;
+            }
+            check(focus >= 0 && buttons.at(focus).id == "household", "household focus");
+            key(SDLK_RETURN);
+            shot("17-nucleo");
+            check(showHousehold && hasHousehold(), "household open");
+            press("lang");
+            draw();
+            key(SDLK_L);
+            key(SDLK_ESCAPE);
+            check(!showHousehold && page == Page::People && subject == selected && offset == start &&
+                      dist == currentDist,
+                  "household return");
+            press("household");
+            press("profile");
+            check(!showHousehold && world.rng == rng && subject == selected, "household read only");
+            press("household");
+            const auto members = world.people[selected].household;
+            const auto bias = world.people[selected].householdBias;
+            slot = 3;
+            key(SDLK_F5);
+            check(showHousehold && world.rng == rng, "household save");
+            key(SDLK_F9);
+            check(!showHousehold && page == Page::Map && world.day == 61 && world.rng == rng &&
+                      world.people[selected].household == members &&
+                      world.people[selected].householdBias == bias,
+                  "reopen households");
+            slot = 1;
+            press("place" + to_string(currentDist));
+            press("people");
+            for (int i = 0; i < row / 12; ++i)
+                press("nextPeople");
+            press("person" + to_string(row % 12));
+            press("household");
+            draw();
+            check(subject == selected && offset == start && showHousehold, "household after load");
+        }
         press("close");
         world = saved;
     }
@@ -244,7 +374,23 @@ void UI::testRun(const fs::path &gallery) {
         key(SDLK_L);
         press("profile");
         check(!showTies && subject == source, "source profile");
+        const int row = offset;
+        draw();
+        for (size_t i = 0; i < buttons.size(); ++i) {
+            key(SDLK_TAB);
+            if (buttons.at(focus).id == "journeys")
+                break;
+        }
+        check(focus >= 0 && buttons.at(focus).id == "journeys", "journeys focus");
+        key(SDLK_RETURN);
         key(SDLK_L);
+        draw();
+        check(showJourneys && visits.size() == 1 && subject == source && offset == row, "source journeys");
+        if (k)
+            key(SDLK_ESCAPE);
+        else
+            press("profile");
+        check(!showJourneys && visits.size() == 1 && subject == source && offset == row, "journeys return");
         press("ties");
         if (k)
             key(SDLK_ESCAPE);
@@ -285,14 +431,18 @@ namespace {
 struct Options {
     string lang, scenario, csv, policy = "observe";
     fs::path data, shot, gallery;
-    int days = -1, compare = 0, place = 0;
+    int days = -1, compare = 0, separations = 0, place = 0;
     std::optional<unsigned> seed;
     bool sandbox = false, test = false, help = false;
 };
 Options parse(int argc, char **argv) {
     Options o;
+    bool separateConflict = false;
     for (int i = 1; i < argc; ++i) {
         string a = argv[i];
+        if (a == "--policy" || a == "--place" || a == "--self-test" || a == "--gallery" ||
+            a == "--snapshot" || a == "--compare")
+            separateConflict = true;
         auto fail = [&]() { throw std::runtime_error("Parametro non valido / Invalid argument " + a); };
         auto value = [&]() {
             if (i + 1 >= argc)
@@ -319,9 +469,11 @@ Options parse(int argc, char **argv) {
                 fail();
         } else if (a == "--policy")
             o.policy = value();
-        else if (a == "--csv")
+        else if (a == "--csv") {
             o.csv = value();
-        else if (a == "--data")
+            if (o.csv.empty() || o.csv.starts_with("--"))
+                fail();
+        } else if (a == "--data")
             o.data = value();
         else if (a == "--seed")
             o.seed = number(UINT32_MAX);
@@ -332,6 +484,12 @@ Options parse(int argc, char **argv) {
         else if (a == "--compare") {
             o.compare = int(number(10000));
             if (!o.compare)
+                fail();
+        } else if (a == "--separations") {
+            if (o.separations)
+                fail();
+            o.separations = int(number(10000));
+            if (!o.separations)
                 fail();
         } else if (a == "--sandbox")
             o.sandbox = true;
@@ -346,6 +504,9 @@ Options parse(int argc, char **argv) {
         else
             fail();
     }
+    if (o.separations && separateConflict)
+        throw std::runtime_error("--separations incompatibile con / incompatible with --compare, --policy, "
+                                 "--place, --self-test, --gallery, --snapshot");
     return o;
 }
 void require(bool ok) {
@@ -357,7 +518,8 @@ int run(Options o) {
         std::cout << "Central Intelligence / Sao Madrigal\n"
                      "  --lang it|en   --scenario FILE   --sandbox   --seed N   --place N   --data DIR\n"
                      "  --days N   --policy observe|relief|opposition|pressure   --csv FILE\n"
-                     "  --compare N   --self-test   --snapshot FILE.bmp   --gallery DIR\n";
+                     "  --compare N | --separations N (households=1,2)\n"
+                     "  --self-test   --snapshot FILE.bmp   --gallery DIR\n";
         return 0;
     }
     if (o.data.empty()) {
@@ -390,6 +552,17 @@ int run(Options o) {
         policy = ci::Policy::Pressure;
     else if (o.policy != "observe")
         throw std::runtime_error("--policy " + o.policy);
+    if (o.separations) {
+        if (!cfg.households)
+            throw std::runtime_error(en ? "--separations requires households=1 or 2"
+                                        : "--separations richiede households=1 o 2");
+        if (o.csv.empty())
+            o.csv = "separazioni.csv";
+        if (!ci::compareSeparations(cfg, o.days < 0 ? 30 : o.days, o.separations, o.csv))
+            throw std::runtime_error("--separations " + o.csv);
+        std::cout << o.csv << "\n";
+        return 0;
+    }
     if (o.compare) {
         if (o.csv.empty())
             o.csv = "confronto.csv";

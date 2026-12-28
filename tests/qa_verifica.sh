@@ -33,6 +33,15 @@ for prova in indipendente reti; do
         "tests/qa_${prova}.cpp" qa/build/CMakeFiles/cintel.dir/src/{ui,panels,sound}.cpp.o \
         qa/build/libmodello.a "${librerie[@]}" -o "qa/${prova}"
 done
+# CI-14C. Un archivio della v0.2.0 è facoltativo e resta fuori dai sorgenti.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_percorsi.cpp qa/build/libmodello.a -o qa/percorsi
+qa/percorsi ${QA_SAO4:+"$QA_SAO4"} | tee qa/esiti/percorsi.txt
+# CI-15C. L'eventuale directory QA_SAO5 contiene le tre partite di riferimento del ciclo 6.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_nuclei.cpp qa/build/libmodello.a -o qa/nuclei
+qa/nuclei ${QA_SAO5:+"$QA_SAO5"} | tee qa/esiti/nuclei.txt
+# CI-17C. La tabella indipendente è il riferimento per i due CSV localizzati.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_separazioni.cpp qa/build/libmodello.a -o qa/separazioni
+qa/separazioni | tee qa/esiti/separazioni.txt
 export SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy CINTEL_VOLUME=70
 {
     qa/indipendente
