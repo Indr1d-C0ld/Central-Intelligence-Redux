@@ -150,8 +150,12 @@ void checkHostingOutlook(const fs::path &dir) {
     const auto before = read(path);
     auto result = w.hostingOutlook(0);
     assert(result.available && result.days == 7 && result.members == 16);
-    assert((result.branches[0] == HostingBranch{true, 0, 9291, 112, 1, 0, 16}));
-    assert((result.branches[1] == HostingBranch{true, 9, 7669, 64, 44, 0, 16}));
+    auto totals = [](HostingBranch branch) {
+        branch.paths.clear();
+        return branch;
+    };
+    assert((totals(result.branches[0]) == HostingBranch{true, 0, 9291, 112, 1, 0, 16}));
+    assert((totals(result.branches[1]) == HostingBranch{true, 9, 7669, 64, 44, 0, 16}));
     assert(w.save(path) && read(path) == before);
     World other;
     other.setEnglish(!w.english);
@@ -173,6 +177,11 @@ void checkHostingOutlook(const fs::path &dir) {
     assert(last.days == 1 && last.members == 16 && last.branches[1].available);
     last.branches[1].cost = 0;
     assert(last.branches[1] == last.branches[0]);
+    for (const auto &person : last.branches[0].paths) {
+        assert(person.days[0].district == 0 && person.days[1].district >= 0);
+        for (int j = 2; j < 8; ++j)
+            assert(person.days[j] == HostingDay{});
+    }
     other.day = 1000000;
     assert(other.hostingOutlook(0) == HostingOutlook{});
     other.day = 0;
@@ -216,10 +225,280 @@ void checkHostingOutlook(const fs::path &dir) {
                 returned |= home[i];
                 departedAgain |= home[i] && p.displacedDays > 0;
             }
-            assert(actual == forecast.branches[0]);
+            assert(actual == totals(forecast.branches[0]));
         }
     }
     assert(atThreshold && returned && departedAgain);
+}
+void checkLoadOutlook(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    assert(readConfig("scenari/carico.cfg", cfg, err));
+    World w(cfg);
+    assert(World().loadOutlook(0) == LoadOutlook{});
+    cfg.hostLoad = false;
+    assert(World(cfg).loadOutlook(0) == LoadOutlook{});
+    assert(w.loadOutlook(-1) == LoadOutlook{} && w.loadOutlook(26) == LoadOutlook{});
+
+    // Anche senza sfollati oggi la popolazione del centro può cambiare.
+    auto first = w.loadOutlook(2);
+    assert(first.available && first.days == 7);
+    for (const auto &b : first.branches) {
+        assert(b.available && b.days[0].households > 0);
+        assert(!b.days[0].displaced && !b.days[0].active && !b.days[0].blocked && !b.days[0].free);
+    }
+    w.advance(30);
+    auto path = (dir / "load-outlook").string();
+    assert(w.save(path));
+    const auto before = read(path);
+    auto result = w.loadOutlook(2);
+    assert(result.available && result.days == 7);
+    const auto &base = result.branches[0], &relief = result.branches[1];
+    assert(base.available && !base.cost && relief.available && relief.cost == 9);
+    assert((base.days[0] == LoadDay{15, 64, 2, 12, 0, 12, 10, 788}));
+    assert(relief.days[0] == base.days[0]);
+    assert((base.days[7] == LoadDay{15, 80, 0, 0, 0, 18, 18, 1430}));
+    assert((relief.days[7] == LoadDay{15, 85, 4, 10, 0, 18, 14, 982}));
+    assert((relief.days[5] == LoadDay{15, 85, 3, 8, 1, 18, 15, 794}));
+    assert(w.save(path) && read(path) == before);
+    World other;
+    other.setEnglish(!w.english);
+    assert(other.load(path) && other.loadOutlook(2) == result);
+
+    // L'ordine confermato diventa un impegno anche nella prima copia.
+    assert(other.order(2, 3, 2));
+    auto pending = other.loadOutlook(2);
+    auto expected = relief;
+    expected.cost = 0;
+    assert(pending.branches[0] == expected);
+    assert((pending.branches[1] == LoadBranch{false, 9}));
+    other = w;
+    other.budget = 8;
+    assert((other.loadOutlook(2).branches[1] == LoadBranch{false, 9}));
+    other = w;
+    other.day = 999999;
+    auto last = other.loadOutlook(2);
+    assert(last.days == 1 && last.branches[1].available);
+    for (const auto &b : last.branches) {
+        assert(b.days[0] == base.days[0] && b.days[1].households == 15);
+        for (int j = 2; j < 8; ++j)
+            assert(b.days[j] == LoadDay{});
+    }
+    other.day = 1000000;
+    assert(other.loadOutlook(2) == LoadOutlook{});
+    other.day = 0;
+    assert(other.loadOutlook(2) == LoadOutlook{});
+
+    // Verifica da partite reali per tutti i centri. Qui gli attivi si
+    // contano dalle coppie e gli scoperti dai legami, senza usare hostDelta.
+    for (int d = 0; d < 26; ++d) {
+        auto f = w.loadOutlook(d);
+        for (int b = 0; b < 2; ++b) {
+            World trial = w;
+            if (b)
+                assert(trial.order(2, 3, d));
+            assert(f.branches[b].available);
+            for (int day = 0; day <= 7; ++day) {
+                if (day)
+                    trial.advance();
+                LoadDay actual;
+                int resting = 0, low = 0;
+                for (const auto &p : trial.people) {
+                    if (p.home == d && p.household >= 0 && &p == &trial.people[p.household]) {
+                        ++actual.households;
+                        actual.load += p.hostLoad;
+                        actual.blocked += p.hostChoice == 2;
+                        actual.free += p.hostChoice == 3;
+                    }
+                    if (p.district != d)
+                        continue;
+                    if (!p.displacedDays) {
+                        actual.active += p.hostPartner >= 0;
+                        continue;
+                    }
+                    ++actual.displaced;
+                    actual.need += p.need;
+                    if (p.hostPartner < 0) {
+                        ++actual.unmet;
+                        resting += p.hostRest > 0;
+                        low += !p.hostRest && p.need < 45;
+                    }
+                }
+                assert(actual == f.branches[b].days[day]);
+                assert(actual.displaced == actual.active + actual.unmet);
+                if (d == 2 && b == 1 && day == 5)
+                    assert(resting == 10 && low == 5);
+            }
+        }
+    }
+}
+
+void checkHostLoad(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    assert(readConfig("scenari/carico.cfg", cfg, err) && cfg.hostLoad && cfg.hosting);
+    for (auto line : {"hosting=0", "host_load=2", "host_load=1\nhost_load=1", "households=0"}) {
+        const auto invalid = (dir / "load.cfg").string();
+        std::ofstream(invalid) << line << '\n';
+        assert(!readConfig(invalid, cfg, err) && cfg.hosting && cfg.hostLoad);
+    }
+    const auto path = (dir / "host-load").string(), copy = (dir / "host-copy").string();
+    auto control = cfg;
+    control.hostLoad = false;
+    World legacy(control);
+    legacy.advance(30);
+    assert(legacy.save(path) && read(path).starts_with("SAO_11 "));
+    World w(cfg);
+    assert(w.load(path) && !w.config.hostLoad && w.save(copy) && read(path) == read(copy));
+    bool renewal = false, crossing = false, maxLoad = false;
+    for (bool combined : {false, true}) {
+        cfg.households = combined ? 1 : 2;
+        cfg.coordination = cfg.provenance = cfg.mutual = cfg.shifts = combined;
+        w = World(cfg);
+        assert(w.save(path) && read(path).starts_with("SAO_12 "));
+        World restored;
+        assert(restored.load(path) && restored.config.hostLoad);
+        for (int day = 2; day <= 31; ++day) {
+            const auto prior = w.people;
+            w.advance();
+            std::vector<int> active(w.people.size());
+            std::vector<bool> free(w.people.size());
+            for (const auto &p : w.people) {
+                if (p.household < 0)
+                    continue;
+                if (p.hostDelta == 2)
+                    active[p.household] = p.hostDays;
+                if (p.home == p.district && !p.hostRest && !p.hostDays && !p.displacedDays &&
+                    (combined ? p.aidBefore : p.need) <= 55)
+                    free[p.household] = true;
+            }
+            std::array<int, 5> choices{}, local{};
+            for (int id = 0; id < int(w.people.size()); ++id) {
+                const auto &p = w.people[id];
+                if (p.household != id) {
+                    assert(!p.hostLoad && !p.hostChoice);
+                    continue;
+                }
+                const int old = prior[id].hostLoad;
+                const int choice = active[id] ? 1 : !free[id] ? 4 : old >= 4 ? 2 : 3;
+                assert(p.hostChoice == choice && p.hostLoad == std::max(0, old + (active[id] ? 2 : -1)));
+                assert(active[id] != 1 || old < 4);
+                renewal |= old >= 4 && active[id] > 1;
+                crossing |= choice == 2 && p.hostLoad == 3;
+                maxLoad |= p.hostLoad == 9;
+                ++choices[choice];
+                if (p.home == 2)
+                    ++local[choice];
+            }
+            if (!combined && day == 31) {
+                assert((choices == std::array<int, 5>{0, 185, 107, 44, 105}));
+                assert((local == std::array<int, 5>{0, 2, 12, 0, 1}));
+                assert(w.people[134].hostChoice == 2 && w.people[134].hostLoad == 3);
+            }
+        }
+        assert(w.save(path));
+        restored.setEnglish(!w.english);
+        assert(restored.load(path) && restored.english != w.english && restored.config.hostLoad);
+        restored.setEnglish(w.english);
+        assert(restored.save(copy) && read(path) == read(copy));
+        if (!combined) {
+            auto bad = w;
+            bad.people[0].hostLoad = 1;
+            assert(!bad.save(path));
+            for (int value : {-1, 2, 9, 10, 11}) {
+                bad = w;
+                bad.people[134].hostLoad = value;
+                assert(!bad.save(path));
+            }
+            bad = w;
+            bad.people[134].hostChoice = 3;
+            assert(!bad.save(path));
+            const auto archive = read(path);
+            auto body = archive.substr(archive.find('\n') + 1);
+            body.resize(body.size() - 10);
+            unsigned hash = 2166136261u;
+            for (unsigned char ch : body)
+                hash = (hash ^ ch) * 16777619u;
+            std::ofstream(copy, std::ios::binary) << "SAO_12 " << hash << '\n' << body;
+            assert(!restored.load(copy) && restored.save(copy) && read(copy) == archive);
+        }
+        w.advance(60);
+        restored.advance(60);
+        assert(w.save(path) && restored.save(copy) && read(path) == read(copy));
+    }
+    assert(renewal && crossing && maxLoad);
+}
+void checkHostingPaths(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    assert(readConfig("scenari/ospitalita.cfg", cfg, err));
+    const auto path = (dir / "hosting-paths").string();
+    for (unsigned seed : {38007u, 38019u}) {
+        cfg.seed = seed;
+        World w(cfg);
+        w.advance(30);
+        const int d = seed == 38007 ? 9 : 1;
+        assert(w.save(path));
+        const auto bytes = read(path);
+        auto result = w.hostingOutlook(d);
+        assert(w.save(path) && bytes == read(path));
+        World restored;
+        restored.setEnglish(!w.english);
+        assert(restored.load(path) && restored.hostingOutlook(d) == result);
+        assert(result.members == (d == 9 ? 17 : 18));
+        for (int order = 0; order <= 1; ++order) {
+            World trial = w;
+            const auto &branch = result.branches[order];
+            assert(branch.available && int(branch.paths.size()) == result.members);
+            if (order)
+                assert(trial.order(2, 3, d));
+            // Ricostruire tutte le chiusure giocando i due rami dal salvataggio.
+            int need = 0, high = 0, hosted = 0, final = 0;
+            std::vector<int> returned;
+            for (int day = 0; day <= result.days; ++day) {
+                if (day)
+                    trial.advance();
+                int previous = -1;
+                for (const auto &route : branch.paths) {
+                    const int id = route.person;
+                    assert(id > previous && w.people.at(id).displacedDays && w.people.at(id).district == d);
+                    previous = id;
+                    const auto &p = trial.people[id];
+                    const auto &s = route.days[day];
+                    assert((s == HostingDay{p.district, p.need, p.displacedDays > 0,
+                                            p.hostPartner >= 0 && p.displacedDays > 0}));
+                    if (!day)
+                        continue;
+                    need += s.need;
+                    high += s.need >= 69;
+                    hosted += s.hosted;
+                    if (!s.displaced && route.days[day - 1].displaced &&
+                        std::find(returned.begin(), returned.end(), id) == returned.end())
+                        returned.push_back(id);
+                    final += day == result.days && s.displaced;
+                }
+            }
+            assert(need == branch.needSum && high == branch.highNeedDays && hosted == branch.hostedDays);
+            assert(int(returned.size()) == branch.returned && final == branch.finalDisplaced);
+            if (d == 9) {
+                assert((returned == std::vector<int>{434, 447, 449}));
+                const auto &miguel = branch.paths.front();
+                assert(miguel.person == 434 && miguel.days[2].displaced && !miguel.days[3].displaced);
+                assert((miguel.days[3] == HostingDay{8, 69, false, false}));
+                assert((miguel.days[5] == HostingDay{order ? 24 : 0, 67, true, true}));
+                assert((miguel.days[7] == HostingDay{order ? 24 : 0, order ? 74 : 75, true, false}));
+            } else if (order) {
+                assert(returned.empty() && branch.finalDisplaced == 18);
+            } else {
+                assert((returned == std::vector<int>{690, 708, 718}));
+                assert(branch.finalDisplaced == 15);
+            }
+        }
+        w.budget = 0;
+        const auto unavailable = w.hostingOutlook(d);
+        assert(unavailable.branches[0].paths == result.branches[0].paths);
+        assert(unavailable.branches[1].paths.empty());
+    }
 }
 void checkHosting(const fs::path &dir) {
     Config c;
@@ -2428,6 +2707,9 @@ int main(int argc, char **argv) {
     checkFlows();
     checkHosting(dir);
     checkHostingOutlook(dir);
+    checkHostingPaths(dir);
+    checkHostLoad(dir);
+    checkLoadOutlook(dir);
     checkSeparation(dir);
     checkContacts(dir);
     checkHouseholds(dir);

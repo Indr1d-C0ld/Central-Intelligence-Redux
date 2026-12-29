@@ -69,6 +69,10 @@ struct UI : Pixels {
     bool showHosting = false, showHostRelief = false;
     ci::HostingOutlook hostRelief;
     void hostReliefPanel();
+    bool showReturns = false;
+    int returnIndex = 0;
+    void browseReturns(int step, int event = 0);
+    void returnsPanel();
     int hostDist = 0, hostPage = 0;
     std::array<std::vector<int>, 26> hosts;
     std::array<int, 26> resting{};
@@ -76,6 +80,21 @@ struct UI : Pixels {
     void readHosting();
     void browseHosting(int step);
     void hostingPanel();
+    // Selezione indipendente per tornare alla pagina esatta del registro.
+    bool showLoad = false;
+    int loadDist = 0, loadPage = 0;
+    std::array<std::vector<int>, 26> families;
+    std::array<std::array<int, 5>, 26> choices{};
+    void readLoad();
+    void browseLoad(int districtStep, int pageStep);
+    void loadPanel();
+    ci::LoadOutlook support;
+    bool showSupport = false, orderFromSupport = false;
+    int supportDay = 0; // 0 per il totale delle sole chiusure future
+    int supportOrigin = 0, supportAgent = 0, supportAction = 0;
+    void supportPanel();
+    void browseSupport(int step);
+    void prepareSupport();
     bool showResponse = false, showFlows = false;
     int responseDist = 0;
     ci::ResponseOutlook response;
@@ -147,7 +166,7 @@ struct UI : Pixels {
         offset = 0;
         speed = 0;
         subject = -1;
-        showHostRelief = showHosting = false;
+        orderFromSupport = showSupport = showLoad = showReturns = showHostRelief = showHosting = false;
         showFlows = showResponse = showHandovers = showGovernment = false;
         showRelief = showShifts = showWorkforce = false;
         workOrigin = -1;

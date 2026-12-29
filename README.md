@@ -1,6 +1,6 @@
 # Central Intelligence Redux
 
-[Italiano](#italiano) · [English](#english) · [Manuale PDF di 44 pagine](manuali/edizione/Sao-Madrigal-IT.pdf) · [44-page English PDF manual](manuali/edizione/Sao-Madrigal-EN.pdf)
+[Italiano](#italiano) · [English](#english) · [Manuale PDF di 48 pagine](manuali/edizione/Sao-Madrigal-IT.pdf) · [48-page English PDF manual](manuali/edizione/Sao-Madrigal-EN.pdf)
 
 **Sao Madrigal** · Strategia politica e simulazione sociale / Political strategy and social simulation
 
@@ -71,7 +71,7 @@ Per le prove estese servono anche `python3` e `pkg-config`. Lo [script di collau
 
 **Tastiera e accessibilità.** Tab e Maiusc+Tab scorrono i comandi. Invio attiva la selezione. I pannelli fermano il tempo. I dispacci restano leggibili senza audio. Il pulsante IT/EN o il tasto L traduce anche lo storico e conserva la preferenza. L'italiano è la lingua iniziale.
 
-**Salvataggi.** Scegli una delle tre posizioni in Archivio. F5 sovrascrive quella attiva. Salva prima di chiudere o iniziare una nuova partita. L'archivio mostra la cartella dei dati, modificabile con `--data DIR`. La campagna e il laboratorio classico usano SAO_3 per conservare scenario, ordini pendenti e stato casuale. Con i legami attivi e Nuclei Off si usa SAO_5, che conserva anche contatti, fiducia, notizie e percorsi individuali. Osserva e Influenza usano SAO_6 per conservare anche i nuclei e il loro ultimo segnale. Presidi usa SAO_7. Attivando Provenienza si passa a SAO_8, anche con Presidi o Nuclei attivi. Mutuo aiuto usa SAO_9. Turni usa SAO_10 anche insieme a Mutuo aiuto. Ospitalità usa SAO_11 anche con Turni attivi. Il gioco legge tutti i formati da SAO_2 a SAO_11. La versione 0.8.0 legge fino a SAO_10. La versione 0.6.0 legge fino a SAO_9. La versione 0.5.0 legge fino a SAO_8. La versione 0.4.0 legge fino a SAO_7. Per tenere una copia compatibile con la versione 0.2.0, salva la partita importata da SAO_4 in un’altra posizione. I salvataggi DOS sono incompatibili.
+**Salvataggi.** Scegli una delle tre posizioni in Archivio. F5 sovrascrive quella attiva. Salva prima di chiudere o iniziare una nuova partita. L'archivio mostra la cartella dei dati, modificabile con `--data DIR`. La campagna e il laboratorio classico usano SAO_3 per conservare scenario, ordini pendenti e stato casuale. Con i legami attivi e Nuclei Off si usa SAO_5, che conserva anche contatti, fiducia, notizie e percorsi individuali. Osserva e Influenza usano SAO_6 per conservare anche i nuclei e il loro ultimo segnale. Presidi usa SAO_7. Attivando Provenienza si passa a SAO_8, anche con Presidi o Nuclei attivi. Mutuo aiuto usa SAO_9. Turni usa SAO_10 anche insieme a Mutuo aiuto. Ospitalità usa SAO_11 anche con Turni attivi. Carico usa SAO_12 e conserva il carico e l’esito di ogni nucleo. Il gioco legge tutti i formati da SAO_2 a SAO_12. La versione 0.9.0 legge fino a SAO_11. La versione 0.8.0 legge fino a SAO_10. La versione 0.6.0 legge fino a SAO_9. La versione 0.5.0 legge fino a SAO_8. La versione 0.4.0 legge fino a SAO_7. Per tenere una copia compatibile con la versione 0.2.0, salva la partita importata da SAO_4 in un’altra posizione. I salvataggi DOS sono incompatibili.
 
 ### Laboratorio
 
@@ -107,7 +107,7 @@ Senza nuovi ordini la previsione resta a otto. Con Mediazione o Soccorsi cominci
 
 **Legami personali.** Nella nuova partita puoi attivare questa opzione con un clic o con Tab e Invio. Il modello classico è quello iniziale. Con i legami attivi ogni abitante e ogni unità ha due contatti stabili, un vicino e un collega. I loro resoconti imperfetti e la fiducia nelle fonti possono cambiare le opinioni e la decisione di tornare a casa dopo uno sfollamento. La carta indica il modello attivo. **Valori iniziali** e **Campagna** disattivano i legami. Esc annulla le modifiche.
 
-Ci sono dodici scenari. `sao.cfg` avvia la campagna. `crisi.cfg` e `legami.cfg` differiscono soltanto per i legami personali. `controllo.cfg` e `ospedale.cfg` isolano l'effetto dei servizi a Carrillos. Per esplorare la variante a legami attivi esegui `./build/cintel --scenario scenari/legami.cfg`. Nei file personalizzati `contacts=1` richiede `sandbox=1`.
+Ci sono tredici scenari. `sao.cfg` avvia la campagna. `crisi.cfg` e `legami.cfg` differiscono soltanto per i legami personali. `controllo.cfg` e `ospedale.cfg` isolano l'effetto dei servizi a Carrillos. Per esplorare la variante a legami attivi esegui `./build/cintel --scenario scenari/legami.cfg`. Nei file personalizzati `contacts=1` richiede `sandbox=1`.
 
 **Chi accoglie gli sfollati?** Nel laboratorio scegli Legami personali, attiva Nuclei e poi Ospitalità. Per replicare [pagina 42](manuali/edizione/Sao-Madrigal-IT.pdf#page=42) avvia [ospitalita.cfg](scenari/ospitalita.cfg) con seme 1994 e avanza di 30 giorni senza ordini. Al giorno 31 premi **D → Ospitalità → Più ospiti**.
 
@@ -124,6 +124,28 @@ In questa partita, su 112 giornate-persona, quelle con bisogno oltre 68 passano 
 **Quanto spesso cala il bisogno?** In 32 partite con Ospitalità attiva, abbiamo confrontato un invio di soccorsi e nessun ordine nel centro con più ospiti al giorno 31. Per sette giorni abbiamo seguito le stesse persone sfollate, anche quelle senza un ospitante. Il bisogno medio è sceso in 22 partite, è rimasto uguale in dieci e non è mai salito. Lo scarto mediano è −13,71 punti. Il criterio richiedeva una mediana pari o inferiore a −2 e almeno 24 cali. Ne sono mancati due.
 
 A [pagina 44](manuali/edizione/Sao-Madrigal-IT.pdf#page=44) il caso di Carrillos mostra come possano diminuire sia il bisogno sia i rientri. Lo [studio sui soccorsi](docs/OSPITI.md) raccoglie i risultati del [programma delle previsioni](tests/sim_ospiti.cpp) e della [verifica giorno per giorno](tests/qa_ospiti.cpp). Le 32 coppie di partite descrivono il comportamento del gioco.
+
+**Chi torna a casa e poi riparte?** Avvia [ospitalita.cfg](scenari/ospitalita.cfg) con seme 38007. Avanza di 30 giorni senza ordini e scegli **D → Ospitalità → Più ospiti → Soccorsi → Rientri**. A Los Verado, Miguel Guerra è il primo dei 17 sfollati. Entrambe le previsioni lo vedono a casa a Ometepe al giorno 34. Al giorno 36 è di nuovo sfollato, a Santa Helena senza un nuovo ordine o a Estanchias Goucho con i soccorsi.
+
+![Le due alternative per Miguel Guerra dal giorno 31 al 38. Il rientro e il successivo sfollamento compaiono su righe diverse.](docs/RIENTRI-IT.png)
+
+**Sinistra e destra** cambiano persona. **Su** cerca un rientro e **Giù** un nuovo sfollamento in almeno una delle due alternative. **Esc** torna al confronto sullo stesso centro. La differenza fra destinazioni non prova che l’ordine sia la causa. Vedi [pagina 45](manuali/edizione/Sao-Madrigal-IT.pdf#page=45).
+
+**Quando può tornare a ospitare un nucleo?** In **Nuova → Laboratorio sandbox** attiva **Legami personali**, scegli **Nuclei** in Osserva o Influenza e abilita **Ospitalità → Carico**. Per ripetere [pagina 46](manuali/edizione/Sao-Madrigal-IT.pdf#page=46) avvia [carico.cfg](scenari/carico.cfg) con seme 1994 e avanza di 30 giorni senza ordini. Scegli **D → Ospitalità → Carico → Più blocchi**.
+
+![A Iguala 12 dei 15 nuclei hanno un’offerta bloccata. La barra mostra il carico per domani.](docs/CARICO-IT.png)
+
+Al giorno 31 a Iguala due nuclei ospitano, 12 hanno un’offerta bloccata dal carico e uno non ha membri idonei. Il carico di ieri blocca le nuove offerte da 4 in su. Un soggiorno già in corso può proseguire. Il valore per domani aumenta di 2 se il nucleo ospita e diminuisce di 1 altrimenti. Sono ipotesi del gioco. Confronta [ospitalita.cfg](scenari/ospitalita.cfg) a parità di seme e ordini per disattivare questa regola.
+
+**Più blocchi significano più persone senza ospitante?** A Iguala al giorno 31 scegli **Sostegno** dalla scheda **Carico**. Dal giorno 32 al 38 la previsione con un invio di soccorsi mostra 56 giornate di blocco dei nuclei, contro 43 senza un nuovo ordine. Nello stesso periodo, su 120 giornate di sfollamento, quelle senza ospitante scendono da 80 a 78. Si contano ogni sera le persone presenti nel centro.
+
+![Previsione a Iguala. Con i soccorsi il bisogno totale degli sfollati passa da 8.504 a 6.627 punti.](docs/SOSTEGNO-IT.png)
+
+Da **Totali**, premi **Destra** per la prima sera o **Sinistra** per l’ultima. **Prepara soccorsi** apre Ordini. Solo **Conferma ordine** impegna Mar Matos e 9 crediti. I risultati riguardano questa partita. Il caso del giorno 36 è a [pagina 47](manuali/edizione/Sao-Madrigal-IT.pdf#page=47).
+
+**I soccorsi riducono le giornate senza ospitante?** In [32 coppie di partite](docs/SOSTEGNO.md) abbiamo confrontato un invio e nessun nuovo ordine nel centro con più offerte bloccate al giorno 31. Per sette sere abbiamo ricontato gli sfollati presenti. Le giornate senza ospitante sono diminuite in 17 coppie, rimaste uguali in 10 e aumentate in 5. Lo scarto mediano è di −1 giornata. Il criterio richiedeva almeno 24 cali e una mediana di −7 o meno. Anche la soglia opposta è rimasta fuori portata.
+
+Il totale scende da 2.903 a 2.612 giornate, ma a Carrillos sale da 26 a 66. Le presenze cambiano e il dato non misura richieste respinte. Vedi [pagina 48](manuali/edizione/Sao-Madrigal-IT.pdf#page=48) e i programmi che confrontano [le previsioni](tests/sim_sostegno.cpp) con [le partite giocate](tests/qa_sostegno.cpp).
 
 **Nuclei.** Attiva **Legami personali** per vedere il selettore. Con un clic o Tab e Invio passa da **Off** a **Osserva**, poi a **Influenza** e di nuovo a **Off**. I nuclei sono gruppi sintetici di due, tre o quattro civili che abitano nello stesso distretto. Il gioco non attribuisce rapporti di parentela.
 
@@ -345,7 +367,7 @@ Extended testing also requires `python3` and `pkg-config`. The [test script](tes
 
 **Keyboard and accessibility.** Tab and Shift+Tab cycle through controls. Enter activates the selection. Panels pause the clock. Dispatches remain readable with sound off. IT/EN or L translates past reports and saves your language preference. The default language is Italian.
 
-**Saving.** Select one of three slots in Files. F5 overwrites the active slot. Save before quitting or starting a new game. Files shows the data directory. Override it with `--data DIR`. The campaign and classic sandbox use SAO_3 to preserve the scenario, pending orders and random state. With personal ties enabled and Households Off, SAO_5 also stores contacts, trust, past reports and individual journeys. Observe and Influence use SAO_6 to preserve households and their latest signal. Deployment uses SAO_7. Enabling Origins switches to SAO_8, even with Deployment or Households active. Mutual aid uses SAO_9. Shifts uses SAO_10 even with Mutual aid enabled. Hosting uses SAO_11 even with Shifts enabled. The game reads all formats from SAO_2 through SAO_11. Version 0.8.0 reads up to SAO_10. Version 0.6.0 reads up to SAO_9. Version 0.5.0 reads up to SAO_8. Version 0.4.0 reads up to SAO_7. To keep a copy compatible with version 0.2.0, save an imported SAO_4 game in a different slot. DOS saves are incompatible.
+**Saving.** Select one of three slots in Files. F5 overwrites the active slot. Save before quitting or starting a new game. Files shows the data directory. Override it with `--data DIR`. The campaign and classic sandbox use SAO_3 to preserve the scenario, pending orders and random state. With personal ties enabled and Households Off, SAO_5 also stores contacts, trust, past reports and individual journeys. Observe and Influence use SAO_6 to preserve households and their latest signal. Deployment uses SAO_7. Enabling Origins switches to SAO_8, even with Deployment or Households active. Mutual aid uses SAO_9. Shifts uses SAO_10 even with Mutual aid enabled. Hosting uses SAO_11 even with Shifts enabled. Load uses SAO_12 to preserve household loads and outcomes. The game reads all formats from SAO_2 through SAO_12. Version 0.9.0 reads up to SAO_11. Version 0.8.0 reads up to SAO_10. Version 0.6.0 reads up to SAO_9. Version 0.5.0 reads up to SAO_8. Version 0.4.0 reads up to SAO_7. To keep a copy compatible with version 0.2.0, save an imported SAO_4 game in a different slot. DOS saves are incompatible.
 
 ### Sandbox
 
@@ -381,7 +403,7 @@ With no new orders the forecast stays at eight. With Mediation or Relief, 16 new
 
 **Personal ties.** Click this option in New Game or use Tab and Enter. Classic mode is the default. With ties enabled, each resident and unit has two persistent contacts, a neighbour and a co-worker. Their imperfect reports and the trust placed in each source can shape opinions and decisions to return home after displacement. The map shows the active model. **Defaults** and **Campaign** turn ties off. Esc discards changes.
 
-There are twelve scenarios. `sao.cfg` starts the campaign. `crisi.cfg` and `legami.cfg` differ only in personal ties. `controllo.cfg` and `ospedale.cfg` isolate the effect of services in Carrillos. Run `./build/cintel --scenario scenari/legami.cfg` to explore personal ties. In custom files, `contacts=1` requires `sandbox=1`.
+There are thirteen scenarios. `sao.cfg` starts the campaign. `crisi.cfg` and `legami.cfg` differ only in personal ties. `controllo.cfg` and `ospedale.cfg` isolate the effect of services in Carrillos. Run `./build/cintel --scenario scenari/legami.cfg` to explore personal ties. In custom files, `contacts=1` requires `sandbox=1`.
 
 **Who hosts displaced people?** In the sandbox enable Personal ties, Households and Hosting. To replay [page 42](manuali/edizione/Sao-Madrigal-EN.pdf#page=42), start [ospitalita.cfg](scenari/ospitalita.cfg) with seed 1994 and advance 30 days without orders. On day 31 press **D → Hosting → Most guests**.
 
@@ -398,6 +420,28 @@ In this game relief cuts the number of person-days with need above 68 from 112 t
 **How often does need fall?** In 32 games with Hosting enabled, we compared one relief order with no order in the district with the most guests on day 31. We followed the same displaced people for seven days, including those without a host. Mean need fell in 22 games, stayed level in ten and never rose. The median difference was −13.71 points. The rule required a median of −2 or less and at least 24 decreases. The count fell two short.
 
 On [page 44](manuali/edizione/Sao-Madrigal-EN.pdf#page=44), the example from Carrillos shows how both need and returns can fall. The [relief study](docs/OSPITI.md) reports results from the [forecast program](tests/sim_ospiti.cpp) and [day-by-day check](tests/qa_ospiti.cpp). These 32 pairs of games describe how the simulation behaves.
+
+**Who returns home and leaves again?** Start [ospitalita.cfg](scenari/ospitalita.cfg) with seed 38007. Advance 30 days without orders and select **D → Hosting → Most guests → Relief → Returns**. Miguel Guerra is the first of 17 displaced people in Los Verado. Both forecasts show him back home in Ometepe on day 34. On day 36 he is displaced again, in Santa Helena without a new order or in Estanchias Goucho with relief.
+
+![Two forecasts for Miguel Guerra from day 31 to day 38. His return and renewed displacement appear on separate rows.](docs/RIENTRI-EN.png)
+
+**Left and Right** change person. **Up** finds a return and **Down** finds a new displacement in either forecast. **Esc** returns to the comparison for the same district. Different destinations do not prove that the order caused the change. See [page 45](manuali/edizione/Sao-Madrigal-EN.pdf#page=45).
+
+**When can a household host again?** In **New → Sandbox laboratory**, enable **Personal ties**, set **Households** to Observe or Influence and enable **Hosting → Load**. To replay [page 46](manuali/edizione/Sao-Madrigal-EN.pdf#page=46), start [carico.cfg](scenari/carico.cfg) with seed 1994 and advance 30 days without orders. Choose **D → Hosting → Load → Most blocked**.
+
+![In Iguala load blocks 12 of 15 households from making an offer. The bar shows tomorrow’s load.](docs/CARICO-EN.png)
+
+On day 31 two households in Iguala host guests, 12 have an offer blocked by load and one has no eligible member. A load of 4 or more yesterday blocks new offers today. Eligible stays can continue. Hosting adds 2 to tomorrow’s load. A day without a guest removes 1. These are game assumptions. Compare [ospitalita.cfg](scenari/ospitalita.cfg) at the same seed and orders to see what happens with this rule disabled.
+
+**Do more blocked offers mean more people without hosts?** In Iguala on day 31, choose **Support** from **Load**. The forecast for days 32 to 38 shows 56 blocked household-days with one relief order, up from 43 with no new order. Over the same period, 78 out of 120 displaced person-days are spent without a host, down from 80. The forecast counts the people present in the district each evening.
+
+![Forecast for Iguala. With relief, the total need of displaced people falls from 8,504 to 6,627 points.](docs/SOSTEGNO-EN.png)
+
+From **Totals**, press **Right** for the first evening or **Left** for the last. **Prepare relief** opens Orders. Only **Confirm order** commits Mar Matos and 9 credits. These results apply to this game. See the day 36 example on [page 47](manuali/edizione/Sao-Madrigal-EN.pdf#page=47).
+
+**Does relief reduce days without a host?** In [32 pairs of games](docs/SOSTEGNO.md) we compared one relief order with no new order in the district with the most blocked offers on day 31. We counted the displaced people present each evening for seven days. Person-days without a host fell in 17 pairs, stayed level in 10 and rose in 5. The median difference was −1 day. The rule required at least 24 decreases and a median of −7 or less. Neither direction met its threshold.
+
+The total fell from 2,903 to 2,612 person-days, yet in Carrillos the count rose from 26 to 66. The population changes and the measure does not count refused requests. See [page 48](manuali/edizione/Sao-Madrigal-EN.pdf#page=48) and the programs comparing [forecasts](tests/sim_sostegno.cpp) with [played games](tests/qa_sostegno.cpp).
 
 **Households.** Enable **Personal ties** to reveal the selector. Click it or use Tab and Enter to cycle from **Off** to **Observe**, **Influence** and back to **Off**. Each simulated household groups two to four civilians with the same home district. The model assumes no family relationship.
 

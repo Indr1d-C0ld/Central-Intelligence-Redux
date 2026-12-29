@@ -1,6 +1,6 @@
 # Sao Madrigal · Progetto di gioco
 
-L'edizione nativa scrive salvataggi nei formati SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10 e SAO_11. Il formato dipende dalle [opzioni attive](SIMULAZIONE.md). I dati di campagna provengono dal disco fornito. I numeri del modello sono parametri ludici. La simulazione permette di confrontare ipotesi all'interno dello stesso sistema di regole.
+L'edizione nativa scrive salvataggi nei formati SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10, SAO_11 e SAO_12. Il formato dipende dalle [opzioni attive](SIMULAZIONE.md). I dati di campagna provengono dal disco fornito. I numeri del modello sono parametri ludici. La simulazione permette di confrontare ipotesi all'interno dello stesso sistema di regole.
 
 ## Il mandato
 
@@ -607,3 +607,67 @@ A Los Verado, con lo stesso scenario e seme al giorno 56, il gruppo comprende 18
 ### Relief for displaced people
 
 In the Hosting scenario, seed 1994, 15 of the 16 displaced people at Santa Helena have a host on day 31. Both projections follow all 16 through days 32–38, wherever they go. Across 112 person-days, total need is 9,291 without a new order and 7,669 with relief. On day 35, when aid arrives, all 16 still exceed 68 even though 15 now have a host. From day 36 onward no member exceeds 68 in the relief branch. This example does not isolate a single mechanism or measure the hosts’ burden. In Los Verado on day 56, the group of 18 includes ten people who return home during the following week without new orders. Eleven are displaced at the end, including three who returned and left again.
+
+## Rientri
+
+Una persona può essere fra i rientrati della settimana e risultare nuovamente sfollata all’ultima chiusura. La scheda confronta i due percorsi della stessa persona nel [gruppo degli sfollati](#soccorsi-agli-sfollati). Il giorno iniziale serve per leggere la prima transizione. Le sette sere successive alimentano i totali della previsione.
+
+### Miguel Guerra, Los Verado
+
+Nel [caso 38007](SIMULAZIONE.md#rientri), Miguel Guerra, ID 434, è il primo dei 17 sfollati di Los Verado al giorno 31. Le due colonne riportano il distretto e il bisogno alla chiusura. Un asterisco indica un soggiorno come ospite.
+
+| Giorno | Nessun nuovo ordine | Soccorsi | Stato o evento in entrambi i rami |
+|---:|---|---|---|
+| 31 | Los Verado 72 | Los Verado 72 | Sfollato alla partenza del confronto |
+| 32 | Los Verado 69 * | Los Verado 69 * | Sfollato |
+| 33 | Los Verado 76 | Los Verado 76 | Sfollato |
+| 34 | Ometepe 69 | Ometepe 69 | Primo rientro |
+| 35 | Ometepe 62 | Ometepe 62 | Non sfollato |
+| 36 | Santa Helena 67 * | Estanchias Goucho 67 * | Nuovo sfollamento |
+| 37 | Santa Helena 74 | Estanchias Goucho 67 * | Sfollato |
+| 38 | Santa Helena 75 | Estanchias Goucho 74 | Sfollato alla fine |
+
+Teresa Guerra rientra al giorno 35 e Rosa Sosa al 36. Dei 17 membri tre rientrano almeno una volta. Quattordici non rientrano e Miguel riparte. Alla fine si contano quindi quindici sfollati del gruppo in entrambi i rami. Il totale nel distretto è invece 20 senza ordine e 21 con i soccorsi, inclusi gli arrivi che non appartengono al gruppo. I dati sono descritti anche nello [studio sui soccorsi](OSPITI.md).
+
+### Il confronto di Carrillos
+
+Nel seme 38019 al giorno 31 il gruppo di Carrillos comprende 18 membri. Senza un nuovo ordine Fabio Batista (690), Luisa Mesa (708) e Miguel Serra (718) rientrano a Matto Hanmos il giorno 38. Con i soccorsi nessuno rientra nella finestra. Fabio al giorno 38 ha bisogno 67 a Matto Hanmos nel riferimento e 52 a Carrillos nel ramo con soccorsi. Un bisogno inferiore può accompagnarsi a un rientro più tardivo o assente nella settimana. Il confronto non isola una causa né prevede oltre la data finale.
+
+### Returns
+
+In world 38007, Miguel Guerra returns to Ometepe on day 34 and starts a new displacement episode on day 36. He is among the three returnees and the fifteen displaced members at the end in both branches. A transfer would have kept him displaced throughout. In world 38019 three people return to Matto Hanmos on day 38 without an order and none with relief. The forecasts describe alternative outcomes, without establishing why an individual returned.
+
+## Carico
+
+Un nucleo può cambiare offerente quando il primo membro è a riposo. In [Carico](../scenari/carico.cfg) l’intero nucleo conserva anche una memoria dell’ospitalità recente. Chi accoglie per tre giorni di seguito partendo da zero chiude a 2, 4 e 6. Il rinnovo può superare la soglia per rispettare un soggiorno in corso. Tre giorni senza ospite riportano il carico a 5, 4 e 3. Solo dal mattino successivo si può offrire un nuovo posto. Il riposo personale continua a valere. Soglia e tempi sono ipotesi di gioco.
+
+Al giorno 31, seme 1994 senza ordini, sull’isola 185 nuclei ospitano, 107 hanno un’offerta bloccata dal carico, 44 sono idonei senza ospite e 105 non hanno membri idonei. A Iguala i conteggi sono 2, 12, 0 e 1. Il capofila dà il nome al nucleo anche se offre un altro membro. Il nucleo 134 parte da 4 e scende a 3 dopo il blocco.
+
+Nella [partita di confronto](../scenari/ospitalita.cfg) si osservano 219 coppie attive. Lo scarto è di 34 coppie. I 107 blocchi contano anche offerte per cui poteva mancare la domanda. Le scelte dei giorni precedenti possono aver cambiato le condizioni dei due mondi. Questa singola giornata non permette di stimare un effetto generale. [Regole e replica](SIMULAZIONE.md#carico).
+
+**Load.** Personal rest applies to individuals. The optional household rule also remembers hosting by other members. Continuing stays take priority over new offers. On day 31 of seed 1994 there are 185 active pairs with Load and 219 without it. The 107 blocked households include potential offers for which there may have been no demand.
+
+## Sostegno
+
+Come cambia l’accoglienza di un centro se il giocatore invia i soccorsi? La scheda [Soccorsi](../scenari/ospitalita.cfg) segue nel tempo chi era sfollato sul posto alla partenza. **Sostegno** conta invece ogni sera le persone sfollate che si trovano nel centro in quel momento. Chi rientra esce dal conteggio e i nuovi arrivi vi entrano. L’offerta dipende dai nuclei domiciliati nel centro. Il capofila conserva il carico anche quando ospita un altro membro.
+
+Da [carico.cfg](../scenari/carico.cfg), seme 1994, lasciare trascorrere 30 giorni senza ordini. D → Ospitalità → Carico → Più blocchi → Sostegno seleziona Iguala. La giornata corrente compare a parte. Ognuna delle altre colonne somma sette chiusure, dal giorno 32 al 38. I 15 nuclei residenti danno quindi 105 giornate-nucleo.
+
+| Misura | Giorno 31 | Nessun nuovo ordine | Soccorsi |
+|---|---:|---:|---:|
+| Nuclei residenti | 15 | 105 | 105 |
+| Carico totale | 64 | 572 | 562 |
+| Nuclei che ospitano | 2 | 40 | 42 |
+| Offerte bloccate | 12 | 43 | 56 |
+| Nuclei idonei liberi | 0 | 0 | 1 |
+| Sfollati presenti | 12 | 120 | 120 |
+| Sfollati senza ospitante | 10 | 80 | 78 |
+| Bisogno di tutti gli sfollati | 788 | 8.504 | 6.627 |
+
+Per entrambe le alternative gli sfollati passano da 12 a 18 al giorno 33. A parità di giorni-persona il bisogno medio scende da 8.504 / 120 = 70,87 a 6.627 / 120 = 55,23. Le giornate senza ospitante calano di due mentre le offerte bloccate aumentano di 13. Un blocco richiede che esista un offerente altrimenti idoneo. Al giorno 38, senza il nuovo ordine, nessuno dei 15 nuclei ha un membro idoneo. I blocchi sono zero e tutti i 18 sfollati rimangono senza ospitante.
+
+Al giorno 36 con i soccorsi il nucleo 122 di Ana Carro è libero. Dei 15 sfollati senza ospitante, 14 hanno bisogno 44. Il quindicesimo, Pedro Pena, ha bisogno 46 ma è a riposo. Anche 9 dei primi 14 sono a riposo. La classificazione per bisogno e quella per riposo si sovrappongono. Contare le persone senza ospitante non misura quante richieste ammissibili rimangono in attesa.
+
+[La previsione](SIMULAZIONE.md#sostegno) confronta due copie dello stesso mondo per una decisione nel gioco. L’ordine può fallire. La composizione della popolazione e la sequenza successiva degli eventi possono cambiare. Il risultato di una partita non misura l’efficacia dei soccorsi in generale.
+
+**Support.** Count resident households and the displaced people actually present each evening. In Iguala, seed 1994, days 32–38, relief raises blocked offers from 43 to 56 household-days. Days without a host fall from 80 to 78 of 120 displaced person-days. On day 36 one eligible household is free. Ten of the 15 displaced people without hosts are resting. Each of the remaining five has need below 45. On day 38 without relief, zero offers are blocked because no household has an eligible member.

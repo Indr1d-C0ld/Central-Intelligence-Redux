@@ -139,6 +139,20 @@ cmp qa/prove/ci47c/qa/isola.csv qa/prove/ci47c/modello/isola.csv
 cp qa/prove/ci47c/qa/soccorsi.csv qa/esiti/ospiti.csv
 cp qa/prove/ci47c/qa/isola.csv qa/esiti/ospiti-isola.csv
 echo "Soccorsi agli sfollati, 64 alternative e 64 letture nazionali coincidenti." | tee qa/esiti/ospiti.txt
+# CI-50C. Carico calcolato dalla storia dei soggiorni e verifica di SAO_12.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_carico.cpp qa/build/libmodello.a -o qa/carico
+qa/carico qa/prove/ci50c | tee qa/esiti/carico.txt
+cp qa/prove/ci50c/verifica.csv qa/esiti/carico.csv
+# CI-52C. Campione riservato. Conservare separati i risultati di studio e sviluppo.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_sostegno.cpp qa/build/libmodello.a -o qa/sostegno
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/sim_sostegno.cpp qa/build/libmodello.a -o qa/sim_sostegno
+qa/sostegno qa/prove/ci52c/qa
+qa/sim_sostegno qa/prove/ci52c/modello
+cmp qa/prove/ci52c/qa/sostegno.csv qa/prove/ci52c/modello/sostegno.csv
+cmp qa/prove/ci52c/qa/isola.csv qa/prove/ci52c/modello/isola.csv
+cp qa/prove/ci52c/qa/sostegno.csv qa/esiti/sostegno.csv
+cp qa/prove/ci52c/qa/isola.csv qa/esiti/sostegno-isola.csv
+echo "Sostegno ai nuclei, 64 alternative e 64 letture nazionali coincidenti." | tee qa/esiti/sostegno.txt
 export SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy CINTEL_VOLUME=70
 for lingua in it en; do
     galleria="qa/prove/ci31c/galleria-$lingua"

@@ -8,12 +8,29 @@
 #include <fstream>
 #include <iostream>
 #include <set>
+#include <map>
 using namespace ci;
 using namespace std;
 namespace fs=std::filesystem;
 namespace {
 fs::path dir;
 int visite=0,vuote=0,negati=0,pendenti=0,falliti=0,rientri=0,ripartiti=0,fuori=0;
+// CI-49C. Il movimento cambia episodio solo quando si passa da non
+// sfollato a sfollato. Lo spostamento tra rifugi è un trasferimento.
+struct Eventi {
+    int rientro=0,ripartenza=0,trasferimenti=0;
+};
+Eventi eventi(const HostingPath &p,int giorni){
+    Eventi e;
+    for(int s=1;s<=giorni;++s){
+        auto &a=p.days[s-1],&b=p.days[s];
+        if(a.displaced && !b.displaced && !e.rientro)e.rientro=s;
+        if(!a.displaced && b.displaced && !e.ripartenza)e.ripartenza=s;
+        if(a.displaced && b.displaced && a.district!=b.district)++e.trasferimenti;
+    }
+    return e;
+}
+int percorsi=0,osservazioni=0,trasferimenti=0;
 Config leggi(string nome="ospitalita"){
     Config c;string errore;
     assert(readConfig("scenari/"+nome+".cfg",c,errore));
@@ -62,6 +79,20 @@ HostingOutlook partita(const World &w,int d,ostream *csv=nullptr){
             }else{
                 assert(copia.budget==w.budget-r.cost);
                 set<int> rientrati;
+                // Costruzione autonoma per identità ordinata dalle vere
+                // chiusure, inclusa quella iniziale prima dell'ordine.
+                map<int,HostingPath> tracce;
+                auto registra=[&](int id,int giorno,const Person &p){
+                    auto &traccia=tracce[id];
+                    traccia.person=id;
+                    auto &sera=traccia.days.at(giorno);
+                    sera.need=p.need;
+                    sera.district=p.district;
+                    sera.displaced=p.displacedDays>0;
+                    sera.hosted=p.hostDelta<0;
+                    ++osservazioni;
+                };
+                for(int id:gruppo)registra(id,0,w.people.at(id));
                 for(int sera=1;sera<=atteso.days;++sera){
                     copia.advance();
                     if(k && sera==offerta.days){
@@ -70,6 +101,7 @@ HostingOutlook partita(const World &w,int d,ostream *csv=nullptr){
                     }
                     for(int id:gruppo){
                         const auto &p=copia.people.at(id);
+                        registra(id,sera,p);
                         r.needSum+=p.need;
                         r.highNeedDays+=p.need>68;
                         r.hostedDays+=p.hostDelta<0;
@@ -80,6 +112,13 @@ HostingOutlook partita(const World &w,int d,ostream *csv=nullptr){
                             ripartiti+=rientrati.count(id);
                         }
                     }
+                }
+                for(const auto &[id,traccia]:tracce){
+                    auto e=eventi(traccia,atteso.days);
+                    assert(bool(e.rientro)==bool(rientrati.count(id)));
+                    if(e.ripartenza)assert(e.rientro>0 && e.ripartenza>e.rientro);
+                    trasferimenti+=e.trasferimenti;
+                    ++percorsi;r.paths.push_back(traccia);
                 }
                 r.returned=int(rientrati.size());rientri+=r.returned;
                 assert(r.returned+r.finalDisplaced>=atteso.members);
@@ -97,9 +136,57 @@ HostingOutlook partita(const World &w,int d,ostream *csv=nullptr){
     auto stato=w.rng;
     int giorno=w.day,crediti=w.budget;
     auto ordini=w.pending.size(),giorni=w.history.size();
-    assert(w.hostingOutlook(d)==atteso);
+    const auto osservato=w.hostingOutlook(d);
+    assert(osservato==atteso);
+    for(const auto &b:osservato.branches){
+        if(!b.available){assert(b.paths.empty());continue;}
+        assert(b.paths.size()==gruppo.size());
+        for(size_t n=0;n<gruppo.size();++n){
+            const auto &p=b.paths[n];
+            assert(p.person==gruppo[n] && p.days[0].district==d && p.days[0].displaced);
+            for(int j=atteso.days+1;j<8;++j)assert(p.days[j]==HostingDay{});
+        }
+    }
     assert(stato==w.rng && giorno==w.day && crediti==w.budget && ordini==w.pending.size() && giorni==w.history.size());
     return atteso;
+}
+void percorsiNoti(){
+    // Traccia artificiale separata per verificare la classificazione in
+    // assenza di eventuali spostamenti fra rifugi nelle partite giocate.
+    HostingPath esempio{};
+    esempio.days[0]={9,71,true,true};esempio.days[1]={3,66,true,false};
+    esempio.days[2]={6,62,false,false};esempio.days[3]={6,61,true,false};
+    auto sintesi=eventi(esempio,3);
+    assert(sintesi.trasferimenti==1 && sintesi.rientro==2 && sintesi.ripartenza==3);
+    for(unsigned seme:{38007,38019}){
+        auto c=leggi();c.seed=seme;
+        World w(c);w.advance(30);
+        const int d=primo(w);
+        assert(d==(seme==38007?9:1));
+        auto stato=salva(w,"gruppo.sav");
+        auto x=partita(w,d);
+        assert(salva(w,"intatto.sav")==stato);
+        World y;y.setEnglish(true);
+        assert(y.load((dir/"gruppo.sav").string()) && partita(y,d)==x);
+        for(int k=0;k<2;++k){
+            const auto &b=x.branches[k];
+            assert(b.available && x.members==(seme==38007?17:18));
+            set<int> tornati;
+            for(const auto &p:b.paths){
+                auto e=eventi(p,x.days);
+                if(e.rientro)tornati.insert(p.person);
+                if(seme==38007 && p.person==434){
+                    assert(e.rientro==3 && e.ripartenza==5 && !e.trasferimenti);
+                    assert(p.days[3].district==8 && p.days[5].district==(k?24:0));
+                    assert(p.days[7].displaced && p.days[7].district==(k?24:0));
+                }else assert(!e.ripartenza);
+                if(seme==38019 && e.rientro)assert(e.rientro==7 && p.days[7].district==13);
+            }
+            if(seme==38007)assert((tornati==set<int>{434,447,449}));
+            else if(!k)assert((tornati==set<int>{690,708,718}));
+            else assert(tornati.empty());
+        }
+    }
 }
 void estremi(){
     for(string nome:{"sao","nuclei","turni"})
@@ -163,4 +250,7 @@ int main(int argc,char **argv){
     cout<<visite<<" confronti, "<<vuote<<" gruppi vuoti, "<<negati<<" soccorsi negati, "
         <<pendenti<<" ancora in corso, "<<falliti<<" falliti. "<<rientri<<" rientrati per ramo, "
         <<ripartiti<<" sfollati di nuovo alla fine, "<<fuori<<" giornate fuori centro."<<endl;
+    percorsiNoti();
+    cout<<percorsi<<" percorsi, "<<osservazioni<<" osservazioni incluse le riprese, "
+        <<trasferimenti<<" trasferimenti osservati. Casi 38007 e 38019 verificati."<<endl;
 }

@@ -1039,7 +1039,7 @@ void UI::setupForm() {
         [this] {
             setup.sandbox = false;
             setup.coordination = false;
-            setup.contacts = setup.provenance = setup.mutual = setup.hosting = setup.shifts = false;
+            setup.contacts = setup.provenance = setup.mutual = setup.hostLoad = setup.hosting = setup.shifts = false;
             setup.households = 0;
         },
         "campaign", setup.sandbox ? 0 : 1);
@@ -1048,7 +1048,12 @@ void UI::setupForm() {
         "sandbox", setup.sandbox ? 1 : 0);
     paragraph(
         117, 148, 705,
-        setup.hosting
+        setup.hostLoad
+            ? t("Carico del nucleo. Ogni giorno con ospite +2, senza ospite -1. Limiti da 0 a 10.\n"
+                "Da 4 si bloccano le nuove offerte. I soggiorni idonei continuano.",
+                "Household load. Each day with a guest adds 2, each day without one removes 1. Range 0 to 10.\n"
+                "From 4, new offers are blocked. Eligible stays continue.")
+        : setup.hosting
             ? t("Ospitalità. Un nucleo accoglie uno sfollato fino a tre giorni.\n"
                 "Bisogno giornaliero +2 per chi ospita e -2 per l'ospite. Poi due giorni di riposo.",
                 "Hosting. A household shelters one displaced person for up to three days.\n"
@@ -1104,7 +1109,7 @@ void UI::setupForm() {
                 setup.contacts = !setup.contacts;
                 if (!setup.contacts) {
                     setup.households = 0;
-                    setup.provenance = setup.mutual = setup.hosting = setup.shifts = false;
+                    setup.provenance = setup.mutual = setup.hostLoad = setup.hosting = setup.shifts = false;
                 }
             },
             "contacts", setup.contacts ? 1 : 0, setup.contacts ? 0 : 1);
@@ -1114,7 +1119,7 @@ void UI::setupForm() {
                 [this] {
                     setup.households = (setup.households + 1) % 3;
                     if (!setup.households)
-                        setup.hosting = false;
+                        setup.hostLoad = setup.hosting = false;
                 }, "households",
                 setup.households ? 1 : 0, 0);
         }
@@ -1123,7 +1128,11 @@ void UI::setupForm() {
     }
     if (setup.households) {
         button(466, 333, 144, 27, t("Ospitalità  ", "Hosting  ") + (setup.hosting ? t("Sì", "Yes") : "No"),
-               [this] { setup.hosting = !setup.hosting; }, "hosting", setup.hosting ? 1 : 0);
+               [this] {
+                   setup.hosting = !setup.hosting;
+                   if (!setup.hosting)
+                       setup.hostLoad = false;
+               }, "hosting", setup.hosting ? 1 : 0);
         text(619, 342, t("Seme", "Seed"), ivory, 0);
     } else
         text(490, 342, t("Seme", "Seed"));
@@ -1137,7 +1146,10 @@ void UI::setupForm() {
              gold, 0);
     rect(117, 383, 725, 1, 6);
     if (setup.sandbox && setup.contacts) {
-        button(117, 390, 208, 27, t("Turni   ", "Shifts   ") + (setup.shifts ? t("Sì", "Yes") : "No"),
+        if (setup.hosting)
+            button(117, 390, 105, 27, t("Carico  ", "Load  ") + (setup.hostLoad ? t("Sì", "Yes") : "No"),
+                   [this] { setup.hostLoad = !setup.hostLoad; }, "hostLoad", setup.hostLoad ? 1 : 0);
+        button(setup.hosting ? 228 : 117, 390, setup.hosting ? 97 : 208, 27, t("Turni   ", "Shifts   ") + (setup.shifts ? t("Sì", "Yes") : "No"),
                [this] { setup.shifts = !setup.shifts; }, "shifts", setup.shifts ? 1 : 0);
         right(832, 368, t("Perderai i dati non salvati.", "Unsaved progress will be lost."), red, 0);
         button(331, 390, 163, 27,
@@ -1172,10 +1184,10 @@ void UI::setupForm() {
             }
             if (!setup.contacts) {
                 setup.households = 0;
-                setup.provenance = setup.mutual = setup.hosting = setup.shifts = false;
+                setup.provenance = setup.mutual = setup.hostLoad = setup.hosting = setup.shifts = false;
             }
             if (!setup.households)
-                setup.hosting = false;
+                setup.hostLoad = setup.hosting = false;
             world = World(setup);
             agent = dist = action = layer = 0;
             openPage(Page::Brief);
@@ -1469,7 +1481,13 @@ void UI::flowsPanel() {
 
 void UI::brief() {
     if (showHosting) {
-        if (showHostRelief)
+        if (showSupport)
+            supportPanel();
+        else if (showLoad)
+            loadPanel();
+        else if (showReturns)
+            returnsPanel();
+        else if (showHostRelief)
             hostReliefPanel();
         else
             hostingPanel();
@@ -2249,7 +2267,7 @@ void UI::continuityPanel() {
 // Il registro è una fotografia della chiusura. Una riga per ospitante,
 // senza ricontare l'ospite né cambiare la selezione della carta.
 void UI::readHosting() {
-    showHostRelief = false;
+    showSupport = showLoad = showHostRelief = false;
     showHosting = world.config.hosting && world.config.sandbox;
     hostDist = dist;
     hostPage = islandGuests = islandRest = 0;
@@ -2328,9 +2346,12 @@ void UI::hostingPanel() {
     text(49, 416, t("Fino a tre giorni insieme. Poi due giorni di riposo per entrambi.",
                     "Up to three days together. Both rest for two days afterwards."), muted);
     button(49, 455, 157, 30, t("Dossier", "Briefing"), [this] { showHosting = false; }, "hostingBack", 1);
+    const bool load = world.config.hostLoad;
+    if (load)
+        button(218, 455, 112, 30, t("Carico", "Load"), [this] { readLoad(); }, "hostLoadList", 1);
     if (islandGuests) {
-        button(218, 455, 196, 30, t("< Centro attivo", "< Active district"), [this] { browseHosting(-1); }, "hostPrev");
-        button(420, 455, 196, 30, t("Centro attivo >", "Active district >"), [this] { browseHosting(1); }, "hostNext");
+        button(load ? 336 : 218, 455, load ? 137 : 196, 30, t("< Centro attivo", "< Active district"), [this] { browseHosting(-1); }, "hostPrev");
+        button(load ? 479 : 420, 455, load ? 137 : 196, 30, t("Centro attivo >", "Active district >"), [this] { browseHosting(1); }, "hostNext");
     }
     if (hostPage)
         button(638, 455, 52, 30, "<", [this] { --hostPage; }, "hostUp");
@@ -2357,6 +2378,10 @@ void UI::hostReliefPanel() {
                            "Return to Hosting and choose another district."), muted);
         return;
     }
+    button(252, 455, 193, 30, t("Rientri", "Returns"), [this] {
+        returnIndex = 0;
+        showReturns = true;
+    }, "returns", 1);
     const int total = r.members * r.days;
     right(893, 109, to_string(total) + t(" giornate-persona", " person-days"), cyan);
     text(344, 134, t("Il gruppo comprende anche chi non ha un ospitante.",
@@ -2406,4 +2431,289 @@ void UI::hostReliefPanel() {
         dist = hostDist;
         openPage(Page::Orders);
     }, "hostOrder", 2);
+}
+
+// Un cambio di distretto durante lo stesso episodio non è un nuovo sfollamento.
+// Gli eventi sono confronti fra chiusure, anche al limite del calendario.
+static int changeOfStatus(const ci::HostingPath &p, int day) {
+    if (!day)
+        return 0;
+    const auto &a = p.days[day - 1], &b = p.days[day];
+    if (a.displaced != b.displaced)
+        return b.displaced ? 2 : 1;
+    return b.displaced && a.district != b.district ? 3 : 0;
+}
+
+void UI::browseReturns(int step, int event) {
+    // Solo una lettura dei dati già proiettati. Includiamo anche il membro
+    // iniziale alla fine del giro, se è l'unico a soddisfare la ricerca.
+    const int count = hostRelief.members;
+    for (int i = 1; i <= count; ++i) {
+        const int next = (returnIndex + i * step + count) % count;
+        if (!event) {
+            until = 0;
+            returnIndex = next;
+            return;
+        }
+        for (const auto &b : hostRelief.branches)
+            if (b.available)
+                for (int day = 1; day <= hostRelief.days; ++day)
+                    if (changeOfStatus(b.paths[next], day) == event) {
+                        if (next == returnIndex)
+                            tell(event == 1 ? t("Solo questa persona rientra.", "Only this person returns.")
+                                            : t("Solo questa persona riparte.", "Only this person leaves again."));
+                        else
+                            until = 0;
+                        returnIndex = next;
+                        return;
+                    }
+    }
+    tell(event == 1 ? t("Nessun rientro previsto.", "No returns forecast.")
+                    : t("Nessun nuovo sfollamento previsto.", "No new displacement forecast."));
+}
+
+void UI::returnsPanel() {
+    const auto &r = hostRelief;
+    const int id = r.branches[0].paths[returnIndex].person;
+    dialog(900, 486, t("RIENTRI   /   ", "RETURNS   /   ") + name(hostDist) +
+                     t("     G", "     D") + to_string(world.day));
+    text(50, 80, world.people[id].name + "    /    ID " + to_string(id), gold, 2);
+    right(910, 80, t("Persona   ", "Person   ") + to_string(returnIndex + 1) +
+          " / " + to_string(r.members), ivory, 2);
+    text(53, 134, t("Giorno", "Day"), muted);
+    for (int day = 0; day <= r.days; ++day) {
+        const int y = 161 + day * 26;
+        rect(49, y - 6, 862, 24, 2);
+        text(54, y, to_string(world.day + day), day == 0 ? gold : day == r.days ? cyan : ivory);
+    }
+    for (int i = 0; i < 2; ++i) {
+        const auto &branch = r.branches[i];
+        const int x = 132 + 394 * i;
+        rect(x - 7, 103, 388, 24, i ? 25 : 4);
+        center(x + 187, 109, i ? t("Soccorsi", "Relief") : t("Nessun nuovo ordine", "No new order"),
+               i ? 30 : ivory, 2);
+        if (!branch.available) {
+            center(x + 186, 249, t("Soccorsi non disponibili", "Relief unavailable"), red);
+            continue;
+        }
+        const auto &p = branch.paths[returnIndex];
+        text(x, 134, t("Centro", "District"), muted);
+        right(x + 204, 134, t("Bisogno", "Need"), muted);
+        text(x + 223, 134, t("Stato o evento", "Status or event"), muted);
+        bool returned = false;
+        for (int day = 0; day <= r.days; ++day) {
+            const auto &d = p.days[day];
+            const int y = 161 + day * 26, event = changeOfStatus(p, day);
+            string state = d.displaced ? t("Sfollato", "Displaced") : t("Non sfollato", "Not displaced");
+            if (event == 1) {
+                state = returned ? t("Rientro", "Return") : t("Primo rientro", "First return");
+                returned = true;
+            } else if (event == 2)
+                state = t("Nuovo sfollamento", "Displaced again");
+            else if (event == 3)
+                state = t("Trasferimento", "Transfer");
+            text(x, y, name(d.district), ivory, 1, 150);
+            right(x + 204, y, to_string(d.need), d.need > 68 ? gold : ivory);
+            text(x + 223, y, state, event == 1 ? green : event == 2 ? red : event == 3 ? gold : muted);
+            if (d.hosted)
+                right(x + 375, y, "*", cyan);
+        }
+        const auto &end = p.days[r.days];
+        text(x, 378, end.displaced ? t("Alla fine sfollato", "Displaced at end")
+                                   : t("Alla fine non sfollato", "Not displaced at end"), end.displaced ? gold : green);
+    }
+    text(50, 403, t("Prima riga oggi. Poi una chiusura al giorno.   * Ospite   /   Trasferimento tra rifugi.",
+                    "First row today, then one daily close.   * Hosted   /   Transfer between shelters."), ivory);
+    text(50, 425, t("Su e Giù cercano nei due scenari. Le differenze non provano un rapporto di causa.",
+                    "Up and Down search both scenarios. Differences do not establish cause."), muted);
+    button(49, 455, 156, 30, t("Soccorsi", "Relief"), [this] { showReturns = false; until = 0; }, "returnsBack", 1);
+    button(215, 455, 128, 30, t("< Persona", "< Person"), [this] { browseReturns(-1); }, "returnPrev");
+    button(349, 455, 128, 30, t("Persona >", "Person >"), [this] { browseReturns(1); }, "returnNext");
+    button(487, 455, 192, 30, t("Cerca rientro", "Find return"), [this] { browseReturns(1, 1); }, "findReturn", 1);
+    button(685, 455, 226, 30, t("Cerca sfollamento", "Find displacement"),
+           [this] { browseReturns(1, 2); }, "findDeparture", 1);
+}
+
+// Un record per nucleo. Il capofila dà solo l'identità della famiglia.
+// La disponibilità dipende da tutti i membri e la sede è il domicilio.
+void UI::readLoad() {
+    showLoad = world.config.hostLoad && showHosting;
+    loadDist = hostDist;
+    loadPage = 0;
+    choices = {};
+    for (auto &row : families)
+        row.clear();
+    for (int id = 0; id < int(world.people.size()); ++id) {
+        const auto &p = world.people[id];
+        if (p.household == id) {
+            families[p.home].push_back(id);
+            ++choices[p.home][p.hostChoice];
+        }
+    }
+}
+
+static constexpr int familiesPerPage = 7;
+
+void UI::browseLoad(int districtStep, int pageStep) {
+    // Si possono ispezionare anche i centri senza coppie attive.
+    if (districtStep) {
+        loadDist = (loadDist + 26 + districtStep) % 26;
+        loadPage = 0;
+    }
+    const int last = std::max(0, (int(families[loadDist].size()) - 1) / familiesPerPage);
+    loadPage = clamp(loadPage + pageStep, 0, last);
+}
+
+void UI::loadPanel() {
+    const auto &rows = families[loadDist];
+    const auto &n = choices[loadDist];
+    const int pages = std::max(1, (int(rows.size()) + familiesPerPage - 1) / familiesPerPage);
+    dialog(900, 486, t("CARICO   /   ", "LOAD   /   ") + name(loadDist) +
+                     t("     G", "     D") + to_string(world.day));
+    copy(49, 77, 278, 70, views[loadDist]);
+    text(344, 81, t("Nuclei   ", "Households   ") + to_string(rows.size()) +
+                  t("     Blocchi   ", "     Blocked   ") + to_string(n[2]), gold, 2);
+    text(344, 108, t("Ospitano  ", "Hosting  ") + to_string(n[1]) +
+                   t("     Idonei senza ospite  ", "     Eligible without guest  ") + to_string(n[3]), ivory);
+    text(344, 131, t("Nessun idoneo  ", "None eligible  ") + to_string(n[4]) +
+                   t("     Da valutare  ", "     Pending  ") + to_string(n[0]), muted);
+    button(735, 81, 176, 30, t("Più blocchi", "Most blocked"), [this] {
+        // Il primo indice vince anche in caso di parità a zero.
+        loadDist = 0;
+        for (int d = 1; d < 26; ++d)
+            if (choices[d][2] > choices[loadDist][2])
+                loadDist = d;
+        loadPage = 0;
+    }, "hostLoadMax", 2);
+    if (world.day > 0 && world.day < 1000000)
+        button(735, 117, 176, 30, t("Sostegno", "Support"), [this] {
+            support = world.loadOutlook(loadDist);
+            supportDay = 0;
+            showSupport = support.available;
+        }, "support", 1);
+    text(62, 163, "ID", muted);
+    text(126, 163, t("Capofila", "Household lead"), muted);
+    text(341, 163, t("Esito di oggi", "Today's outcome"), muted);
+    text(660, 163, t("Carico per domani", "Load for tomorrow"), muted);
+    const string labels[] = {t("Da valutare", "Pending"), t("Ospita", "Hosting"),
+        t("Offerta bloccata dal carico", "Offer blocked by load"),
+        t("Idoneo senza ospite", "Eligible without guest"), t("Nessun membro idoneo", "No eligible member")};
+    const int colors[] = {muted, green, gold, cyan, ivory};
+    for (int i = 0; i < familiesPerPage && i + loadPage * familiesPerPage < int(rows.size()); ++i) {
+        const int id = rows[i + loadPage * familiesPerPage], y = 188 + 26 * i;
+        const auto &p = world.people[id];
+        rect(49, y - 6, 862, 24, 2);
+        text(62, y, to_string(id), muted);
+        text(126, y, p.name, ivory, 1, 202);
+        text(341, y, labels[p.hostChoice], colors[p.hostChoice]);
+        for (int j = 0; j < 10; ++j)
+            rect(660 + j * 16, y + 1, 14, 9, j >= p.hostLoad ? 5 : j < 3 ? 29 : gold);
+        right(897, y, to_string(p.hostLoad) + " / 10", p.hostLoad >= 4 ? gold : ivory);
+    }
+    if (rows.empty())
+        center(480, 267, t("Nessun nucleo con domicilio qui.", "No household lives here."), ivory, 2);
+    text(49, 380, t("Il carico di ieri decide le nuove offerte di oggi. Da 4 sono bloccate. I rinnovi restano possibili.",
+                    "Yesterday's load governs today's new offers. At 4 or more they are blocked. Stays can continue."), ivory);
+    text(49, 402, t("Ipotesi di gioco. Ogni giorno con ospite +2, senza ospite -1. Il riposo personale è separato.",
+                    "Game assumption. Each day with a guest adds 2, without a guest removes 1. Personal rest is separate."), muted);
+    text(49, 424, t("Conta ogni membro idoneo del nucleo. Senza richieste residue il posto resta libero.",
+                    "Any eligible member can host. When no requests remain, the place stays free."), muted);
+    button(49, 455, 157, 30, t("Ospitalità", "Hosting"), [this] { showLoad = false; }, "hostLoadBack", 1);
+    button(218, 455, 196, 30, t("< Centro", "< District"), [this] { browseLoad(-1, 0); }, "hostLoadPrev");
+    button(420, 455, 196, 30, t("Centro >", "District >"), [this] { browseLoad(1, 0); }, "hostLoadNext");
+    if (loadPage)
+        button(638, 455, 52, 30, "<", [this] { browseLoad(0, -1); }, "hostLoadUp");
+    center(768, 465, t("Pagina ", "Page ") + to_string(loadPage + 1) + " / " + to_string(pages));
+    if (loadPage + 1 < pages)
+        button(852, 455, 59, 30, ">", [this] { browseLoad(0, 1); }, "hostLoadDown");
+}
+
+// Le frecce scorrono solo le chiusure. Da Totali si raggiungono
+// direttamente la prima sera (destra) e l'ultima (sinistra).
+void UI::browseSupport(int step) {
+    if (support.days <= 0)
+        return;
+    if (!supportDay)
+        supportDay = step > 0 ? 1 : support.days;
+    else
+        supportDay = 1 + (supportDay - 1 + step + support.days) % support.days;
+}
+
+void UI::prepareSupport() {
+    if (!support.branches[1].available)
+        return;
+    supportOrigin = dist;
+    supportAgent = agent;
+    supportAction = action;
+    dist = loadDist;
+    agent = 2;
+    action = 3;
+    openPage(Page::Orders);
+    orderFromSupport = true;
+}
+
+// Oggi resta una colonna a parte. Le somme contano nuclei e persone
+// a ogni chiusura, anche quando si spostano, e non individui distinti.
+void UI::supportPanel() {
+    const auto &r = support;
+    const auto &plan = r.branches[1];
+    const auto quote = world.offer(2, 3, loadDist);
+    const auto date = [&](int offset) { return t("G", "D") + to_string(world.day + offset); };
+    dialog(900, 486, t("SOSTEGNO   /   ", "SUPPORT   /   ") + name(loadDist) + "     " + date(0));
+    copy(49, 77, 278, 70, views[loadDist]);
+    text(345, 81, supportDay ? t("Sera   ", "Evening   ") + date(supportDay)
+                             : t("Totali   ", "Totals   ") + date(1) + " - " + date(r.days), gold, 2);
+    text(345, 107, t("Le missioni in corso proseguono in entrambe le alternative.",
+                     "Ongoing missions continue under both plans."), ivory);
+    text(345, 130, t("Ogni sera si contano gli sfollati presenti nel centro.",
+                     "The displaced population is counted afresh each evening."), muted);
+    text(61, 161, t("Indicatore", "Measure"), muted);
+    right(444, 161, t("Oggi", "Today"), muted);
+    right(695, 161, t("Nessun nuovo ordine", "No new order"), ivory);
+    right(897, 161, t("Soccorsi", "Relief"), cyan);
+    const string labels[] = {t("Nuclei residenti", "Resident households"), t("Carico totale", "Total load"),
+        t("Nuclei che ospitano", "Households hosting"), t("Offerte bloccate", "Blocked offers"),
+        t("Nuclei idonei liberi", "Eligible households free"),
+        t("Sfollati presenti", "Displaced people present"), t("Sfollati senza ospitante", "Displaced without host"),
+        t("Bisogno di tutti gli sfollati", "Need of all displaced people")};
+    // Le stesse otto grandezze nelle viste giornaliera e cumulativa.
+    using D = ci::LoadDay;
+    const int D::*fields[] = {&D::households, &D::load, &D::active, &D::blocked, &D::free,
+                              &D::displaced, &D::unmet, &D::need};
+    for (int i = 0; i < 8; ++i) {
+        const int y = 184 + 23 * i + (i >= 5 ? 5 : 0);
+        rect(49, y - 5, 862, 21, i >= 5 ? 4 : 2);
+        text(61, y, labels[i], i == 3 || i == 6 ? gold : ivory);
+        right(444, y, to_string(r.branches[0].days[0].*fields[i]), muted);
+        for (int branch = 0; branch < 2; ++branch) {
+            const auto &b = r.branches[branch];
+            int value = 0;
+            if (b.available)
+                for (int j = 1; j <= r.days; ++j)
+                    if (!supportDay || supportDay == j)
+                        value += b.days[j].*fields[i];
+            right(branch ? 897 : 695, y, b.available ? to_string(value) : "-", branch ? cyan : ivory);
+        }
+    }
+    text(49, 378, supportDay
+         ? t("I blocchi riguardano i nuclei. Gli sfollati senza ospitante si contano a parte.",
+             "Blocked offers count households. People without hosts are counted separately.")
+         : t("Solo sere future. Due sere di blocco contano 2. Ogni sfollato presente conta una volta per sera.",
+             "Future evenings only. Blocks count household-days. People without hosts count person-days."), muted);
+    const string cost = to_string(plan.cost) + t(" crediti", " credits");
+    if (plan.available) {
+        text(49, 402, world.agents[2].name + "    /    " + cost + "    /    " + to_string(quote.days) +
+             t(" giorni    /    Rischio di insuccesso  ", " days    /    Risk of failure  ") + pc(quote.risk), gold);
+        text(49, 425, t("Solo la conferma in Ordini impegna agente e crediti.",
+                        "Only confirmation in Orders commits the agent and credits."), ivory);
+        button(630, 455, 281, 30, t("Prepara soccorsi", "Prepare relief"),
+               [this] { prepareSupport(); }, "supportOrder", 2);
+    } else {
+        text(49, 402, t("Soccorsi non disponibili   /   ", "Relief unavailable   /   ") + cost, red);
+        text(49, 425, quote.reason, ivory, 1, 862);
+    }
+    button(49, 455, 149, 30, t("Carico", "Load"), [this] { showSupport = false; }, "supportBack", 1);
+    button(210, 455, 126, 30, t("< Sera", "< Evening"), [this] { browseSupport(-1); }, "supportPrev");
+    button(342, 455, 132, 30, t("Totali", "Totals"), [this] { supportDay = 0; }, "supportTotals", !supportDay);
+    button(480, 455, 126, 30, t("Sera >", "Evening >"), [this] { browseSupport(1); }, "supportNext");
 }

@@ -32,6 +32,7 @@ struct Config {
     bool provenance = false; // Provenienza, solo con legami personali
     bool mutual = false; // Mutuo aiuto
     bool hosting = false; // ospitalità volontaria, solo laboratorio con nuclei
+    bool hostLoad = false; // memoria del carico per nucleo, solo con ospitalità
     bool shifts = false; // turni di assistenza, solo laboratorio con legami
 };
 struct District {
@@ -70,6 +71,7 @@ struct Person {
     int returnBias = 0;                // correzione della probabilità di rientro, da -10 a +10
     int aidPartner = -1, aidDelta = 0, aidBefore = 0, aidGiven = 0, aidReceived = 0;
     int hostPartner = -1, hostDays = 0, hostDelta = 0, hostRest = 0, hostTotal = 0;
+    int hostLoad = 0, hostChoice = 0; // solo sul capofila del nucleo
     int shiftFrom = -1, shiftDay = 0, shiftCount = 0;
 };
 struct Agent {
@@ -117,9 +119,20 @@ struct WorkSummary {
     int foodTerm = 0, healthTerm = 0, rumorTerm = 0, tensionTerm = 0;
     bool operator==(const WorkSummary &) const = default;
 };
+struct HostingDay {
+    int district = -1, need = 0;
+    bool displaced = false, hosted = false;
+    bool operator==(const HostingDay &) const = default;
+};
+struct HostingPath {
+    int person = -1;
+    std::array<HostingDay, 8> days{}; // oggi, poi le chiusure previste
+    bool operator==(const HostingPath &) const = default;
+};
 struct HostingBranch {
     bool available = false;
     int cost = 0, needSum = 0, highNeedDays = 0, hostedDays = 0, returned = 0, finalDisplaced = 0;
+    std::vector<HostingPath> paths{}; // per indice della popolazione, vuoto se indisponibile
     bool operator==(const HostingBranch &) const = default;
 };
 struct HostingOutlook {
@@ -127,6 +140,23 @@ struct HostingOutlook {
     int days = 0, members = 0;
     std::array<HostingBranch, 2> branches{}; // nessun nuovo ordine, un invio di soccorsi
     bool operator==(const HostingOutlook &) const = default;
+};
+struct LoadDay {
+    int households = 0, load = 0, active = 0, blocked = 0, free = 0;
+    int displaced = 0, unmet = 0, need = 0;
+    bool operator==(const LoadDay &) const = default;
+};
+struct LoadBranch {
+    bool available = false;
+    int cost = 0;
+    std::array<LoadDay, 8> days{}; // oggi, poi le chiusure previste
+    bool operator==(const LoadBranch &) const = default;
+};
+struct LoadOutlook {
+    bool available = false;
+    int days = 0;
+    std::array<LoadBranch, 2> branches{}; // impegni esistenti, un ordine in più
+    bool operator==(const LoadOutlook &) const = default;
 };
 struct ResponseBranch {
     bool available = false;
@@ -236,6 +266,7 @@ struct World {
     UnitForecast forecastUnit(int id) const; // solo laboratorio, copia indipendente
     std::array<ServiceWindow, 26> serviceOutlook() const; // solo laboratorio, una copia per tutti
     WorkSummary workSummary(int district) const; // chiusura locale, dal secondo giorno di laboratorio
+    LoadOutlook loadOutlook(int district) const; // nuclei domiciliati e sfollati presenti ogni sera
     HostingOutlook hostingOutlook(int district) const; // gruppo degli sfollati presenti oggi
     ResponseOutlook responseOutlook(int district) const; // prossime sette chiusure su copie del laboratorio
     std::vector<Handover> handovers() const; // dal più recente, solo nella cronologia del laboratorio
@@ -260,6 +291,7 @@ struct World {
 
   private:
     bool validHosting() const;
+    bool validHostLoad() const;
     bool validAid() const;
     bool validHouseholds() const;
     int random(int n);

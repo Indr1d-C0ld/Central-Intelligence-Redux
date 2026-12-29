@@ -4,6 +4,16 @@
 
 ## Italiano
 
+### v0.10.0 · 29 dicembre 2026
+
+[Scarica v0.10.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.10.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf#page=45) illustra le novità alle pagine 45–48.
+
+- [Rientri](docs/RIENTRI-IT.png) segue le persone anche quando si spostano, tornano a casa o vengono sfollate di nuovo.
+- Nel laboratorio [Carico](scenari/carico.cfg) ogni nucleo ricorda i soggiorni già offerti. Il carico può sospendere le nuove offerte. I soggiorni idonei possono continuare.
+- [Sostegno](docs/SOSTEGNO-IT.png) confronta sette sere nello stesso centro con e senza un nuovo ordine di soccorsi. Puoi controllare ogni sera prima di confermare la spesa.
+- Nello [studio su 32 coppie](docs/SOSTEGNO.md#italiano) le giornate senza ospitante diminuiscono in 17 casi, restano uguali in 10 e aumentano in 5. Nessuna delle due soglie è stata raggiunta.
+- Solo Carico richiede il formato SAO_12. La versione 0.9.0 legge fino a SAO_11. Conserva una posizione separata se vuoi riaprire la partita con quella versione.
+
 ### v0.9.0 · 29 dicembre 2026
 
 [Scarica v0.9.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.9.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf#page=41) illustra le novità alle pagine 41–44.
@@ -93,6 +103,16 @@ La campagna di Sao Madrigal e il laboratorio condividono una simulazione a giorn
 - **Verifiche.** La prova [Fabio Cruz](tests/sim_legami.cpp) segue una decisione di rientro nella stessa situazione descritta nella [guida italiana](manuali/edizione/Sao-Madrigal-IT.pdf). Il [protocollo del modello](docs/SIMULAZIONE.md) descrive i limiti degli esperimenti.
 
 ## English
+
+### v0.10.0 · 29 December 2026
+
+[Download v0.10.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.10.0) for Windows, Debian 13 or generic Linux x86-64. The [manual](manuali/edizione/Sao-Madrigal-EN.pdf#page=45) covers the changes on pages 45–48.
+
+- [Returns](docs/RIENTRI-EN.png) follows people as they move, return home or face displacement again.
+- In the [Load](scenari/carico.cfg) sandbox, households remember past stays. A high load can suspend new offers. Eligible stays can continue.
+- [Support](docs/SOSTEGNO-EN.png) compares seven evenings in the same district with and without a new relief order. Check each evening before committing funds.
+- In the [32 paired games](docs/SOSTEGNO.md#english), displaced person-days without a host fell in 17 cases, stayed the same in 10 and rose in 5. Neither threshold was met.
+- Only Load requires the SAO_12 save format. Version 0.9.0 reads up to SAO_11. Keep a separate slot if you plan to reopen a game with that version.
 
 ### v0.9.0 · 29 December 2026
 

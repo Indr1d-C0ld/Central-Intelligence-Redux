@@ -1,6 +1,6 @@
 Guida del giocatore
 Campagna e laboratorio. Segui una crisi locale, confronta quattro politiche e scopri come i legami personali possono cambiare la vita dell’isola.
-X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10, SAO_11
+X86-64 / WINDOWS, DEBIAN 13, LINUX / SAO_3 SAO_5 SAO_6 SAO_7 SAO_8 SAO_9 SAO_10 SAO_11 SAO_12
 ---
 Indice
 #Un’isola dopo il golpe
@@ -116,7 +116,7 @@ Archivio e cronologia
 @09-archivio|Fig. 6  /  Ogni posizione identifica un archivio distinto. Il percorso è mostrato nel pannello.
 #Salvare un ramo e riprenderlo
 Apri F e scegli una delle tre posizioni. Salva sostituisce il contenuto precedente della posizione. Dalla carta F5 salva direttamente e F9 carica. Prima di scegliere Nuova partita o uscire salva i progressi che vuoi conservare.
-In ordine di precedenza, SAO_11 con Ospitalità, SAO_10 con Turni, SAO_9 con Mutuo aiuto, SAO_8 con Provenienza, SAO_7 con Presidi, SAO_6 con Nuclei, SAO_5 con i soli legami e SAO_3 negli altri casi. Sono inclusi scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Si caricano archivi da SAO_2 a SAO_11 nella lingua attiva. Le partite DOS usano un formato separato.
+In ordine di precedenza, SAO_12 con Carico, SAO_11 con Ospitalità, SAO_10 con Turni, SAO_9 con Mutuo aiuto, SAO_8 con Provenienza, SAO_7 con Presidi, SAO_6 con Nuclei, SAO_5 con i soli legami e SAO_3 negli altri casi. Sono inclusi scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Si caricano archivi da SAO_2 a SAO_12 nella lingua attiva. Le partite DOS usano un formato separato.
 #Dove trovare i dati
 Su Linux il percorso abituale è ~/.local/share/Melchior/Cintel/. Usa --data per una cartella diversa. I salvataggi si chiamano partita1.sav, partita2.sav e partita3.sav.
 Con C esporti cronologia.csv e sostituisci l’esportazione precedente. Il saldo di oggi include subito gli ordini confermati anche in pausa. Lo storico conserva fino a 7.300 giorni e il registro fino a 512 dispacci. Copia periodicamente il CSV altrove per conservare lunghe serie.
@@ -138,7 +138,7 @@ Creare uno scenario
 Duplica scenari/sao.cfg o scenari/crisi.cfg. Scrivi una chiave e un intero per riga. I commenti iniziano con #. I valori omessi restano invariati. Chiavi ignote, duplicate o valori fuori intervallo causano un errore.
 |seed, sandbox|Seme 0–4294967295. Laboratorio 1, campagna 0.
 |contacts, coordination|Legami e Presidi. 0 spento, 1 attivo solo con sandbox=1.
-|households, provenance, mutual, shifts, hosting|Nuclei 0–2, altre opzioni 0–1. Servono i legami. Ospitalità richiede anche i nuclei. Vedi pagina 42.
+|households, provenance, mutual, shifts, hosting|Nuclei 0–2, altre opzioni 0–1. Servono i legami. Ospitalità richiede i nuclei. host_load=1 richiede Ospitalità.
 |difficulty, deadline|Classe 1–3. Ultimo giorno di campagna 10–3650.
 |crisis, repression, rumors|Crisi, repressione e voci di fondo da 0 a 100.
 |budget, density|Fondi iniziali 0–10000. Persone per centro 8–128, più otto vertici per tutta l’isola.
@@ -198,7 +198,7 @@ I due scenari differiscono soltanto per contacts=1. Con seme 1994 e Osservazione
 #Aprire una fonte
 Nel laboratorio con Legami personali, premi P e scegli un nome. Legami apre la scheda delle fonti. Profilo riporta ai dati della persona. Scegli il nome del vicino o del collega per seguirlo anche in un altro centro. Usa Indietro, Esc o il tasto destro per tornare alla persona e alla pagina di partenza. Puoi usare Tab e Invio.
 #Per approfondire offline
-F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi dodici esempi nella cartella scenari.
+F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi tredici esempi nella cartella scenari.
 ---
 Le notizie di Fabio Cruz
 @15-legami|Fig. 8  /  Los Verado, giorno 61. Due notizie da Santa Helena arrivano a Fabio Cruz.
@@ -556,3 +556,52 @@ Somma i bisogni individuali dal giorno 32 al 38. Sottrai la somma senza ordini d
 #Il bisogno e il ritorno a casa
 Nei 32 gruppi ci sono 567 persone, per 3.969 giornate-persona in ogni alternativa. Con i soccorsi le giornate con bisogno oltre 68 passano da 3.349 a 1.643. Quelle da ospite salgono da 1.211 a 1.726. Le persone rientrate almeno una volta scendono da 7 a 4. Gli sfollati dei gruppi iniziali alla fine salgono da 561 a 564.
 Nel seme 38019, a Carrillos, le giornate oltre 68 calano da 123 a 54, ma i rientri passano da tre a zero. Chi rientra può ripartire. Il confronto riguarda un ordine nel gioco. L’ospitalità è attiva in entrambe le copie. I risultati non si estendono a comunità reali.
+---
+Rientri
+@30-rientri|Fig. 29  /  Miguel Guerra torna a Ometepe e riparte due giorni dopo.
+#Ritrovare una persona
+$./cintel --scenario scenari/ospitalita.cfg --seed 38007 --place 0
+Avanza di 30 giorni senza ordini. Premi D e scegli Ospitalità, Più ospiti, Soccorsi e Rientri. A Los Verado usa Giù o Cerca sfollamento per trovare Miguel Guerra, ID 434. Su o Cerca rientro cerca il prossimo rientro. La ricerca considera entrambe le alternative.
+Sinistra e destra cambiano persona. Soccorsi o Esc torna al confronto sullo stesso centro. La prima riga mostra oggi. Le successive mostrano una chiusura al giorno. L’asterisco indica chi è ospite, l’oro evidenzia un bisogno sopra 68.
+#Un rientro e una nuova partenza
+Miguel rientra il giorno 34. Al giorno 36 è di nuovo sfollato, a Santa Helena senza un nuovo ordine o a Estanchias Goucho con i soccorsi. Alla fine figura sia fra i rientrati sia fra gli sfollati.
+!Un trasferimento cambia il rifugio durante lo stesso episodio. Miguel ha invece trascorso due chiusure senza essere sfollato. La differenza fra i percorsi non dimostra una causa.
+---
+Carico
+@31-carico|Fig. 30  /  Iguala al giorno 31. Il carico blocca 12 offerte su 15 nuclei.
+#La memoria del nucleo
+$./cintel --scenario scenari/carico.cfg --seed 1994 --place 0
+Nel laboratorio attiva Legami personali, Nuclei, Ospitalità e Carico oppure usa il comando. Avanza di 30 giorni senza ordini. Premi D e scegli Ospitalità, Carico e Più blocchi. Sinistra e destra cambiano centro, su e giù cambiano pagina. Ospitalità o Esc torna al registro.
+A Iguala due nuclei ospitano, 12 hanno un’offerta bloccata e uno non ha membri idonei. Un posto idoneo può restare libero se nessuno chiede più ospitalità. Il capofila identifica il nucleo anche se ospita un altro membro.
+#Leggere oggi e domani
+Da 4 punti il carico di ieri blocca le nuove offerte di oggi. Un soggiorno idoneo può continuare. Ogni giorno con ospite aggiunge 2 punti, senza ospite se ne recupera uno fino a zero. Il riposo personale resta separato.
+!Nella seconda pagina il nucleo 134 era a 4. Oggi è bloccato, domani parte da 3. La scala di gioco va da 0 a 10. Con queste regole il massimo raggiungibile è 9.
+---
+Sostegno
+@32-sostegno|Fig. 31  /  Iguala. I soccorsi riducono il bisogno ma aumentano i giorni di blocco.
+#Confrontare prima di spendere
+$./cintel --scenario scenari/carico.cfg --seed 1994 --place 0
+Avanza di 30 giorni senza ordini. Premi D e scegli Ospitalità, Carico, Più blocchi e Sostegno. Le missioni in corso proseguono in entrambe le copie. Prepara soccorsi apre Ordini. Solo la conferma impegna l’agente e 9 crediti. La missione può fallire.
+Totali somma le sette sere future. Oggi resta a parte. Da Totali usa destra per la prima sera e sinistra per l’ultima. Su e giù ripristinano i totali. Esc da Ordini torna alla stessa sera e da Sostegno torna a Carico.
+#Chi rimane senza ospitante
+Ogni sera conta i nuclei domiciliati e gli sfollati presenti. Con i soccorsi i giorni di blocco dei nuclei salgono da 43 a 56. Su 120 giorni-persona di sfollamento, quelli senza ospitante scendono da 80 a 78. Il bisogno totale passa da 8.504 a 6.627.
+!Il giorno 36 con i soccorsi resta un posto libero. Dei 15 sfollati senza ospitante, 10 sono a riposo e gli altri 5 hanno bisogno sotto 45. Nessuno può occupare il posto.
+---
+Sostegno in 32 partite
+#Scegliere il centro
+Avvia scenari/carico.cfg con un seme da 39001 a 39032. Avanza di 30 giorni senza ordini. Al giorno 31 premi D e scegli Ospitalità, Carico, Più blocchi e Sostegno. A parità di offerte bloccate dal carico prevale il centro con indice minore. Mantieni quel centro per entrambe le alternative.
+Dal giorno 32 al 38 conta ogni sera gli sfollati presenti senza ospitante. Includi chi arriva. Escludi chi si sposta altrove o torna a casa. Per ogni seme sottrai le giornate senza ospitante del riferimento da quelle con un solo ordine di soccorsi, anche se la missione fallisce.
+#Sette sere per ciascuna partita
+|Misura nei centri scelti|Senza ordine|Con soccorsi
+|Sfollati presenti, giornate-persona|3.838|3.888
+|Con ospitante, giornate-persona|935|1.276
+|Senza ospitante, giornate-persona|2.903|2.612
+|Bisogno di tutti gli sfollati, punti|277.640|243.393
+|Offerte bloccate, giornate-nucleo|1.316|1.750
+|Posti idonei liberi, giornate-nucleo|99|91
+|Carico dei nuclei, punti|16.392|19.041
+Su 32 coppie valide, 17 cali, 10 parità e 5 aumenti. Mediana −1 giornata, media −9,09375. Gli estremi sono −48 a Paranos (seme 39026) e +40 a Carrillos (39029). Dei 32 invii, 21 riescono e 11 falliscono.
+!La regola fissata prima della prova richiedeva almeno 24 cali e una mediana pari o inferiore a −7 giornate. Per l’esito opposto servivano almeno 24 aumenti e una mediana di almeno +7. Nessuna delle due soglie è stata raggiunta.
+#Una giornata senza ospitante
+Questo dato non misura richieste respinte o persone senza riparo. Le presenze cambiano. A Carrillos le giornate di sfollamento salgono da 69 a 117, quelle con ospitante da 43 a 51 e quelle senza da 26 a 66.
+Il carico è attivo in entrambe le copie. Il confronto riguarda un ordine nel simulatore. Le soglie esprimono un obiettivo di gioco. Dati e procedura sono in docs/SOSTEGNO.md.

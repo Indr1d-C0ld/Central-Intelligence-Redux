@@ -292,7 +292,7 @@ void UI::testRun(const fs::path &gallery) {
     const bool previousContacts = world.config.contacts;
     press("setup");
     press("defaults");
-    check(setup.sandbox && !setup.contacts && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts && !setup.hosting, "sandbox defaults");
+    check(setup.sandbox && !setup.contacts && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts && !setup.hosting && !setup.hostLoad, "sandbox defaults");
     press("coordination");
     check(setup.coordination && !setup.contacts && !setup.households, "independent deployment");
     draw();
@@ -309,13 +309,15 @@ void UI::testRun(const fs::path &gallery) {
     for (int expected : {1, 2, 0, 1}) {
         press("households");
         check(setup.households == expected, "households cycle");
-        if (expected == 1)
+        if (expected == 1) {
             press("hosting");
-        check(setup.hosting == bool(expected), "hosting selection");
+            press("hostLoad");
+        }
+        check(setup.hosting == bool(expected) && setup.hostLoad == bool(expected), "hosting selection");
     }
     press("contacts");
     draw();
-    check(!setup.hosting && !setup.households && !setup.provenance && !setup.mutual && !setup.shifts &&
+    check(!setup.hostLoad && !setup.hosting && !setup.households && !setup.provenance && !setup.mutual && !setup.shifts &&
               std::none_of(buttons.begin(), buttons.end(), [](auto &b) { return b.id == "households"; }),
           "households hidden");
     press("contacts");
@@ -324,8 +326,13 @@ void UI::testRun(const fs::path &gallery) {
     press("mutual");
     press("shifts");
     press("hosting");
+    press("hostLoad");
+    press("hosting");
+    check(!setup.hostLoad, "load reset");
+    press("hosting");
+    press("hostLoad");
     press("campaign");
-    check(!setup.contacts && !setup.households && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts && !setup.hosting, "campaign defaults");
+    check(!setup.contacts && !setup.households && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts && !setup.hosting && !setup.hostLoad, "campaign defaults");
     press("sandbox");
     press("contacts");
     press("households");
@@ -370,6 +377,8 @@ void UI::testRun(const fs::path &gallery) {
         press("households");
     if (initialConfig.hosting)
         press("hosting");
+    if (initialConfig.hostLoad)
+        press("hostLoad");
     press("start");
     press("continue");
     check(world.config.sandbox && world.config.contacts &&
@@ -380,7 +389,7 @@ void UI::testRun(const fs::path &gallery) {
     key(SDLK_F5);
     string version;
     std::ifstream(data / "partita2.sav") >> version;
-    check(version == (initialConfig.hosting ? "SAO_11" : initialConfig.shifts ? "SAO_10" : initialConfig.mutual ? "SAO_9" : initialConfig.provenance ? "SAO_8" : initialConfig.coordination ? "SAO_7" : initialConfig.households ? "SAO_6" : "SAO_5"),
+    check(version == (initialConfig.hostLoad ? "SAO_12" : initialConfig.hosting ? "SAO_11" : initialConfig.shifts ? "SAO_10" : initialConfig.mutual ? "SAO_9" : initialConfig.provenance ? "SAO_8" : initialConfig.coordination ? "SAO_7" : initialConfig.households ? "SAO_6" : "SAO_5"),
           "contacts save");
     press("setup");
     press("campaign");
@@ -395,7 +404,7 @@ void UI::testRun(const fs::path &gallery) {
     key(SDLK_F9);
     check(world.day == saved.day && world.config.contacts && world.english != saved.english &&
               world.config.coordination == initialConfig.coordination &&
-              world.config.hosting == initialConfig.hosting &&
+              world.config.hosting == initialConfig.hosting && world.config.hostLoad == initialConfig.hostLoad &&
               world.config.shifts == initialConfig.shifts &&
               world.config.mutual == initialConfig.mutual &&
               world.config.provenance == initialConfig.provenance &&
@@ -413,7 +422,8 @@ void UI::testRun(const fs::path &gallery) {
         check(p.aidPartner == q.aidPartner && p.aidBefore == q.aidBefore && p.aidDelta == q.aidDelta &&
                   p.aidReceived == q.aidReceived && p.aidGiven == q.aidGiven, "restored aid");
         check(p.hostPartner == q.hostPartner && p.hostDays == q.hostDays && p.hostRest == q.hostRest &&
-              p.hostTotal == q.hostTotal && p.hostDelta == q.hostDelta, "restored hosting");
+              p.hostTotal == q.hostTotal && p.hostDelta == q.hostDelta && p.hostLoad == q.hostLoad &&
+              p.hostChoice == q.hostChoice, "restored hosting");
         check(p.shiftFrom == q.shiftFrom && p.shiftDay == q.shiftDay && p.shiftCount == q.shiftCount,
               "restored shifts");
         check(p.contacts == q.contacts && p.influence == q.influence && p.returnBias == q.returnBias,
@@ -1017,6 +1027,73 @@ void UI::testRun(const fs::path &gallery) {
             }
             key(SDLK_RETURN);
             check(showHosting && hostDist == 0, "hosting keyboard");
+            draw();
+            check(std::any_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "hostLoadList"; })
+                      == initialConfig.hostLoad, "household load access");
+            if (initialConfig.hostLoad) {
+                // Il massimo si calcola sulla decisione di oggi, non sul valore di domani.
+                press("hostLoadList");
+                press("hostLoadMax");
+                shot("31-carico");
+                const int peak = loadDist;
+                // La previsione resta fissa tra le due lingue e tutte le sere.
+                draw();
+                for (size_t i = 0; i < buttons.size(); ++i) {
+                    key(SDLK_TAB);
+                    if (buttons.at(focus).id == "support")
+                        break;
+                }
+                check(focus >= 0 && buttons.at(focus).id == "support", "support keyboard");
+                key(SDLK_RETURN);
+                shot("32-sostegno");
+                check(showSupport && !supportDay && support.available && support.days == 7, "support totals");
+                const auto forecastLoad = support;
+                const int funds = world.budget;
+                key(SDLK_LEFT);
+                check(supportDay == 7, "support last");
+                key(SDLK_L);
+                press("supportNext");
+                check(supportDay == 1, "support first");
+                press("supportPrev");
+                press("supportTotals");
+                key(SDLK_L);
+                key(SDLK_RIGHT);
+                check(supportDay == 1 && support == forecastLoad && world.rng == prior, "support unchanged");
+                if (support.branches[1].available) {
+                    press("supportOrder");
+                    check(page == Page::Orders && action == 3 && agent == 2 && dist == peak &&
+                          world.budget == funds && world.rng == prior, "support prepare");
+                    key(SDLK_ESCAPE);
+                    check(page == Page::Brief && showSupport && supportDay == 1 && dist == 0 &&
+                          world.budget == funds && world.rng == prior, "support cancel");
+                }
+                key(SDLK_ESCAPE);
+                check(!showSupport && showLoad && loadDist == peak && !loadPage, "support back");
+                std::array<int, 26> blocked{};
+                for (const auto &p : world.people)
+                    if (p.hostChoice == 2)
+                        ++blocked[p.home];
+                check(showLoad && peak == int(std::max_element(blocked.begin(), blocked.end()) - blocked.begin()),
+                      "household load maximum");
+                if (families[peak].size() > 7) {
+                    key(SDLK_DOWN);
+                    check(loadPage == 1, "household load page");
+                    press("support");
+                    press("supportBack");
+                    check(showLoad && !showSupport && loadPage == 1 && loadDist == peak, "support restore page");
+                    press("hostLoadUp");
+                }
+                key(SDLK_L);
+                key(SDLK_LEFT);
+                check(loadDist == (peak + 25) % 26 && loadPage == 0, "household load previous");
+                press("hostLoadNext");
+                key(SDLK_L);
+                check(loadDist == peak, "household load next");
+                key(SDLK_ESCAPE);
+                check(!showLoad && showHosting && !hostDist && !hostPage && world.rng == prior, "household load back");
+                press("hostLoadList");
+                press("hostLoadBack");
+            }
             if (islandGuests)
                 press("hostingMax");
             shot("28-ospitalita");
@@ -1069,6 +1146,19 @@ void UI::testRun(const fs::path &gallery) {
             key(SDLK_D);
             press("hostingList");
             check(hosts == previous, "hosting pairs restored");
+            if (initialConfig.hostLoad) {
+                press("hostLoadList");
+                const auto recorded = choices;
+                key(SDLK_F5);
+                key(SDLK_L);
+                key(SDLK_F9);
+                key(SDLK_D);
+                press("hostingList");
+                press("hostLoadList");
+                check(choices == recorded && world.rng == prior && world.day == 31, "load saved choices");
+                key(SDLK_L);
+                press("hostLoadBack");
+            }
             press("hostingBack");
             press("continue");
             // Verifica l'invio su una copia senza sovrascrivere i salvataggi.
@@ -1104,6 +1194,96 @@ void UI::testRun(const fs::path &gallery) {
                           world.agents[2].busy > 0 && world.day == 31, "hosting relief confirmed");
                 }
             }
+            if (initialConfig.hostLoad) {
+                // Il confronto resta accessibile anche con agente occupato e
+                // senza sfollati. Non scrivere le prove d'invio negli archivi.
+                world = oldWorld;
+                dist = oldDist;
+                key(SDLK_D);
+                press("hostingList");
+                press("hostLoadList");
+                press("hostLoadMax");
+                const int peak = loadDist;
+                press("support");
+                if (support.branches[1].available) {
+                    const int cost = support.branches[1].cost;
+                    press("supportOrder");
+                    press("confirm");
+                    check(page == Page::Map && world.budget == oldWorld.budget - cost &&
+                          world.agents[2].busy > 0 && world.agents[2].target == peak && world.day == 31,
+                          "support confirmed");
+                } else
+                    openPage(Page::Map);
+                key(SDLK_D);
+                press("hostingList");
+                press("hostLoadList");
+                press("hostLoadMax");
+                press("support");
+                draw();
+                check(!support.branches[1].available && support.branches[0].available &&
+                      std::none_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "supportOrder"; }),
+                      "support unavailable");
+                openPage(Page::Map);
+                world = World(initialConfig);
+                dist = 0;
+                key(SDLK_D);
+                press("hostingList");
+                press("hostLoadList");
+                press("support");
+                check(showSupport && support.branches[0].days[0].displaced == 0, "support before displacement");
+                openPage(Page::Map);
+            }
+            // Partita illustrativa separata, senza scritture negli slot del collaudo.
+            Config demo;
+            demo.seed = 38007;
+            demo.sandbox = demo.contacts = demo.hosting = true;
+            demo.households = 2;
+            demo.crisis = 72;
+            demo.rumors = 80;
+            demo.repression = 78;
+            demo.budget = 165;
+            world = World(demo);
+            world.advance(30);
+            const auto prior31 = world.rng;
+            dist = 0;
+            key(SDLK_D);
+            press("hostingList");
+            press("hostingMax");
+            press("hostRelief");
+            press("returns");
+            check(showReturns && returnIndex == 0 && hostDist == 9 && hostRelief.members == 17 &&
+                  hostRelief.branches[0].paths[0].person == 434, "returns first");
+            const auto routes = hostRelief;
+            shot("30-rientri");
+            key(SDLK_DOWN);
+            check(returnIndex == 0 && until, "returns repeat");
+            press("returnNext");
+            check(returnIndex == 1, "returns next");
+            key(SDLK_LEFT);
+            key(SDLK_UP);
+            check(routes.branches[0].paths[returnIndex].person == 447, "returns find");
+            key(SDLK_L);
+            press("findDeparture");
+            key(SDLK_L);
+            check(returnIndex == 0 && showReturns, "returns departure");
+            key(SDLK_ESCAPE);
+            check(!showReturns && showHostRelief && hostDist == 9 && hostRelief == routes &&
+                  prior31 == world.rng && world.day == 31, "returns escape");
+            press("returns");
+            press("returnsBack");
+            openPage(Page::Map);
+            // Senza fondi rimangono consultabili tutti i percorsi senza ordine.
+            world.budget = 0;
+            key(SDLK_D);
+            press("hostingList");
+            press("hostingMax");
+            press("hostRelief");
+            press("returns");
+            key(SDLK_RIGHT);
+            press("findReturn");
+            check(showReturns && hostRelief.branches[1].paths.empty() && prior31 == world.rng,
+                  "returns unavailable");
+            openPage(Page::Map);
             world = oldWorld;
             dist = oldDist;
             agent = oldAgent;

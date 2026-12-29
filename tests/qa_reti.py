@@ -197,7 +197,7 @@ for lingua in ("it","en"):
         assert visita.read_bytes()==confronto.read_bytes(), (nome, lingua, "Separazioni")
         visita = Path("qa/prove/ci19c") / f"{nome}-{lingua}.bmp"
         assert visita.read_bytes()==previsione.read_bytes(), (nome, lingua, "Previsione")
-print("Gallerie 14/17/21/19/21/27/21 | Giornata, Traccia, Provenienza, Ascolto, Nucleo, Separazioni, Previsione, Continuità e Lettura identiche alle visite indipendenti.")
+print("Gallerie 14/17/21/19/21/27/22/24 | Giornata, Traccia, Provenienza, Ascolto, Nucleo, Separazioni, Previsione, Continuità e Lettura identiche alle visite indipendenti.")
 
 # CI-45C. Ospitalità si aggiunge alla galleria dei Nuclei.
 assert chiavi(Path("scenari/ospitalita.cfg")) == sorted(chiavi(Path("scenari/nuclei.cfg")) + ["hosting=1"])
@@ -205,12 +205,15 @@ for lingua in ("it","en"):
     destinazione = Path("qa/prove/ci45c") / f"galleria-{lingua}"
     ospitalita = destinazione / "28-ospitalita.bmp"
     soccorsi = destinazione / "29-soccorsi.bmp"
+    rientri = destinazione / "30-rientri.bmp"
+    rientri.unlink(missing_ok=True)
     soccorsi.unlink(missing_ok=True)
     ospitalita.unlink(missing_ok=True)
     programma(lingua, Path("scenari/ospitalita.cfg"), "--gallery", destinazione)
     nucleo = base / f"galleria-nuclei-{lingua}"
-    assert {p.name for p in destinazione.glob("*.bmp")} == {p.name for p in nucleo.glob("*.bmp")} | {ospitalita.name, soccorsi.name}
-    assert len(list(destinazione.glob("*.bmp"))) == 21 and soccorsi.read_bytes() != ospitalita.read_bytes()
+    assert {p.name for p in destinazione.glob("*.bmp")} == {p.name for p in nucleo.glob("*.bmp")} | {ospitalita.name, soccorsi.name, rientri.name}
+    assert len(list(destinazione.glob("*.bmp"))) == 22
+    assert len({p.read_bytes() for p in (ospitalita, soccorsi, rientri)}) == 3
     for immagine in destinazione.glob("*.bmp"):
         assert struct.unpack_from("<iiHHI", immagine.read_bytes(), 18)==(960,540,1,8,0)
     for slot in (1,2,3):
@@ -221,7 +224,34 @@ for lingua in ("it","en"):
         path = dati / f"ospitalita-errore-{n}.cfg"
         path.write_text(errore+"\n")
         programma(lingua, path, "--days", 1, valido=False)
-print("Ospitalità e Soccorsi | 21 immagini e tre archivi SAO_11 in ogni lingua.")
+print("Ospitalità, Soccorsi e Rientri | 22 immagini e tre archivi SAO_11 in ogni lingua.")
+
+# CI-50C. Variante Carico, isolata dal precedente profilo SAO_11.
+assert chiavi(Path("scenari/carico.cfg")) == sorted(chiavi(Path("scenari/ospitalita.cfg")) + ["host_load=1"])
+for lingua in ("it","en"):
+    destinazione = Path("qa/prove/ci50c") / f"galleria-{lingua}"
+    carico = destinazione / "31-carico.bmp"
+    sostegno = destinazione / "32-sostegno.bmp"
+    sostegno.unlink(missing_ok=True)
+    carico.unlink(missing_ok=True)
+    for slot in (1,2,3):
+        (dati / lingua / "test-ui" / f"partita{slot}.sav").unlink(missing_ok=True)
+    programma(lingua, Path("scenari/carico.cfg"), "--gallery", destinazione)
+    precedente = Path("qa/prove/ci45c") / f"galleria-{lingua}"
+    assert {p.name for p in destinazione.glob("*.bmp")} == {p.name for p in precedente.glob("*.bmp")} | {carico.name, sostegno.name}
+    assert len(list(destinazione.glob("*.bmp")))==24 and sostegno.read_bytes()!=carico.read_bytes()
+    assert carico.read_bytes()!=(destinazione/"28-ospitalita.bmp").read_bytes()
+    for immagine in destinazione.glob("*.bmp"):
+        assert struct.unpack_from("<iiHHI", immagine.read_bytes(), 18)==(960,540,1,8,0)
+    for slot in (1,2,3):
+        archivio = dati / lingua / "test-ui" / f"partita{slot}.sav"
+        assert archivio.read_bytes().startswith(b"SAO_12 "), (lingua,slot)
+    for n, errore in enumerate(("host_load=1", "sandbox=1\ncontacts=1\nhouseholds=2\nhost_load=1",
+                               "sandbox=1\ncontacts=1\nhouseholds=1\nhosting=1\nhost_load=2")):
+        path = dati / f"carico-errore-{n}.cfg"
+        path.write_text(errore+"\n")
+        programma(lingua, path, "--days", 1, valido=False)
+print("Carico e Sostegno | 24 immagini e tre archivi SAO_12 in ogni lingua.")
 
 # CI-17C. Le nove misure dopo seme e politica derivano dalle chiusure
 # giornaliere di qa_separazioni.cpp. Il file esportato è controllato per intero.

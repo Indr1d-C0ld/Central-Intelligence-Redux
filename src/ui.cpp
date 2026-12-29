@@ -77,7 +77,22 @@ void UI::key(SDL_Keycode k) {
     if (k == SDLK_ESCAPE) {
         // Il registro appartiene al profilo. Chiuderlo non consuma la
         // cronologia delle visite alle fonti personali.
-        if (page == Page::Brief && showHostRelief)
+        if (page == Page::Orders && orderFromSupport) {
+            // Esc restituisce il confronto esatto. L'ordine non è stato
+            // confermato e il tempo è rimasto fermo.
+            dist = supportOrigin;
+            agent = supportAgent;
+            action = supportAction;
+            openPage(Page::Brief);
+            showHosting = showLoad = showSupport = true;
+        } else if (page == Page::Brief && showSupport)
+            showSupport = false;
+        else if (page == Page::Brief && showLoad)
+            showLoad = false;
+        else if (page == Page::Brief && showReturns) {
+            showReturns = false;
+            until = 0;
+        } else if (page == Page::Brief && showHostRelief)
             showHostRelief = false;
         else if (page == Page::Brief && showHosting)
             showHosting = false;
@@ -129,6 +144,21 @@ void UI::key(SDL_Keycode k) {
     }
     if (k == SDLK_F1) {
         openPage(Page::Help);
+        return;
+    }
+    if (showSupport && (k == SDLK_LEFT || k == SDLK_RIGHT || k == SDLK_UP || k == SDLK_DOWN)) {
+        if (k == SDLK_LEFT || k == SDLK_RIGHT)
+            browseSupport(k == SDLK_LEFT ? -1 : 1);
+        else
+            supportDay = 0;
+        return;
+    }
+    if (showLoad && (k == SDLK_LEFT || k == SDLK_RIGHT || k == SDLK_UP || k == SDLK_DOWN)) {
+        browseLoad((k == SDLK_RIGHT) - (k == SDLK_LEFT), (k == SDLK_DOWN) - (k == SDLK_UP));
+        return;
+    }
+    if (showReturns && (k == SDLK_LEFT || k == SDLK_RIGHT || k == SDLK_UP || k == SDLK_DOWN)) {
+        browseReturns(k == SDLK_LEFT ? -1 : 1, k == SDLK_UP ? 1 : k == SDLK_DOWN ? 2 : 0);
         return;
     }
     if (showHosting && !showHostRelief && (k == SDLK_LEFT || k == SDLK_RIGHT || k == SDLK_UP || k == SDLK_DOWN)) {
@@ -340,7 +370,9 @@ void UI::header() {
     const bool compact = mode || deployment;
     text(compact ? 65 : 68, 30, deployment ? "Sao Madrigal" : "SAO MADRIGAL", gold, 0, 140, compact ? 0 : 1);
     rect(deployment ? 153 : mode ? 167 : 186, 30, 1, 7, 9);
-    if (world.config.coordination) {
+    if (world.config.hostLoad)
+        text(deployment ? 158 : 173, 30, t("Ospitalità / Carico", "Hosting / Load"), green, 0, 140);
+    else if (world.config.coordination) {
         const auto model = mode == 2 ? t("Influenza", "Influence")
                            : mode == 1 ? t("Osserva", "Observe")
                            : world.config.contacts ? t("Legami", "Ties")
