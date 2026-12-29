@@ -1038,7 +1038,7 @@ void UI::setupForm() {
         117, 104, 360, 29, t("Campagna", "Campaign"),
         [this] {
             setup.sandbox = false;
-            setup.coordination = setup.review = false;
+            setup.coordination = setup.review = setup.bulletin = false;
             setup.contacts = setup.provenance = setup.mutual = setup.hostLoad = setup.hosting = setup.shifts = false;
             setup.households = 0;
         },
@@ -1048,7 +1048,12 @@ void UI::setupForm() {
         "sandbox", setup.sandbox ? 1 : 0);
     paragraph(
         117, 148, 705,
-        setup.review
+        setup.bulletin
+            ? t("Bollettino attivo. Dal giorno 1, ogni tre giorni, conserva le stime dei 26 centri.\n"
+                "Confrontale con i dati odierni in Stato locale. Premi B per disattivare.",
+                "Bulletin on. From day 1, estimates for all 26 settlements are recorded every three days.\n"
+                "Compare them with today's figures in Local status. Press B to disable.")
+        : setup.review
             ? t("Rinvio. Un patto in crisi resta in vigore per altre tre chiusure.\n"
                 "Il consiglio lo revoca se la tensione supera 82 o il consenso scende sotto il 24%.",
                 "Review. A pact in crisis stays in force for three more days.\n"
@@ -1183,11 +1188,14 @@ void UI::setupForm() {
     if (setup.sandbox)
         button(369, 428, 175, 32, t("Rinvio   ", "Review   ") + (setup.review ? t("Sì", "Yes") : "No"),
                [this] { setup.review = !setup.review; }, "review", setup.review ? 1 : 0);
+    if (setup.sandbox && setup.bulletin)
+        button(556, 428, 135, 32, t("B Bollettino Sì", "B Bulletin On"),
+               [this] { setup.bulletin = false; }, "bulletinToggle", 1, 0);
     button(
-        setup.sandbox ? 556 : 369, 428, setup.sandbox ? 286 : 473, 32, t("Inizia partita", "Start game"),
+        setup.bulletin ? 699 : setup.sandbox ? 556 : 369, 428, setup.bulletin ? 143 : setup.sandbox ? 286 : 473, 32, t("Inizia partita", "Start game"),
         [this] {
             if (!setup.sandbox) {
-                setup.coordination = setup.review = false;
+                setup.coordination = setup.review = setup.bulletin = false;
                 setup.contacts = false;
             }
             if (!setup.contacts) {
@@ -1547,6 +1555,7 @@ void UI::brief() {
         right(831, 159,
               (world.config.households ? householdMode(world.config.households)
               : world.config.contacts ? t("Legami personali", "Personal ties")
+              : world.config.bulletin ? t("Bollettino", "Bulletin")
                                       : t("Classico", "Classic")) +
                   (world.config.coordination ? t(" + Presidi", " + Deployment") : ""),
               gold);
@@ -1725,6 +1734,7 @@ void UI::compare() {
            t("LABORATORIO   /   CONFRONTO   /   ", "SANDBOX   /   COMPARISON   /   ") +
                (world.config.households ? householdMode(world.config.households)
                 : world.config.contacts ? t("LEGAMI PERSONALI", "PERSONAL TIES")
+                : world.config.bulletin ? t("BOLLETTINO", "BULLETIN")
                                         : t("CLASSICO", "CLASSIC")) +
                (world.config.coordination ? t(" + Presidi", " + Deployment") : ""));
     if (world.config.households) {
@@ -2120,6 +2130,14 @@ void UI::workforcePanel() {
 }
 
 void UI::local() {
+    if (showBulletin && world.config.bulletin && world.config.sandbox) {
+        bulletinPanel();
+        return;
+    }
+    if (showIntel && !world.config.sandbox) {
+        intelPanel();
+        return;
+    }
     if (showWorkforce && work.available) {
         workforcePanel();
         return;
@@ -2169,19 +2187,28 @@ void UI::local() {
     paragraph(116, 367, 720, links, ivory);
     if (world.config.sandbox && world.day > 1)
         button(302, 334, 171, 27, t("Lavoro locale", "Local work"), [this] { readWork(dist); }, "workforce", 1);
+    if (world.config.bulletin && world.config.sandbox)
+        button(490, 324, 169, 31, t("Bollettino", "Bulletin"), [this] { showBulletin = true; }, "bulletin", 1);
+    // Con entrambe le opzioni, quattro pulsanti sotto i collegamenti.
+    const bool four = world.config.bulletin && world.config.mutual;
     if (world.config.mutual)
-        button(490, 324, 169, 31, t("Richieste", "Requests"), [this] { readRequests(dist); }, "requests", 2);
+        button(four ? 117 : 490, four ? 427 : 324, 169, 31, t("Richieste", "Requests"), [this] { readRequests(dist); }, "requests", 2);
+    if (!world.config.sandbox)
+        button(598, 324, 236, 31, t("Fonti", "Intel"), [this] {
+            intelReport = world.reportBounds(dist);
+            showIntel = intelReport.available && !intelReport.exact;
+        }, "intel", 1);
     if (world.config.sandbox && world.day < 1000000)
-        button(world.config.mutual ? 665 : 598, 324, world.config.mutual ? 169 : 236, 31, t("Continuità", "Continuity"), [this] {
+        button((world.config.mutual || world.config.bulletin) ? 665 : 598, 324, (world.config.mutual || world.config.bulletin) ? 169 : 236, 31, t("Continuità", "Continuity"), [this] {
             // Un unico esperimento per i 26 centri, senza altri ordini.
             continuity = world.serviceOutlook();
             continuityDist = dist;
             continuityDay = -1;
             showContinuity = !continuity[dist].days.empty();
         }, "continuity", 1);
-    button(117, 427, 236, 31, t("Persone", "People"), [this] { openPage(Page::People); }, "localpeople");
-    button(361, 427, 236, 31, t("Carta", "Map"), [this] { openPage(Page::Map); });
-    button(605, 427, 236, 31, t("Ordini", "Orders"), [this] { openPage(Page::Orders); }, "give", 2);
+    button(four ? 298 : 117, 427, four ? 170 : 236, 31, t("Persone", "People"), [this] { openPage(Page::People); }, "localpeople");
+    button(four ? 480 : 361, 427, four ? 170 : 236, 31, t("Carta", "Map"), [this] { openPage(Page::Map); });
+    button(four ? 662 : 605, 427, four ? 179 : 236, 31, t("Ordini", "Orders"), [this] { openPage(Page::Orders); }, "give", 2);
 }
 
 // Una colonna per ogni chiusura futura, senza interpolazioni né estrapolazioni.
@@ -2906,4 +2933,106 @@ void UI::durationPanel() {
     button(49, 455, 180, 30, t("Rinvio", "Review"), [this] { showDuration = false; }, "durationBack", 1);
     right(909, 464, t("Differenza   /   Rinvio meno revoca immediata",
                       "Difference   /   Review minus immediate revocation"), cyan);
+}
+
+// Il disegno dipende solo dal rapporto pubblico. A parità di stime e di
+// qualità delle fonti non deve cambiare nemmeno un pixel dei sei grafici.
+void UI::intelPanel() {
+    dialog(900, 486, t("FONTI   /   ", "INTEL   /   ") + name(dist) +
+           t("      Giorno ", "      Day ") + to_string(world.day));
+    copy(49, 78, 278, 70, views[dist]);
+    text(348, 81, t("Qualità delle fonti   ", "Intel quality   ") + pc(intelReport.intel), gold, 2);
+    text(348, 108, t("La tacca segna la stima del rapporto.",
+                     "The marker shows the reported estimate."), ivory);
+    text(348, 131, t("Il tratteggio indica la fascia, estremi inclusi.",
+                     "Hatching marks the range, including both endpoints."), cyan);
+    rect(49, 164, 860, 26, 1);
+    text(61, 172, t("Indicatore", "Indicator"), muted);
+    right(263, 172, t("Stima", "Estimate"), gold);
+    center(361, 172, t("Fascia", "Range"), cyan);
+    constexpr int start = 471, step = 4;
+    for (int n = 0; n <= 100; n += 25)
+        center(start + n * step, 172, to_string(n), muted);
+    const string labels[] = {t("Opposizione", "Opposition"), t("Tensione", "Tension"),
+                             t("Servizi", "Services"), t("Scorte", "Supplies"),
+                             t("Danni", "Damage"), t("Voci", "Rumours")};
+    for (int j = 0; j < 6; ++j) {
+        const auto &band = intelReport.bands[j];
+        const int y = 193 + j * 35, lo = start + step * band.low;
+        const int hi = start + step * band.high, value = start + step * band.estimate;
+        rect(49, y, 860, 32, 2);
+        text(61, y + 11, labels[j], ivory);
+        right(263, y + 11, pc(band.estimate), gold);
+        center(361, y + 11, pc(band.low) + "  -  " + pc(band.high), cyan);
+        rect(start, y + 15, 401, 2, 8);
+        for (int n = 0; n <= 100; n += 5) {
+            const int h = n % 25 ? 3 : 6;
+            rect(start + n * step, y + 16 - h, 1, 2 * h, n % 25 ? 7 : muted);
+        }
+        // Estremi e stima possono coincidere, specialmente a 0 e 100.
+        rect(lo, y + 10, hi - lo + 1, 12, 25);
+        for (int x = lo; x <= hi; ++x)
+            for (int k = 0; k < 12; ++k)
+                if ((x + k) % 4 == 0)
+                    dot(x, y + 10 + k, cyan);
+        for (int edge : {lo, hi})
+            rect(edge, y + 8, 1, 16, ivory);
+        rect(value - 1, y + 5, 3, 22, gold);
+        for (int k = 0; k < 4; ++k)
+            rect(value - 4 + k, y + 4 + k, 9 - 2 * k, 1, gold);
+    }
+    text(49, 420, t("I limiti dipendono dalla qualità delle fonti e dalle voci stimate. Non indicano probabilità.",
+                    "Bounds depend on intel quality and estimated rumours. They do not indicate probabilities."), ivory);
+    button(49, 455, 220, 30, t("Stato locale", "Local status"), [this] { showIntel = false; }, "intelBack", 1);
+    right(909, 464, t("Campagna   /   Valori stimati", "Campaign   /   Estimated values"), muted);
+}
+
+// Il bollettino conserva le stime alla data di emissione. Solo la colonna
+// odierna viene letta dal rapporto esatto del laboratorio.
+void UI::bulletinPanel() {
+    const auto &old = world.bulletins[dist];
+    const auto today = world.report(dist);
+    const int now[] = {today.support, today.tension, today.services, today.supply, today.damage, today.rumors};
+    const int age = world.day - old.day;
+    dialog(900, 486, t("BOLLETTINO   /   ", "BULLETIN   /   ") + name(dist) +
+           t("      Giorno ", "      Day ") + to_string(world.day));
+    copy(49, 78, 278, 70, views[dist]);
+    text(348, 81, t("Emesso il giorno ", "Issued on day ") + to_string(old.day), gold, 2);
+    right(902, 82, t("Età   ", "Age   ") + to_string(age) +
+          (age == 1 ? t(" giorno", " day") : t(" giorni", " days")), ivory);
+    text(348, 109, t("Qualità delle fonti all'uscita   ", "Intel quality at issue   ") + pc(old.intel), ivory);
+    text(348, 132, old.day + 3 <= 1000000
+         ? t("Prossima uscita   Giorno ", "Next issue   Day ") + to_string(old.day + 3)
+         : t("Ultima uscita del calendario", "Final scheduled issue"), cyan);
+    rect(49, 164, 860, 26, 1);
+    text(61, 172, t("Indicatore", "Indicator"), muted);
+    right(309, 172, t("Stima", "Estimate"), gold);
+    right(438, 172, t("Oggi", "Today"), cyan);
+    right(572, 172, t("Scarto", "Gap"), ivory);
+    center(749, 172, t("Oggi meno stima, in punti", "Today minus estimate, points"), muted);
+    const string labels[] = {t("Opposizione", "Opposition"), t("Tensione", "Tension"),
+                             t("Servizi", "Services"), t("Scorte", "Supplies"),
+                             t("Danni", "Damage"), t("Voci", "Rumours")};
+    // La linea dello zero resta visibile anche quando i due dati coincidono.
+    for (int j = 0; j < 6; ++j) {
+        const int y = 193 + j * 35, delta = now[j] - old.estimates[j];
+        rect(49, y, 860, 32, 2);
+        text(61, y + 11, labels[j], ivory);
+        right(309, y + 11, pc(old.estimates[j]), gold);
+        right(438, y + 11, pc(now[j]), cyan);
+        right(572, y + 11, (delta > 0 ? "+" : "") + to_string(delta), ivory);
+        rect(609, y + 15, 281, 2, 8);
+        for (int n = -2; n <= 2; ++n)
+            rect(749 + n * 70, y + 11, 1, 10, muted);
+        const int x = 749 + (delta * 14 + (delta < 0 ? -5 : 5)) / 10;
+        if (delta)
+            rect(std::min(749, x), y + 10, std::abs(x - 749) + 1, 12, delta < 0 ? gold : cyan);
+        rect(749, y + 6, 1, 20, ivory);
+    }
+    text(49, 413, t("Lo scarto può dipendere sia dall'errore di stima sia dai cambiamenti dopo l'uscita.",
+                    "The gap may reflect both estimation error and changes since the bulletin."), ivory);
+    text(49, 433, t("I dati odierni sono esatti. Il bollettino si aggiorna ogni tre giorni.",
+                    "Today's figures are exact. The bulletin updates every three days."), muted);
+    button(49, 458, 220, 30, t("Stato locale", "Local status"), [this] { showBulletin = false; }, "bulletinBack", 1);
+    right(909, 467, t("Laboratorio    /    Da -100 a +100 punti", "Sandbox    /    -100 to +100 points"), muted);
 }

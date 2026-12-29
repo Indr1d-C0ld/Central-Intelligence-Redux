@@ -34,6 +34,7 @@ struct Config {
     bool hosting = false; // ospitalità volontaria, solo laboratorio con nuclei
     bool review = false; // rinvio della revoca locale, solo in laboratorio
     bool hostLoad = false; // memoria del carico per nucleo, solo con ospitalità
+    bool bulletin = false; // stime datate di campagna, solo in laboratorio
     bool shifts = false; // turni di assistenza, solo laboratorio con legami
 };
 struct District {
@@ -98,6 +99,21 @@ struct Event {
 struct Stats {
     int day, support, tension, services, rumors, displaced, legitimacy, budget, pacts, transitions;
     int bySite, trade, trust, civilian;
+};
+struct Bulletin {
+    int day = 0, intel = 0;
+    std::array<int, 6> estimates{}; // opposizione, tensione, servizi, scorte, danni, voci
+    bool operator==(const Bulletin &) const = default;
+};
+struct ReportBand {
+    int estimate = 0, low = 0, high = 0;
+    bool operator==(const ReportBand &) const = default;
+};
+struct ReportBounds {
+    bool available = false, exact = false;
+    int intel = 0;
+    std::array<ReportBand, 6> bands{}; // consenso, tensione, servizi, scorte, danni, voci
+    bool operator==(const ReportBounds &) const = default;
 };
 struct ReportTrace {
     bool available = false; // contatto consultabile, anche prima della prima notizia
@@ -272,6 +288,7 @@ struct World {
     bool english;
     std::string otherOutcome;
     void setEnglish(bool enabled);
+    std::array<Bulletin, 26> bulletins{};
     std::vector<District> districts; // 26 centri, 0 parlamento, 24 palazzo
     std::vector<Person> people;
     std::array<Agent, 27> agents; // indice % 3 = politico, propaganda, militare
@@ -299,6 +316,7 @@ struct World {
     AidOutlook aidOutlook(int district) const; // dal giorno successivo, fino a sette giorni
     Stats stats() const;
     std::string objective() const;
+    ReportBounds reportBounds(int district) const; // estremi inclusi ricavati dal rapporto pubblico
     District report(int district) const; // stime per il giocatore, esatte in sandbox
     bool save(const std::string &path) const;
     bool load(const std::string &path); // fallimento senza modificare lo stato
@@ -313,6 +331,10 @@ struct World {
     std::vector<Effect> pending;
 
   private:
+    District campaignReport(int district) const;
+    Bulletin issue(int district) const;
+    void issueBulletins();
+    bool validBulletins() const;
     bool validReviews() const;
     bool validHosting() const;
     bool validHostLoad() const;

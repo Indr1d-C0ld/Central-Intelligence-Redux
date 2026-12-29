@@ -129,6 +129,11 @@ struct UI : Pixels {
     void openShifts();
     void browseShifts(int delta);
     void shiftsPanel();
+    bool showBulletin = false;
+    void bulletinPanel();
+    bool showIntel = false;
+    ci::ReportBounds intelReport;
+    void intelPanel();
     bool showWorkforce = false;
     ci::WorkSummary work;
     void readWork(int index);
@@ -178,7 +183,7 @@ struct UI : Pixels {
         subject = -1;
         orderFromSupport = showSupport = showLoad = showReturns = showHostRelief = showHosting = false;
         showFlows = showResponse = showHandovers = showDuration = showReview = showCouncils = showGovernment = false;
-        showRelief = showShifts = showWorkforce = false;
+        showRelief = showShifts = showIntel = showBulletin = showWorkforce = false;
         workOrigin = -1;
         showRequests = false;
         closeContinuity();

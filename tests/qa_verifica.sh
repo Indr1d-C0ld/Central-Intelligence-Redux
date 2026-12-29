@@ -153,6 +153,10 @@ cmp qa/prove/ci52c/qa/isola.csv qa/prove/ci52c/modello/isola.csv
 cp qa/prove/ci52c/qa/sostegno.csv qa/esiti/sostegno.csv
 cp qa/prove/ci52c/qa/isola.csv qa/esiti/sostegno-isola.csv
 echo "Sostegno ai nuclei, 64 alternative e 64 letture nazionali coincidenti." | tee qa/esiti/sostegno.txt
+# CI-59C. Limiti della campagna dai soli valori osservati e controllo del laboratorio.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_fonti.cpp qa/build/libmodello.a -o qa/fonti
+qa/fonti qa/prove/ci59c | tee qa/esiti/fonti.txt
+cp qa/prove/ci59c/fonti.csv qa/esiti/fonti.csv
 # CI-57C. Campione riservato. Conservare separati i risultati di studio e sviluppo.
 "${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_durata.cpp qa/build/libmodello.a -o qa/durata
 "${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/sim_durata.cpp qa/build/libmodello.a -o qa/sim_durata

@@ -58,6 +58,33 @@ for lingua in ("it", "en"):
         path = dati / f"errore-{n}.cfg"
         path.write_text(errore+"\n")
         programma(lingua, path, "--sandbox", "--days", 1, valido=False)
+    # La campagna espone soltanto le stime accessibili da Stato locale.
+    campagna = dati / lingua / "campagna"
+    classico = dati / lingua / "classico"
+    for destinazione, scenario in ((campagna, Path("scenari/sao.cfg")), (classico, controllo)):
+        (destinazione / "36-fonti.bmp").unlink(missing_ok=True)
+        programma(lingua, scenario, "--gallery", destinazione)
+    immagini = {f.name for f in classico.glob("*.bmp")}
+    assert len(immagini) == 14 and "36-fonti.bmp" not in immagini
+    assert {f.name for f in campagna.glob("*.bmp")} == immagini | {"36-fonti.bmp"}
+    fonti = (campagna / "36-fonti.bmp").read_bytes()
+    assert struct.unpack_from("<iiHHI", fonti, 18) == (960,540,1,8,0)
+    assert fonti != (campagna / "14-stato.bmp").read_bytes()
+    # La variante conserva data e stime nel formato SAO_14. Il confronto
+    # non usa i dati di una precedente esecuzione della galleria.
+    bollettino = dati / lingua / "bollettino"
+    scenario = Path("scenari/bollettino.cfg")
+    assert chiavi(scenario) == sorted(chiavi(controllo) + ["bulletin=1"])
+    (bollettino / "37-bollettino.bmp").unlink(missing_ok=True)
+    slots = [dati / lingua / "test-ui" / f"partita{i}.sav" for i in (1, 2)]
+    for slot in slots:
+        slot.unlink(missing_ok=True)
+    programma(lingua, scenario, "--gallery", bollettino)
+    assert {f.name for f in bollettino.glob("*.bmp")} == immagini | {"37-bollettino.bmp"}
+    figura = (bollettino / "37-bollettino.bmp").read_bytes()
+    assert struct.unpack_from("<iiHHI", figura, 18) == (960,540,1,8,0)
+    assert figura != (bollettino / "14-stato.bmp").read_bytes()
+    assert all(slot.read_bytes().startswith(b"SAO_14 ") for slot in slots)
     # Le tre schede personali devono provenire dalla sessione corrente.
     ascolto = dati/lingua/"galleria"/"17-ascolto.bmp"
     ascolto.unlink(missing_ok=True)
@@ -227,7 +254,7 @@ for lingua in ("it","en"):
         assert visita.read_bytes()==confronto.read_bytes(), (nome, lingua, "Separazioni")
         visita = Path("qa/prove/ci19c") / f"{nome}-{lingua}.bmp"
         assert visita.read_bytes()==previsione.read_bytes(), (nome, lingua, "Previsione")
-print("Gallerie 14/17/21/19/21/28/22/24/30 | Giornata, Traccia, Provenienza, Ascolto, Nucleo, Separazioni, Previsione, Continuità e Lettura identiche alle visite indipendenti.")
+print("Gallerie 15/14/15/17/21/19/21/28/22/24/30 | Giornata, Traccia, Provenienza, Ascolto, Nucleo, Separazioni, Previsione, Continuità e Lettura identiche alle visite indipendenti.")
 
 # CI-45C. Ospitalità si aggiunge alla galleria dei Nuclei.
 assert chiavi(Path("scenari/ospitalita.cfg")) == sorted(chiavi(Path("scenari/nuclei.cfg")) + ["hosting=1"])

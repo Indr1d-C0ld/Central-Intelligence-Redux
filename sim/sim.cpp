@@ -762,6 +762,8 @@ bool World::validReviews() const {
 World::World(Config c)
     : config(c), day(1), legitimacy(64), transitions(0), oppositionRules(false), english(language),
       rng(c.seed), crisisDays(0), stableDays(0), mandate(-1) {
+    if (config.bulletin && !config.sandbox)
+        throw std::invalid_argument(english ? "Bulletin requires the sandbox" : "Il bollettino richiede il laboratorio");
     if (config.review && !config.sandbox)
         throw std::invalid_argument(english ? "Review requires the sandbox" : "Il rinvio richiede il laboratorio");
     if (config.hostLoad && !config.hosting)
@@ -956,6 +958,8 @@ World::World(Config c)
     event(HQ, 0, "Il rivale chiede patti locali e un mandato per il Palazzo.",
           "The rival seeks local pacts and a mandate for the Palace.");
     history.push_back(stats());
+    if (config.bulletin)
+        issueBulletins();
 }
 Stats World::stats() const {
     Stats s{};
@@ -1005,9 +1009,43 @@ Stats World::stats() const {
 District World::report(int i) const {
     if (i < 0 || i >= N)
         return {};
+    return config.sandbox ? districts[i] : campaignReport(i);
+}
+Bulletin World::issue(int district) const {
+    // La stessa formula della campagna, senza cambiare modalità.
+    const auto d = campaignReport(district);
+    return {day, d.intel, {d.support, d.tension, d.services, d.supply, d.damage, d.rumors}};
+}
+void World::issueBulletins() {
+    // Una sola emissione alla chiusura del giorno 1 e poi ogni tre sere.
+    if ((day - 1) % 3 == 0)
+        for (int i = 0; i < N; ++i)
+            bulletins[i] = issue(i);
+}
+bool World::validBulletins() const {
+    if (day < 1 || day > 1000000)
+        return !config.bulletin;
+    const int issued = day - (day - 1) % 3;
+    for (int i = 0; i < N; ++i) {
+        const auto &b = bulletins[i];
+        if (!config.bulletin) {
+            if (b != Bulletin{})
+                return false;
+            continue;
+        }
+        if (b.day != issued || b.intel < 0 || b.intel > 100)
+            return false;
+        for (int value : b.estimates)
+            if (value < 0 || value > 100)
+                return false;
+        // La fotografia locale di emissione esiste ancora soltanto oggi.
+        if (issued == day && b != issue(i))
+            return false;
+    }
+    return true;
+}
+District World::campaignReport(int i) const {
     District d = districts[i];
-    if (config.sandbox)
-        return d;
     auto estimate = [&](int v, int channel) {
         int error = (100 - d.intel) * (80 + d.rumors) / 650;
         return pct(v + int(noise(config.seed, day / 3, i, channel) % unsigned(2 * error + 1)) - error);
@@ -1019,6 +1057,34 @@ District World::report(int i) const {
     d.rumors = estimate(d.rumors, 5);
     d.damage = estimate(d.damage, 6);
     return d;
+}
+ReportBounds World::reportBounds(int district) const {
+    ReportBounds result;
+    if (district < 0 || district >= N)
+        return result;
+    const auto d = report(district);
+    result.available = true;
+    result.exact = config.sandbox;
+    result.intel = d.intel;
+    const std::array<int, 6> estimates{d.support, d.tension, d.services, d.supply, d.damage, d.rumors};
+    auto error = [&](int rumors) { return (100 - d.intel) * (80 + rumors) / 650; };
+    // Per ogni intensità ipotetica delle voci, il valore pubblicato deve
+    // essere raggiungibile. Non si usa il tiro che ha prodotto il rapporto.
+    int maximum = 0;
+    if (!result.exact)
+        for (int rumors = 0; rumors <= 100; ++rumors) {
+            const int radius = error(rumors);
+            if (std::abs(rumors - d.rumors) <= radius)
+                maximum = std::max(maximum, radius);
+        }
+    for (size_t i = 0; i < estimates.size(); ++i) {
+        // Solo i danni sono stimati dopo la sostituzione delle voci
+        // nel rapporto. Anche in laboratorio la fascia è inclusiva.
+        const int radius = (i == 4 && !result.exact) ? error(d.rumors) : maximum;
+        const int value = estimates[i];
+        result.bands[i] = {value, pct(value - radius), pct(value + radius)};
+    }
+    return result;
 }
 string World::objective() const {
     if (config.sandbox)
@@ -1819,6 +1885,8 @@ void World::advanceDay(int subject, UnitForecast *forecast, CivilForecast *civil
         mutualAid(*this);
     government(decision, council);
     history.push_back(stats());
+    if (config.bulletin)
+        issueBulletins();
     if (history.size() > 7300)
         history.erase(history.begin(), history.begin() + 365);
 }

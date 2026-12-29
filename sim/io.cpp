@@ -13,6 +13,12 @@ namespace ci {
 namespace {
 using std::string;
 namespace fs = std::filesystem;
+template <class Archive, class W> void bulletinFields(Archive &f, W &w) {
+    for (auto &b : w.bulletins) {
+        auto &v = b.estimates;
+        f.line(b.day, b.intel, v[0], v[1], v[2], v[3], v[4], v[5]);
+    }
+}
 template <class Archive, class W> void reviewFields(Archive &f, W &w) {
     for (auto &d : w.districts)
         f.line(d.reviewDays);
@@ -70,7 +76,7 @@ bool valid(const Config &c, bool complete = true) {
         return false;
     if (complete && (c.provenance || c.mutual || c.shifts) && !c.contacts)
         return false;
-    if (complete && (c.contacts || c.coordination || c.review) && !c.sandbox)
+    if (complete && (c.contacts || c.coordination || c.review || c.bulletin) && !c.sandbox)
         return false;
     for (auto &d : c.local)
         for (int v : {d.support, d.services, d.rumors, d.supply, d.tension})
@@ -450,6 +456,8 @@ bool readConfig(const string &path, Config &config, string &error) {
             c.sandbox = n;
         else if (key == "contacts" && n <= 1)
             c.contacts = n;
+        else if (key == "bulletin" && n <= 1)
+            c.bulletin = n != 0;
         else if (key == "review" && n <= 1)
             c.review = n != 0;
         else if (key == "host_load" && n <= 1)
@@ -487,6 +495,8 @@ bool readConfig(const string &path, Config &config, string &error) {
     }
     if (in.bad() || keys.empty())
         return fail("Scenario illeggibile", "Unreadable scenario");
+    if (c.bulletin && !c.sandbox)
+        return fail("Il bollettino richiede il laboratorio", "Bulletin requires the sandbox");
     if (c.review && !c.sandbox)
         return fail("Il rinvio richiede il laboratorio", "Review requires the sandbox");
     if (c.hostLoad && !c.hosting)
@@ -515,15 +525,18 @@ bool readConfig(const string &path, Config &config, string &error) {
     return true;
 }
 bool World::save(const string &path) const {
-    if (!valid(config) || ((config.contacts || config.coordination || config.review) && !sane(*this)) ||
-        !validReviews() || !validHouseholds() ||
+    if (!valid(config) || ((config.contacts || config.coordination || config.review || config.bulletin) && !sane(*this)) ||
+        !validBulletins() || !validReviews() || !validHouseholds() ||
         !validAid() || !validHosting() || !validHostLoad() || !validShifts(*this))
         return false;
     Writer f;
     configFields(f, config);
     // SAO_7 dichiara indipendentemente i tre modelli. Le posizioni
     // district e previous sono già conservate nei campi di ciascuna persona.
-    if (config.review)
+    if (config.bulletin)
+        f.line(config.bulletin, config.review, config.hostLoad, config.hosting, config.shifts,
+               config.mutual, config.provenance, config.coordination, config.contacts, config.households);
+    else if (config.review)
         f.line(config.review, config.hostLoad, config.hosting, config.shifts, config.mutual,
                config.provenance, config.coordination, config.contacts, config.households);
     else if (config.hostLoad)
@@ -564,8 +577,10 @@ bool World::save(const string &path) const {
         loadFields(f, *this);
     if (config.review)
         reviewFields(f, *this);
+    if (config.bulletin)
+        bulletinFields(f, *this);
     auto data = f.stream.str();
-    const char *version = config.review ? "SAO_13 " : config.hostLoad ? "SAO_12 " : config.hosting ? "SAO_11 " : config.shifts ? "SAO_10 " : config.mutual ? "SAO_9 " : config.provenance ? "SAO_8 " : config.coordination ? "SAO_7 " : config.households ? "SAO_6 "
+    const char *version = config.bulletin ? "SAO_14 " : config.review ? "SAO_13 " : config.hostLoad ? "SAO_12 " : config.hosting ? "SAO_11 " : config.shifts ? "SAO_10 " : config.mutual ? "SAO_9 " : config.provenance ? "SAO_8 " : config.coordination ? "SAO_7 " : config.households ? "SAO_6 "
                            : config.contacts ? "SAO_5 " : "SAO_3 ";
     return writeFile(path, version + std::to_string(check(data)) + "\n" + data);
 }
@@ -580,19 +595,25 @@ bool World::load(const string &path) {
         if (!std::getline(file, magic))
             return false;
         string data((std::istreambuf_iterator<char>(file)), {});
+        const bool bulletin = magic.starts_with("SAO_14 ");
         const bool review = magic.starts_with("SAO_13 ");
         const bool hostLoad = magic.starts_with("SAO_12 ");
         const bool hosting = magic.starts_with("SAO_11 ");
-        const bool twoDigits = review || hostLoad || hosting || magic.starts_with("SAO_10 ");
+        const bool twoDigits = bulletin || review || hostLoad || hosting || magic.starts_with("SAO_10 ");
         if (file.bad() || magic.size() < 7 || !magic.starts_with("SAO_") ||
             (!twoDigits && (magic[4] < '2' || magic[4] > '9' || magic[5] != ' ')) ||
             magic.substr(twoDigits ? 7 : 6) != std::to_string(check(data)))
             return false;
-        const int version = review ? 13 : hostLoad ? 12 : hosting ? 11 : twoDigits ? 10 : magic[4] - '0';
+        const int version = bulletin ? 14 : review ? 13 : hostLoad ? 12 : hosting ? 11 : twoDigits ? 10 : magic[4] - '0';
         Reader f(data);
         Config c;
         configFields(f, c, version >= 3);
-        if (version == 13) {
+        if (version == 14) {
+            f.line(c.bulletin, c.review, c.hostLoad, c.hosting, c.shifts, c.mutual,
+                   c.provenance, c.coordination, c.contacts, c.households);
+            if (!c.bulletin)
+                return false;
+        } else if (version == 13) {
             f.line(c.review, c.hostLoad, c.hosting, c.shifts, c.mutual, c.provenance,
                    c.coordination, c.contacts, c.households);
             if (!c.review)
@@ -671,8 +692,10 @@ bool World::load(const string &path) {
             loadFields(f, candidate);
         if (c.review)
             reviewFields(f, candidate);
+        if (c.bulletin)
+            bulletinFields(f, candidate);
         f.stream >> std::ws;
-        if (!f.stream.eof() || !sane(candidate) || !candidate.validReviews() ||
+        if (!f.stream.eof() || !sane(candidate) || !candidate.validBulletins() || !candidate.validReviews() ||
             !candidate.validHouseholds() ||
             !candidate.validAid() || !candidate.validHosting() || !candidate.validHostLoad() || !validShifts(candidate))
             return false;

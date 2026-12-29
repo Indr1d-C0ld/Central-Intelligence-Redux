@@ -61,6 +61,75 @@ void UI::testRun(const fs::path &gallery) {
     shot("03-consenso");
     press("local");
     shot("14-stato");
+    check(std::any_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "bulletin"; }) ==
+              world.config.bulletin, "bulletin access");
+    if (world.config.bulletin) {
+        // La visita al G3 non aggiunge ordini e non modifica il resto della galleria.
+        const auto initial = world;
+        key(SDLK_ESCAPE);
+        days(2);
+        key(SDLK_I);
+        draw();
+        const auto rng = world.rng;
+        for (size_t i = 0; i < buttons.size(); ++i) {
+            key(SDLK_TAB);
+            if (buttons.at(focus).id == "bulletin")
+                break;
+        }
+        check(focus >= 0 && buttons.at(focus).id == "bulletin", "bulletin keyboard");
+        key(SDLK_RETURN);
+        shot("37-bollettino");
+        check(showBulletin && world.day == 3 && dist == 6 && world.bulletins[dist].day == 1 &&
+              world.bulletins == initial.bulletins, "bulletin on day three");
+        key(SDLK_L);
+        draw();
+        key(SDLK_L);
+        key(SDLK_ESCAPE);
+        check(page == Page::Local && !showBulletin, "bulletin escape");
+        press("bulletin");
+        press("bulletinBack");
+        check(page == Page::Local && !showBulletin && world.rng == rng && world.day == 3 &&
+              world.pending.empty() && world.bulletins == initial.bulletins, "bulletin read only");
+        world = initial;
+        draw();
+    }
+    check(std::any_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "intel"; }) ==
+              !world.config.sandbox, "intel access");
+    if (!world.config.sandbox) {
+        const auto rng = world.rng;
+        const auto funds = world.budget;
+        const auto pendingCount = world.pending.size();
+        const auto report = world.report(dist);
+        const int shown[] = {report.support, report.tension, report.services,
+                             report.supply, report.damage, report.rumors};
+        for (size_t i = 0; i < buttons.size(); ++i) {
+            key(SDLK_TAB);
+            if (buttons.at(focus).id == "intel")
+                break;
+        }
+        check(focus >= 0 && buttons.at(focus).id == "intel", "intel keyboard");
+        key(SDLK_RETURN);
+        shot("36-fonti");
+        check(showIntel && intelReport.available && !intelReport.exact &&
+              intelReport.intel == report.intel, "campaign intel");
+        const auto bounds = intelReport;
+        for (int i = 0; i < 6; ++i) {
+            const auto &band = bounds.bands[i];
+            check(shown[i] == band.estimate && 0 <= band.low && band.low <= band.estimate &&
+                  band.estimate <= band.high && band.high <= 100, "reported interval");
+        }
+        key(SDLK_L);
+        draw();
+        key(SDLK_L);
+        key(SDLK_ESCAPE);
+        check(page == Page::Local && !showIntel && intelReport == bounds && dist == 6, "intel escape");
+        press("intel");
+        press("intelBack");
+        check(page == Page::Local && !showIntel && intelReport == bounds && world.rng == rng &&
+              dist == 6 && world.day == 1 && world.pending.size() == pendingCount &&
+              world.budget == funds, "intel read only");
+        draw();
+    }
     check(std::any_of(buttons.begin(), buttons.end(), [](auto &b) { return b.id == "requests"; }) ==
               world.config.mutual, "requests access");
     if (world.config.mutual) {
@@ -158,12 +227,13 @@ void UI::testRun(const fs::path &gallery) {
     check(pending > 0, "mission");
     focus = -1;
     key(SDLK_F5);
+    const auto issued = world.bulletins;
     int day = world.day;
     press("step");
     check(world.day == day + 1, "step");
     key(SDLK_L);
     key(SDLK_F9);
-    check(world.day == day && world.english == en && world.agents[3].busy == pending &&
+    check(world.bulletins == issued && world.day == day && world.english == en && world.agents[3].busy == pending &&
               world.agents[3].action == 0 && world.log.back().text.find(actions()[0].name) != string::npos,
           "load");
     key(SDLK_L);
@@ -292,6 +362,11 @@ void UI::testRun(const fs::path &gallery) {
     const bool previousContacts = world.config.contacts;
     press("setup");
     press("defaults");
+    check(!setup.bulletin, "bulletin defaults");
+    key(SDLK_B);
+    check(setup.bulletin, "bulletin toggle");
+    press("bulletinToggle");
+    check(!setup.bulletin, "bulletin off");
     check(setup.sandbox && !setup.review && !setup.contacts && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts && !setup.hosting && !setup.hostLoad, "sandbox defaults");
     press("review");
     check(setup.review && !setup.contacts, "independent review");
@@ -334,7 +409,7 @@ void UI::testRun(const fs::path &gallery) {
     press("hosting");
     press("hostLoad");
     press("campaign");
-    check(!setup.review && !setup.contacts && !setup.households && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts && !setup.hosting && !setup.hostLoad, "campaign defaults");
+    check(!setup.bulletin && !setup.review && !setup.contacts && !setup.households && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts && !setup.hosting && !setup.hostLoad, "campaign defaults");
     press("sandbox");
     press("contacts");
     press("households");
@@ -367,6 +442,8 @@ void UI::testRun(const fs::path &gallery) {
     check(focus >= 0 && buttons.at(focus).id == "contacts", "keyboard contacts");
     key(SDLK_RETURN);
     check(setup.contacts, "confirm contacts");
+    if (initialConfig.bulletin)
+        key(SDLK_B);
     if (initialConfig.review)
         press("review");
     if (initialConfig.shifts)
@@ -393,17 +470,17 @@ void UI::testRun(const fs::path &gallery) {
     key(SDLK_F5);
     string version;
     std::ifstream(data / "partita2.sav") >> version;
-    check(version == (initialConfig.review ? "SAO_13" : initialConfig.hostLoad ? "SAO_12" : initialConfig.hosting ? "SAO_11" : initialConfig.shifts ? "SAO_10" : initialConfig.mutual ? "SAO_9" : initialConfig.provenance ? "SAO_8" : initialConfig.coordination ? "SAO_7" : initialConfig.households ? "SAO_6" : "SAO_5"),
+    check(version == (initialConfig.bulletin ? "SAO_14" : initialConfig.review ? "SAO_13" : initialConfig.hostLoad ? "SAO_12" : initialConfig.hosting ? "SAO_11" : initialConfig.shifts ? "SAO_10" : initialConfig.mutual ? "SAO_9" : initialConfig.provenance ? "SAO_8" : initialConfig.coordination ? "SAO_7" : initialConfig.households ? "SAO_6" : "SAO_5"),
           "contacts save");
     press("setup");
     press("campaign");
     draw();
-    check(!setup.review && !setup.contacts && !setup.sandbox &&
+    check(!setup.bulletin && !setup.review && !setup.contacts && !setup.sandbox &&
               std::none_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "contacts"; }),
           "campaign selection");
     press("start");
     press("continue");
-    check(!world.config.contacts && !world.config.sandbox, "campaign reset");
+    check(!world.config.bulletin && !world.config.contacts && !world.config.sandbox, "campaign reset");
     key(SDLK_D);
     draw();
     check(std::none_of(buttons.begin(), buttons.end(), [](const auto &b) {
@@ -414,6 +491,7 @@ void UI::testRun(const fs::path &gallery) {
     key(SDLK_F9);
     check(world.day == saved.day && world.config.contacts && world.english != saved.english &&
               world.config.coordination == initialConfig.coordination &&
+              world.config.bulletin == initialConfig.bulletin && world.bulletins == saved.bulletins &&
               world.config.review == initialConfig.review && world.config.hosting == initialConfig.hosting && world.config.hostLoad == initialConfig.hostLoad &&
               world.config.shifts == initialConfig.shifts &&
               world.config.mutual == initialConfig.mutual &&
@@ -486,7 +564,7 @@ void UI::testRun(const fs::path &gallery) {
         slot = 3;
         key(SDLK_F5);
         std::ifstream(data / "partita3.sav") >> version;
-        check(version == "SAO_13", "review archive");
+        check(version == (initialConfig.bulletin ? "SAO_14" : "SAO_13"), "review archive");
         key(SDLK_L);
         key(SDLK_F9);
         check(!showReview && page == Page::Map && world.config.review && world.day == 63 &&

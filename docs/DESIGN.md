@@ -1,6 +1,6 @@
 # Sao Madrigal · Progetto di gioco
 
-L'edizione nativa scrive salvataggi nei formati SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10, SAO_11, SAO_12 e SAO_13. Il formato dipende dalle [opzioni attive](SIMULAZIONE.md). I dati di campagna provengono dal disco fornito. I numeri del modello sono parametri ludici. La simulazione permette di confrontare ipotesi all'interno dello stesso sistema di regole.
+L'edizione nativa scrive salvataggi nei formati SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10, SAO_11, SAO_12, SAO_13 e SAO_14. Il formato dipende dalle [opzioni attive](SIMULAZIONE.md). I dati di campagna provengono dal disco fornito. I numeri del modello sono parametri ludici. La simulazione permette di confrontare ipotesi all'interno dello stesso sistema di regole.
 
 ## Il mandato
 
@@ -760,3 +760,27 @@ Al giorno 86 il patto di Nueva Laguana resta attivo nelle tre sere di attesa, da
 Fra 112 partenze programmate su otto semi, due cadono durante un’attesa. In 101 delle 110 coppie valide le giornate di patto coincidono. In nove aumentano con il rinvio. Solo tre mostrano anche un patto in più alla fine. In una di queste il riesame è ancora aperto. Le altre due osservano la medesima conferma di Nueva Laguana da date diverse. Le finestre sovrapposte possono quindi duplicare un episodio. Sono [prove funzionali](SIMULAZIONE.md#durata), senza una stima generale dell’efficacia del rinvio.
 
 **Duration.** The ten-evening horizon covers one regular council meeting unless the calendar ends earlier. Waiting days already count towards active pact-days. In seed 2001 starting on day 62 all three extra pact-days are waiting days, with one pact left under either rule. Starting on day 86, the pact remains active for three waiting days and seven days after confirmation. The closing difference in trust also includes the day 90 penalty for having no pacts. Overlapping windows can count the same episode twice.
+
+## Fonti
+
+La campagna affida sei indicatori alle fonti locali. La scheda Fonti aggiunge limiti prudenti per chi deve decidere se fidarsi di una stima. I limiti dipendono dalla qualità delle fonti e dalla possibile intensità delle voci. Una fonte migliore riduce lo scarto massimo a parità di voci. Il modello non assegna probabilità ai valori interni alla fascia.
+
+Dal primo giorno di [campagna](../scenari/sao.cfg), seme 1994, selezionare Nueva Laguana e premere **I → Fonti**. Il rapporto indica qualità 92. L’opposizione è stimata al 69% con estremi inclusi 68 e 70. Il limite di un punto per lato vale qui anche per gli altri indicatori. Danni mostra 1 fra 0 e 2. Il rapporto è consultabile senza spesa né avanzamento del tempo. Stato locale o Esc torna al distretto. Il laboratorio conserva gli indicatori esatti.
+
+### Perché considerare più intensità di voci
+
+Una stima bassa delle voci può sottovalutare anche quanto siano distorte le altre informazioni. La fascia prudente ammette tutte le intensità compatibili col rapporto. La [formula dei danni](SIMULAZIONE.md#fonti) usa invece le voci già stimate. Per questo la sua fascia può essere più stretta.
+
+Nel controllo di sviluppo su otto semi, 26 centri, sei date e sei indicatori, tutte le 7.488 letture hanno incluso il corrispondente valore del modello. Usando direttamente la stima delle voci come se fosse esatta per tutti i canali, 159 letture lo avrebbero escluso. L’ampiezza media, differenza tra limite superiore e inferiore, cresce da 22,19 a 24,63 punti. Queste misure controllano la coerenza delle regole. Non rappresentano frequenze previste per la prossima partita.
+
+**Intel.** Campaign reports show inclusive bounds for six estimates. At Nueva Laguana on day 1 of seed 1994, opposition is estimated at 69% with bounds of 68% and 70%. All 7,488 development readings covered the model value. Treating the rumour estimate as exact for every channel missed 159 readings. These are bounds under the game rules. They assign no probabilities to individual values.
+
+## Bollettino
+
+[Il laboratorio di crisi con bollettino](../scenari/bollettino.cfg) permette di distinguere l’imprecisione di una fonte dall’invecchiamento del dato. Seleziona un centro e apri **I → Bollettino**. Per altri scenari premi B in Nuova partita nel laboratorio. Ai giorni 1, 4, 7 e successivi ogni centro sostituisce le stime con quelle che produrrebbe il metodo di campagna sul suo stato attuale.
+
+A Nueva Laguana, seme 1994 senza ordini, i servizi valgono 35 al giorno 1. La stima è 37. Al giorno 3 il valore è 40. Il divario di +3 somma una crescita di 5 e uno scarto iniziale di −2. La qualità 92 riguarda il giorno 1. La lettura non aggiorna le stime.
+
+Nei semi di sviluppo 1994–2001, giorni 1–30 senza ordini, le somme degli scarti assoluti fra dato attuale e stima sono 99.036, 101.410 e 102.998 per età di zero, uno e due giorni. Ogni gruppo include 12.480 letture, sei indicatori per centro. L’aumento aggregato può nascondere singoli scarti che si restringono. Le osservazioni condividono mondi ed emissioni.
+
+**Bulletin.** In the sandbox, press B during setup and open I → Bulletin on the map. Every third day from day 1 the game records campaign estimates alongside exact sandbox readings. The gap combines change since publication and the initial estimation error. Orders do not refresh it.

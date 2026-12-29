@@ -32,11 +32,20 @@ def csv_dati(nome):
         return list(csv.reader(f))
 
 vedute = set()
+campagna = {
+    '01-carta.bmp', '02-dossier.bmp', '03-consenso.bmp', '04-persone.bmp',
+    '05-agenti.bmp', '06-ordini.bmp', '07-registro.bmp', '08-andamento.bmp',
+    '09-archivio.bmp', '10-guida.bmp', '11-laboratorio.bmp', '12-confronto.bmp',
+    '13-esito.bmp', '14-stato.bmp', '36-fonti.bmp',
+}
 for l in ('it','en'):
     cartella = prove/l/'galleria'
+    # Una cattura precedente non deve nascondere una mancata esportazione.
+    for nome in campagna:
+        (cartella/nome).unlink(missing_ok=True)
     programma(l,'--gallery',cartella)
     tavole = list(cartella.glob('*.bmp'))
-    assert len(tavole)==14
+    assert len(tavole)==15 and {t.name for t in tavole}==campagna, (l,tavole)
     for t in tavole:
         bmp(t)
     for i in range(26):
@@ -49,7 +58,7 @@ for l in ('it','en'):
     programma(l,'--compare',12,'--days',119,'--scenario','scenari/crisi.cfg','--seed',8081,
               '--csv',esiti/f'crisi-{l}.csv')
 assert len(vedute)==26
-print('28 pannelli e 52 carte 960 × 540 INDEX8 corretti. 26 vedute distinte, pixel e palette coincidenti.')
+print('30 pannelli e 52 carte 960 × 540 INDEX8 corretti. 26 vedute distinte, pixel e palette coincidenti.')
 it,en=(csv_dati(esiti/f'crisi-{l}.csv') for l in ('it','en'))
 assert len(it)==len(en)==49
 for i,(a,b) in enumerate(zip(it[1:],en[1:])):

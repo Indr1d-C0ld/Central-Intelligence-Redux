@@ -22,7 +22,7 @@ def produce(lang,tmp):
     en=lang=='en'
     path=ROOT/f'Sao-Madrigal-{lang.upper()}.pdf'
     pages=(ROOT/f'{lang}.txt').read_text(encoding='UTF-8').replace('−','-').strip().split('\n---\n')
-    if len(pages)!=52:raise ValueError('Attese 52 pagine')
+    if len(pages)!=54:raise ValueError('Attese 54 pagine')
     for number in (18, 22, 24, 28, 32, 36, 40, 44, 48, 52):
         lines=pages[number-1].splitlines()
         table=[s for s in lines if s.startswith('|')]
@@ -44,15 +44,16 @@ def produce(lang,tmp):
         raise ValueError('Riferimento allo studio sulla durata mancante a pagina 52')
     # Le pagine 47 e 51 collegano la regola e lo studio sui 32 semi.
     related={34:[35], 35:[36], 36:[35], 39:[40], 40:[39], 42:[43], 43:[44],
-             44:[43], 45:[43], 46:[42], 47:[46,48], 48:[47], 49:[37], 50:[49,51], 51:[50,52], 52:[51]}
-    captures={16:'15-legami',17:'16-percorsi',19:'17-nucleo',20:'18-separazioni',21:'19-previsione',23:'20-continuita',25:'17-ascolto',26:'18-provenienza',27:'19-traccia',29:'20-giornata',30:'18-mutuo',31:'19-richieste',33:'21-lavoro',34:'22-turni',35:'23-confronto',37:'24-governo',38:'25-passaggi',39:'26-risposta',41:'27-movimenti',42:'28-ospitalita',43:'29-soccorsi',45:'30-rientri',46:'31-carico',47:'32-sostegno',49:'33-consigli',50:'34-rinvio',51:'35-durata'}
+             44:[43], 45:[43], 46:[42], 47:[46,48], 48:[47], 49:[37], 50:[49,51], 51:[50,52], 52:[51], 53:[5,54], 54:[53]}
+    captures={16:'15-legami',17:'16-percorsi',19:'17-nucleo',20:'18-separazioni',21:'19-previsione',23:'20-continuita',25:'17-ascolto',26:'18-provenienza',27:'19-traccia',29:'20-giornata',30:'18-mutuo',31:'19-richieste',33:'21-lavoro',34:'22-turni',35:'23-confronto',37:'24-governo',38:'25-passaggi',39:'26-risposta',41:'27-movimenti',42:'28-ospitalita',43:'29-soccorsi',45:'30-rientri',46:'31-carico',47:'32-sostegno',49:'33-consigli',50:'34-rinvio',51:'35-durata',53:'36-fonti',54:'37-bollettino'}
     for number,name in captures.items():
         images=[line[1:].split('|',1)[0] for line in pages[number-1].splitlines() if line.startswith('@')]
         if images!=[name]:raise ValueError(f'Attesa {name} a pagina {number}')
-    for key in ('SAO_2','SAO_3','SAO_4','SAO_5','SAO_6','SAO_7','SAO_8','SAO_9','SAO_10','SAO_11','SAO_12','SAO_13','review=1','host_load=1','contacts=1','scenari/legami.cfg','scenari/crisi.cfg'):
+    for key in ('SAO_2','SAO_3','SAO_4','SAO_5','SAO_6','SAO_7','SAO_8','SAO_9','SAO_10','SAO_11','SAO_12','SAO_13','SAO_14','bulletin=1','review=1','host_load=1','contacts=1','scenari/legami.cfg','scenari/crisi.cfg'):
         if not any(key in p for p in pages):raise ValueError('Riferimento mancante '+key)
     titles=[p.splitlines()[0] for p in pages]
     gallery=tmp/lang
+    bulletin=tmp/f'{lang}-bollettino'
     ties=tmp/f'{lang}-legami'
     households=tmp/f'{lang}-nuclei'
     deployment=tmp/f'{lang}-presidi'
@@ -65,8 +66,9 @@ def produce(lang,tmp):
     def scenario(file):
         source=ROOT.parents[1]/'scenari'/file
         return source if source.is_file() else EXE.parent/'scenari'/file
-    sources={'15-legami':ties,'16-percorsi':ties,'17-ascolto':ties,'18-provenienza':origins,'19-traccia':origins,'20-giornata':origins,'21-lavoro':origins,'22-turni':shifts,'23-confronto':shifts,'24-governo':shifts,'33-consigli':shifts,'34-rinvio':review,'35-durata':review,'25-passaggi':shifts,'26-risposta':shifts,'27-movimenti':shifts,'28-ospitalita':hosting,'29-soccorsi':hosting,'30-rientri':hosting,'31-carico':load,'32-sostegno':load,'18-mutuo':mutual,'19-richieste':mutual,'17-nucleo':households,'18-separazioni':households,'19-previsione':households,'20-continuita':deployment}
-    for target,options,expected in [(gallery,[],14),
+    sources={'15-legami':ties,'16-percorsi':ties,'17-ascolto':ties,'18-provenienza':origins,'19-traccia':origins,'20-giornata':origins,'21-lavoro':origins,'22-turni':shifts,'23-confronto':shifts,'24-governo':shifts,'33-consigli':shifts,'34-rinvio':review,'35-durata':review,'36-fonti':gallery,'37-bollettino':bulletin,'25-passaggi':shifts,'26-risposta':shifts,'27-movimenti':shifts,'28-ospitalita':hosting,'29-soccorsi':hosting,'30-rientri':hosting,'31-carico':load,'32-sostegno':load,'18-mutuo':mutual,'19-richieste':mutual,'17-nucleo':households,'18-separazioni':households,'19-previsione':households,'20-continuita':deployment}
+    for target,options,expected in [(gallery,[],15),
+                                    (bulletin,['--scenario',scenario('bollettino.cfg'),'--seed','1994'],15),
                                     (ties,['--scenario',scenario('legami.cfg')],17),
                                     (mutual,['--scenario',scenario('mutuo.cfg')],19),
                                     (shifts,['--scenario',scenario('turni.cfg')],28),
@@ -122,17 +124,17 @@ def produce(lang,tmp):
         label(43,H-93,title,'Helvetica-Bold',26)
         assert pdfmetrics.stringWidth(title,'Helvetica-Bold',26)<W-86,title
         rect(44,47,W-88,1,light)
-        label(44,28,titles[0]+'    /    SAO_3 + SAO_5–SAO_13','Courier',8,teal)
+        label(44,28,titles[0]+'    /    SAO_3 + SAO_5–SAO_14','Courier',8,teal)
         label(W-44,28,('Contents' if en else 'Indice')+'    '+str(n).zfill(2)+' / '+str(len(pages)),'Courier',8.4,teal,True)
         c.linkRect('',dest(2),(W-190,20,W-39,45),relative=0,thickness=0)
         y=H-118
         if n==2:
-            # Due colonne di 25 voci. Il lettore percorre prima la colonna
+            # Due colonne di 26 voci. Il lettore percorre prima la colonna
             # di sinistra e poi quella di destra, anche seguendo i link con Tab.
             rows=(len(titles)-1)//2
             gutter=10
             width=(W-88-gutter)/2
-            step=20.6
+            step=19.8
             for i,t in enumerate(titles[2:],3):
                 col,row=divmod(i-3,rows)
                 left=44+col*(width+gutter)

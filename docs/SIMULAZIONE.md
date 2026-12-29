@@ -1,4 +1,4 @@
-# Modello nativo SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10, SAO_11, SAO_12 e SAO_13
+# Modello nativo SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10, SAO_11, SAO_12, SAO_13 e SAO_14
 
 Il contratto C++20 è in [sim.hpp](../sim/sim.hpp). Le transizioni si trovano in [sim.cpp](../sim/sim.cpp), il formato di persistenza e l'esportazione in [io.cpp](../sim/io.cpp). La libreria non richiede SDL. La tabella di progetto in [DESIGN.md](DESIGN.md) documenta azioni, esiti e bilanciamento.
 
@@ -30,6 +30,7 @@ Duplicare [sao.cfg](../scenari/sao.cfg) oppure [crisi.cfg](../scenari/crisi.cfg)
 | sandbox | 0–1 | 0 | 1 attiva il laboratorio senza scadenza |
 | contacts | 0–1 | 0 | Attiva i legami personali solo se sandbox vale 1 |
 | review | 0–1 | 0 | Rinvio delle revoche locali. Richiede solo sandbox=1 |
+| bulletin | 0–1 | 0 | Bollettino ogni tre giorni. Richiede solo sandbox=1 |
 | host_load | 0–1 | 0 | Carico, richiede hosting=1 |
 | hosting | 0–1 | 0 | Ospitalità. Richiede sandbox=1, contacts=1 e households=1 oppure 2 |
 | shifts | 0–1 | 0 | Turni di assistenza. Richiede sandbox=1 e contacts=1 |
@@ -137,7 +138,7 @@ L'aggregazione alternativa si ispira ai riscontri del codice DOS. Le sedi indivi
 
 ## Archivi e localizzazione
 
-Rinvio ha precedenza su tutte le opzioni e usa SAO_13. In sua assenza Carico usa SAO_12. Senza Carico, Ospitalità usa SAO_11. In sua assenza Turni usa SAO_10. Senza entrambi, Mutuo aiuto usa SAO_9. I formati seguenti si applicano quando le cinque opzioni sono spente. La campagna e il laboratorio classico continuano a scrivere SAO_3. Senza Presidi né Provenienza, con legami attivi e nuclei disattivati il laboratorio scrive SAO_5, anche senza episodi. Con i nuclei senza Presidi né Provenienza scrive SAO_6. Provenienza usa sempre SAO_8. Legge anche SAO_4. La versione identifica la variante. Dopo gli effetti pendenti la sezione comune a SAO_4 e SAO_5 contiene il numero atteso di persone e il numero di contatti per persona, fissato a due. Seguono le due correzioni individuali e i valori dei contatti. Il caricatore controlla dimensioni, indici, domicilio e lavoro condivisi, assenza di collegamenti a se stessi e duplicati, date e intervalli. Eventuali errori lasciano intatta la partita. È possibile riprendere anche senza il file esterno dello scenario. Le versioni del programma precedenti alla variante non leggono SAO_4.
+Bollettino ha precedenza e usa SAO_14. Senza Bollettino, Rinvio usa SAO_13. In sua assenza Carico usa SAO_12. Senza Carico, Ospitalità usa SAO_11. In sua assenza Turni usa SAO_10. Senza entrambi, Mutuo aiuto usa SAO_9. I formati seguenti si applicano quando le sei opzioni sono spente. La campagna e il laboratorio classico continuano a scrivere SAO_3. Senza Presidi né Provenienza, con legami attivi e nuclei disattivati il laboratorio scrive SAO_5, anche senza episodi. Con i nuclei senza Presidi né Provenienza scrive SAO_6. Provenienza usa sempre SAO_8. Legge anche SAO_4. La versione identifica la variante. Dopo gli effetti pendenti la sezione comune a SAO_4 e SAO_5 contiene il numero atteso di persone e il numero di contatti per persona, fissato a due. Seguono le due correzioni individuali e i valori dei contatti. Il caricatore controlla dimensioni, indici, domicilio e lavoro condivisi, assenza di collegamenti a se stessi e duplicati, date e intervalli. Eventuali errori lasciano intatta la partita. È possibile riprendere anche senza il file esterno dello scenario. Le versioni del programma precedenti alla variante non leggono SAO_4.
 
 SAO_5 aggiunge dopo l'intera rete il giorno `journalStart` di copertura continua, 1 per una partita nuova. Nell'ordine delle persone seguono una riga `earlierEvacuations numero` e da zero a quattro righe `departed origin shelter returned`. Il flag vale 1 solo quando una quinta partenza ha sostituito un episodio. Gli indici dei distretti vanno da 0 a 25. Una fuga parte da un centro collegato al rifugio e il rifugio deve differire da casa. La durata è `returned - departed`, oppure `giorno attuale + 1 - departed` per l'ultimo episodio ancora aperto con `returned = 0`.
 
@@ -911,3 +912,39 @@ Dopo 61 giorni senza ordini aprire D → Governo → Consigli → Rinvio → Dur
 [checkReviewOutlook](../tests/sim_tests.cpp) controlla i semi 1994–2001 dello scenario Rinvio senza ordini. Usa le partenze 1, 11, 21 fino a 111, aggiungendo 62 e 86. Il seme 1995 al giorno 91 e il seme 1998 al giorno 86 hanno un riesame in corso. Per le 110 coppie disponibili la prova confronta la previsione con gli stati giornalieri di due copie avanzate con l’interfaccia ordinaria. Altri casi verificano archivio invariato, ricarica bilingue, calendario finale, smentita e soglia del consenso. La previsione non aggiunge campi al formato SAO_13.
 
 **Duration.** The two copies retain pending orders. Branch 0 switches to immediate revocation from now on, branch 1 keeps Review active. An ongoing review prevents comparison. The next ten closes exclude today and stop at the calendar limit. Sum active pacts and the subset still waiting, count local events separately from mission losses, and read pending reviews, pacts and trust at the final close. Government changes are measured over the interval.
+
+## Fonti
+
+`World::reportBounds(district)` in [sim.cpp](../sim/sim.cpp) usa soltanto il rapporto restituito da `World::report` e la modalità corrente. Un indice esterno a 0–25 produce una struttura vuota. In laboratorio `exact` vale vero e ogni fascia coincide col valore mostrato. Un singolo intervallo può ridursi a un punto anche in campagna, per esempio con fonti di qualità 100.
+
+### Calcolo dei limiti
+
+Sia Q la qualità pubblica delle fonti e V la stima pubblica delle voci. Per ciascuna intensità intera ipotetica h da 0 a 100 si calcola lo scarto massimo con la stessa divisione intera usata dal rapporto.
+
+```text
+e(h) = floor((100 − Q) × (80 + h) / 650)
+H = { h in 0..100 | abs(h − V) ≤ e(h) }
+M = max(e(h) per h in H)
+```
+
+L’insieme contiene sempre V. Il ritaglio di una stima fra 0 e 100 non può allontanarla dal valore di partenza. L’intensità effettiva usata per generare la stima di Voci è quindi una delle ipotesi compatibili. Il massimo M copre anche lo scarto applicato a Opposizione, Tensione, Servizi e Scorte. Per Danni la formula originaria legge la stima V già sostituita nel rapporto, quindi basta e(V).
+
+Per una stima S e il raggio R così determinato, la fascia inclusiva è `[max(0, S − R), min(100, S + R)]`. L’ordine in `bands` è opposizione, tensione, servizi, scorte, danni e voci. Il calcolo non tenta di ricostruire il tiro, non interroga lo stato locale nascosto e non afferma che tutti i punti della fascia siano realizzabili. Il limite è prudente anche quando il rapporto tocca un estremo della scala.
+
+Per il [caso in campagna](DESIGN.md#fonti) usare la build dalla radice.
+
+```sh
+./build/cintel --scenario scenari/sao.cfg --seed 1994 --place 6
+```
+
+[checkReportBounds](../tests/sim_tests.cpp) prova tutte le 10.201 coppie di qualità e voci da 0 a 100 in ciascuna modalità. Verifica gli estremi 0 e 100, gli indici invalidi, le stime invariate, gli archivi identici prima e dopo la consultazione e il seguito di una partita con missione in corso. Il campione di sviluppo osserva i giorni 1, 2, 3, 7, 15 e 30, semi 1994–2001, senza ordini.
+
+**Intel.** For each possible rumour level, compute the original integer error bound. Retain the largest error compatible with the public rumour estimate. Damage alone uses the error at the published estimate because it is calculated last. Bounds are clipped to 0–100. They provide no probability distribution. In the sandbox both bounds equal the exact value.
+
+## Bollettino e SAO_14
+
+[bollettino.cfg](../scenari/bollettino.cfg) aggiunge solo `bulletin=1` al laboratorio di crisi. L’opzione richiede il laboratorio, può convivere con tutte le altre e resta disattivata per impostazione iniziale. Dopo la registrazione delle statistiche iniziali e di ogni sera con `(day-1)%3 == 0`, `World::issueBulletins` registra in ciascun centro giorno, qualità e sei valori di `campaignReport`, nell’ordine opposizione, tensione, servizi, scorte, danni e voci. Il normale rapporto del laboratorio rimane esatto. Le letture non avanzano il generatore casuale.
+
+SAO_14 conserva tutti gli interruttori e in coda i 26 record. In scrittura e lettura ogni data deve essere l’ultima emissione prevista e i sette indicatori devono essere fra 0 e 100. Il giorno di emissione si richiede anche identità con il calcolo. Nei giorni intermedi manca lo stato storico completo, perciò un valore plausibile entro i limiti non è ricostruibile. I formati precedenti caricano l’opzione spenta.
+
+**Bulletin.** SAO_14 preserves all switches and the latest 26 reports. On issue days estimates must match campaign calculations. On other days only dates and ranges can be checked against the current world.

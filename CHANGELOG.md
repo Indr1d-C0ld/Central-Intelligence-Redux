@@ -4,6 +4,15 @@
 
 ## Italiano
 
+### v0.12.0 · 29 dicembre 2026
+
+[Scarica v0.12.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.12.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf#page=53) illustra le novità alle pagine 53–54.
+
+- In campagna seleziona un centro e premi **I → [Fonti](docs/FONTI-IT.png)**. Ogni stima è accompagnata da una fascia calcolata sui soli dati disponibili al giocatore. La qualità delle fonti non indica la probabilità che la stima sia corretta.
+- Nel laboratorio [Bollettino](scenari/bollettino.cfg) i 26 centri ricevono nuove stime il primo giorno e poi ogni tre giorni. La [scheda](docs/BOLLETTINO-IT.png) confronta l’ultimo rapporto con la situazione attuale.
+- Prova il seme 1994 a Nueva Laguana. Il giorno 3 il rapporto del giorno 1 indica scorte a 34. Oggi sono a 39. La differenza può dipendere sia dalla stima iniziale sia da ciò che è successo dopo.
+- Bollettino usa il formato SAO_14. La versione 0.11.0 legge fino a SAO_13. Conserva una posizione separata per riaprire le vecchie partite con quella versione.
+
 ### v0.11.0 · 29 dicembre 2026
 
 [Scarica v0.11.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.11.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf#page=49) illustra le novità alle pagine 49–52.
@@ -113,6 +122,15 @@ La campagna di Sao Madrigal e il laboratorio condividono una simulazione a giorn
 - **Verifiche.** La prova [Fabio Cruz](tests/sim_legami.cpp) segue una decisione di rientro nella stessa situazione descritta nella [guida italiana](manuali/edizione/Sao-Madrigal-IT.pdf). Il [protocollo del modello](docs/SIMULAZIONE.md) descrive i limiti degli esperimenti.
 
 ## English
+
+### v0.12.0 · 29 December 2026
+
+[Download v0.12.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.12.0) for Windows, Debian 13 or generic Linux x86-64. The [manual](manuali/edizione/Sao-Madrigal-EN.pdf#page=53) covers the new features on pages 53–54.
+
+- In the campaign select a settlement and press **I → [Intel](docs/FONTI-EN.png)**. Each estimate now has a range derived solely from information available to the player. Intel quality does not give the probability that the estimate is correct.
+- In the [Bulletin](scenari/bollettino.cfg) sandbox, all 26 settlements receive new estimates on day one and every three days thereafter. The [panel](docs/BOLLETTINO-EN.png) compares the last report with current conditions.
+- Try seed 1994 at Nueva Laguana. On day 3, the day 1 report puts supplies at 34. The current value is 39. Both the initial estimate and subsequent events can contribute to the gap.
+- Bulletin uses SAO_14. Version 0.11.0 reads up to SAO_13. Keep a separate save slot to reopen older games in that version.
 
 ### v0.11.0 · 29 December 2026
 

@@ -1,6 +1,6 @@
 # Central Intelligence Redux
 
-[Italiano](#italiano) · [English](#english) · [Manuale PDF di 52 pagine](manuali/edizione/Sao-Madrigal-IT.pdf) · [52-page English PDF manual](manuali/edizione/Sao-Madrigal-EN.pdf)
+[Italiano](#italiano) · [English](#english) · [Manuale PDF di 54 pagine](manuali/edizione/Sao-Madrigal-IT.pdf) · [54-page English PDF manual](manuali/edizione/Sao-Madrigal-EN.pdf)
 
 **Sao Madrigal** · Strategia politica e simulazione sociale / Political strategy and social simulation
 
@@ -28,6 +28,10 @@ Le tue fonti possono sbagliare. Mentre valuti un rapporto, i residenti decidono 
 **Leggere la carta.** Sulla carta di base **P** indica il Palazzo e **Q** il quartier generale del rivale. Premi **M** per passare a Consenso, Tensione e Servizi. Il triangolo con la punta in basso indica un valore basso, il quadrato un valore intermedio e il triangolo con la punta in alto un valore alto. Leggi le soglie in legenda. In campagna i valori sono stime locali. Nel laboratorio sono esatti.
 
 ![Livello Tensione. Carrillos al 40% ha un triangolo verso il basso, Nueva Laguana al 41% un quadrato. Dal 61% il triangolo punta in alto.](docs/TENSIONE-IT.png)
+
+**Quanto è precisa la stima?** In campagna seleziona Nueva Laguana e premi **I → Fonti**. Il primo giorno la tensione stimata è 41%, proprio sulla soglia del quadrato. Il tratteggio va dal 40 al 42% e comprende anche il valore del triangolo basso. La tacca indica la stima usata sulla carta. La [pagina 53 della guida](manuali/edizione/Sao-Madrigal-IT.pdf#page=53) spiega come leggere le sei fasce.
+
+![Fonti a Nueva Laguana. Qualità 92, tensione stimata al 41% e fascia dal 40 al 42%.](docs/FONTI-IT.png)
 
 [Guida in testo semplice](manuali/edizione/it.txt) · [Vedute dei centri](docs/VEDUTE.png) · [Regole e bilanciamento](docs/DESIGN.md)
 
@@ -64,18 +68,24 @@ Per le prove estese servono anche `python3` e `pkg-config`. Lo [script di collau
 | D, M, T, I | Dossier, livello cartografico, andamento, stato locale |
 | A, P, O | Agenti, persone, ordini |
 | R, C | Registro, esportazione di `cronologia.csv` |
-| N, B | Nuova partita, confronto nel laboratorio |
+| N, B | Nuova partita. B attiva o disattiva Bollettino nella configurazione del laboratorio e apre il confronto sulla carta |
 | F, F5, F9 | Archivio, salva nella posizione attiva, carica |
 | L, S, F11 | Lingua, effetti sonori, schermo intero |
 | F1, Esc | Guida, ritorno alla carta o apertura dell'archivio |
 
 **Tastiera e accessibilità.** Tab e Maiusc+Tab scorrono i comandi. Invio attiva la selezione. I pannelli fermano il tempo. I dispacci restano leggibili senza audio. Il pulsante IT/EN o il tasto L traduce anche lo storico e conserva la preferenza. L'italiano è la lingua iniziale.
 
-**Salvataggi.** Scegli una delle tre posizioni in Archivio. F5 sovrascrive quella attiva. Salva prima di chiudere o iniziare una nuova partita. L'archivio mostra la cartella dei dati, modificabile con `--data DIR`. La campagna e il laboratorio classico usano SAO_3 per conservare scenario, ordini pendenti e stato casuale. Con i legami attivi e Nuclei Off si usa SAO_5, che conserva anche contatti, fiducia, notizie e percorsi individuali. Osserva e Influenza usano SAO_6 per conservare anche i nuclei e il loro ultimo segnale. Presidi usa SAO_7. Attivando Provenienza si passa a SAO_8, anche con Presidi o Nuclei attivi. Mutuo aiuto usa SAO_9. Turni usa SAO_10 anche insieme a Mutuo aiuto. Ospitalità usa SAO_11 anche con Turni attivi. Carico usa SAO_12 e conserva il carico e l’esito di ogni nucleo. Rinvio usa SAO_13 e conserva i giorni che mancano al riesame di ogni patto. Il gioco legge tutti i formati da SAO_2 a SAO_13. La versione 0.10.0 legge fino a SAO_12. La versione 0.9.0 legge fino a SAO_11. La versione 0.8.0 legge fino a SAO_10. La versione 0.6.0 legge fino a SAO_9. La versione 0.5.0 legge fino a SAO_8. La versione 0.4.0 legge fino a SAO_7. Per tenere una copia compatibile con la versione 0.2.0, salva la partita importata da SAO_4 in un’altra posizione. I salvataggi DOS sono incompatibili.
+**Salvataggi.** Scegli una delle tre posizioni in Archivio. F5 sovrascrive quella attiva. Salva prima di chiudere o iniziare una nuova partita. L'archivio mostra la cartella dei dati, modificabile con `--data DIR`. La campagna e il laboratorio classico usano SAO_3 per conservare scenario, ordini pendenti e stato casuale. Con i legami attivi e Nuclei Off si usa SAO_5, che conserva anche contatti, fiducia, notizie e percorsi individuali. Osserva e Influenza usano SAO_6 per conservare anche i nuclei e il loro ultimo segnale. Presidi usa SAO_7. Attivando Provenienza si passa a SAO_8, anche con Presidi o Nuclei attivi. Mutuo aiuto usa SAO_9. Turni usa SAO_10 anche insieme a Mutuo aiuto. Ospitalità usa SAO_11 anche con Turni attivi. Carico usa SAO_12 e conserva il carico e l’esito di ogni nucleo. Rinvio usa SAO_13 e conserva i giorni che mancano al riesame di ogni patto. Bollettino usa SAO_14 per conservare le stime datate dei 26 centri, anche con altre varianti attive. Il gioco legge tutti i formati da SAO_2 a SAO_14. La versione 0.11.0 legge fino a SAO_13. La versione 0.10.0 legge fino a SAO_12. La versione 0.9.0 legge fino a SAO_11. La versione 0.8.0 legge fino a SAO_10. La versione 0.6.0 legge fino a SAO_9. La versione 0.5.0 legge fino a SAO_8. La versione 0.4.0 legge fino a SAO_7. Per tenere una copia compatibile con la versione 0.2.0, salva la partita importata da SAO_4 in un’altra posizione. I salvataggi DOS sono incompatibili.
 
 ### Laboratorio
 
-Scegli **Nuova → Laboratorio sandbox** per osservare l'isola senza scadenza, con dati locali esatti. Premi **B** per confrontare quattro politiche sui prossimi 7, 30 o 90 giorni. Ciascuna copia eredita gli ordini in corso. Riprendendo la partita ritrovi il mondo al punto di partenza.
+Scegli **Nuova → Laboratorio sandbox** per osservare l'isola senza scadenza, con dati locali esatti. Sulla carta premi **B** per confrontare quattro politiche sui prossimi 7, 30 o 90 giorni. Ciascuna copia eredita gli ordini in corso. Riprendendo la partita ritrovi il mondo al punto di partenza.
+
+**Quanto è invecchiato il rapporto?** In **Nuova → Laboratorio sandbox** premi **B** prima di iniziare per attivare **Bollettino**. Per riprodurre la [pagina 54](manuali/edizione/Sao-Madrigal-IT.pdf#page=54), avvia [bollettino.cfg](scenari/bollettino.cfg) con seme 1994. Avanza due giorni senza ordini e a Nueva Laguana scegli **I → Bollettino**.
+
+I servizi erano al 35% il giorno 1, quando le fonti li stimavano al 37%. Il giorno 3 sono al 40%. Lo scarto rispetto al bollettino è +3 punti, mentre la crescita effettiva è di 5 punti. Le stime si aggiornano il giorno 4 e poi ogni tre giorni.
+
+![Bollettino di Nueva Laguana al giorno 3. Stime del primo giorno, dati esatti odierni e scarti in punti.](docs/BOLLETTINO-IT.png)
 
 **Chi governerà domani?** In qualsiasi laboratorio, premi **D → Governo**. La previsione avanza un giorno su una copia con gli ordini in corso. Per osservare un passaggio di potere, avvia [turni.cfg](scenari/turni.cfg) con seme 1994 e lascia trascorrere 42 giorni senza ordini.
 
@@ -129,7 +139,7 @@ Senza nuovi ordini la previsione resta a otto. Con Mediazione o Soccorsi cominci
 
 **Legami personali.** Nella nuova partita puoi attivare questa opzione con un clic o con Tab e Invio. Il modello classico è quello iniziale. Con i legami attivi ogni abitante e ogni unità ha due contatti stabili, un vicino e un collega. I loro resoconti imperfetti e la fiducia nelle fonti possono cambiare le opinioni e la decisione di tornare a casa dopo uno sfollamento. La carta indica il modello attivo. **Valori iniziali** e **Campagna** disattivano i legami. Esc annulla le modifiche.
 
-Ci sono quattordici scenari. `sao.cfg` avvia la campagna. `crisi.cfg` e `legami.cfg` differiscono soltanto per i legami personali. `controllo.cfg` e `ospedale.cfg` isolano l'effetto dei servizi a Carrillos. Per esplorare la variante a legami attivi esegui `./build/cintel --scenario scenari/legami.cfg`. Nei file personalizzati `contacts=1` richiede `sandbox=1`.
+Ci sono quindici scenari. `sao.cfg` avvia la campagna. `crisi.cfg` e `legami.cfg` differiscono soltanto per i legami personali. `controllo.cfg` e `ospedale.cfg` isolano l'effetto dei servizi a Carrillos. Per esplorare la variante a legami attivi esegui `./build/cintel --scenario scenari/legami.cfg`. Nei file personalizzati `contacts=1` richiede `sandbox=1`.
 
 **Chi accoglie gli sfollati?** Nel laboratorio scegli Legami personali, attiva Nuclei e poi Ospitalità. Per replicare [pagina 42](manuali/edizione/Sao-Madrigal-IT.pdf#page=42) avvia [ospitalita.cfg](scenari/ospitalita.cfg) con seme 1994 e avanza di 30 giorni senza ordini. Al giorno 31 premi **D → Ospitalità → Più ospiti**.
 
@@ -347,6 +357,10 @@ Your sources can be wrong. As you evaluate a report, residents decide whether to
 
 ![Tension layer. Carrillos at 40% has a downward triangle and Nueva Laguana at 41% has a square. From 61% the triangle points up.](docs/TENSIONE-EN.png)
 
+**How precise is the estimate?** In the campaign select Nueva Laguana and press **I → Intel**. On day one the reported tension of 41% is exactly where the square starts. The hatched range runs from 40 to 42%, including a value in the downward triangle category. The marker shows the estimate used on the map. [Page 53 of the guide](manuali/edizione/Sao-Madrigal-EN.pdf#page=53) explains how to read all six ranges.
+
+![Intel in Nueva Laguana. Quality 92, estimated tension 41% and a range from 40 to 42%.](docs/FONTI-EN.png)
+
 [Plain text guide](manuali/edizione/en.txt) · [Settlement views](docs/VEDUTE.png) · [Rules and balance, in Italian](docs/DESIGN.md)
 
 ### Installation
@@ -382,18 +396,24 @@ Extended testing also requires `python3` and `pkg-config`. The [test script](tes
 | D, M, T, I | Briefing, map layer, trends, local status |
 | A, P, O | Agents, people, orders |
 | R, C | Dispatch log, export `cronologia.csv` |
-| N, B | New game, compare sandbox policies |
+| N, B | New game. B toggles Bulletin in sandbox setup and compares policies on the sandbox map |
 | F, F5, F9 | Files, save to the active slot, load |
 | L, S, F11 | Language, sound effects, fullscreen |
 | F1, Esc | Help, return to the map or open files |
 
 **Keyboard and accessibility.** Tab and Shift+Tab cycle through controls. Enter activates the selection. Panels pause the clock. Dispatches remain readable with sound off. IT/EN or L translates past reports and saves your language preference. The default language is Italian.
 
-**Saving.** Select one of three slots in Files. F5 overwrites the active slot. Save before quitting or starting a new game. Files shows the data directory. Override it with `--data DIR`. The campaign and classic sandbox use SAO_3 to preserve the scenario, pending orders and random state. With personal ties enabled and Households Off, SAO_5 also stores contacts, trust, past reports and individual journeys. Observe and Influence use SAO_6 to preserve households and their latest signal. Deployment uses SAO_7. Enabling Origins switches to SAO_8, even with Deployment or Households active. Mutual aid uses SAO_9. Shifts uses SAO_10 even with Mutual aid enabled. Hosting uses SAO_11 even with Shifts enabled. Load uses SAO_12 to preserve household loads and outcomes. Review uses SAO_13 and stores the number of days until each pact is reviewed. The game reads all formats from SAO_2 through SAO_13. Version 0.10.0 reads up to SAO_12. Version 0.9.0 reads up to SAO_11. Version 0.8.0 reads up to SAO_10. Version 0.6.0 reads up to SAO_9. Version 0.5.0 reads up to SAO_8. Version 0.4.0 reads up to SAO_7. To keep a copy compatible with version 0.2.0, save an imported SAO_4 game in a different slot. DOS saves are incompatible.
+**Saving.** Select one of three slots in Files. F5 overwrites the active slot. Save before quitting or starting a new game. Files shows the data directory. Override it with `--data DIR`. The campaign and classic sandbox use SAO_3 to preserve the scenario, pending orders and random state. With personal ties enabled and Households Off, SAO_5 also stores contacts, trust, past reports and individual journeys. Observe and Influence use SAO_6 to preserve households and their latest signal. Deployment uses SAO_7. Enabling Origins switches to SAO_8, even with Deployment or Households active. Mutual aid uses SAO_9. Shifts uses SAO_10 even with Mutual aid enabled. Hosting uses SAO_11 even with Shifts enabled. Load uses SAO_12 to preserve household loads and outcomes. Review uses SAO_13 and stores the number of days until each pact is reviewed. Bulletin uses SAO_14 to store dated estimates for all 26 settlements, including games with other variants enabled. The game reads all formats from SAO_2 through SAO_14. Version 0.11.0 reads up to SAO_13. Version 0.10.0 reads up to SAO_12. Version 0.9.0 reads up to SAO_11. Version 0.8.0 reads up to SAO_10. Version 0.6.0 reads up to SAO_9. Version 0.5.0 reads up to SAO_8. Version 0.4.0 reads up to SAO_7. To keep a copy compatible with version 0.2.0, save an imported SAO_4 game in a different slot. DOS saves are incompatible.
 
 ### Sandbox
 
-Select **New → Sandbox laboratory** to observe the island with exact local data and no deadline. Press **B** to compare four policies over the next 7, 30 or 90 days. Each copy inherits pending orders. Your original game stays at its starting point.
+Select **New → Sandbox laboratory** to observe the island with exact local data and no deadline. On the map press **B** to compare four policies over the next 7, 30 or 90 days. Each copy inherits pending orders. Your original game stays at its starting point.
+
+**How old is the report?** In **New → Sandbox laboratory**, press **B** before starting to enable **Bulletin**. To reproduce [page 54](manuali/edizione/Sao-Madrigal-EN.pdf#page=54), start [bollettino.cfg](scenari/bollettino.cfg) with seed 1994. Advance two days without orders and select **I → Bulletin** in Nueva Laguana.
+
+Services stood at 35% on day 1, when sources estimated 37%. By day 3 services reach 40%. The gap from the bulletin is +3 points, while services actually rose by 5 points. Estimates update on day 4 and every three days thereafter.
+
+![Nueva Laguana bulletin on day 3. Day one estimates, exact current figures and gaps in points.](docs/BOLLETTINO-EN.png)
 
 **Who will govern tomorrow?** In any sandbox press **D → Government**. The forecast advances a copy of the game by one day, keeping pending orders. To see a handover, start [turni.cfg](scenari/turni.cfg) with seed 1994 and advance 42 days without orders.
 
@@ -447,7 +467,7 @@ With no new orders the forecast stays at eight. With Mediation or Relief, 16 new
 
 **Personal ties.** Click this option in New Game or use Tab and Enter. Classic mode is the default. With ties enabled, each resident and unit has two persistent contacts, a neighbour and a co-worker. Their imperfect reports and the trust placed in each source can shape opinions and decisions to return home after displacement. The map shows the active model. **Defaults** and **Campaign** turn ties off. Esc discards changes.
 
-There are fourteen scenarios. `sao.cfg` starts the campaign. `crisi.cfg` and `legami.cfg` differ only in personal ties. `controllo.cfg` and `ospedale.cfg` isolate the effect of services in Carrillos. Run `./build/cintel --scenario scenari/legami.cfg` to explore personal ties. In custom files, `contacts=1` requires `sandbox=1`.
+There are fifteen scenarios. `sao.cfg` starts the campaign. `crisi.cfg` and `legami.cfg` differ only in personal ties. `controllo.cfg` and `ospedale.cfg` isolate the effect of services in Carrillos. Run `./build/cintel --scenario scenari/legami.cfg` to explore personal ties. In custom files, `contacts=1` requires `sandbox=1`.
 
 **Who hosts displaced people?** In the sandbox enable Personal ties, Households and Hosting. To replay [page 42](manuali/edizione/Sao-Madrigal-EN.pdf#page=42), start [ospitalita.cfg](scenari/ospitalita.cfg) with seed 1994 and advance 30 days without orders. On day 31 press **D → Hosting → Most guests**.
 

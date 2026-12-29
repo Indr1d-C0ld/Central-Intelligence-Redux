@@ -870,6 +870,152 @@ void checkHandovers(const fs::path &dir) {
         assert(r[3].day == (i >= 30 ? date + 30 : 0));
     }
 }
+void checkBulletin(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    assert(readConfig("scenari/bollettino.cfg", cfg, err) && cfg.bulletin && cfg.sandbox);
+    const auto path = (dir / "bulletin").string(), copy = (dir / "bulletin-copy").string();
+    for (auto line : {"sandbox=0\nbulletin=1", "bulletin=2", "bulletin=1\nbulletin=1"}) {
+        std::ofstream(path) << line << '\n';
+        assert(!readConfig(path, cfg, err) && cfg.bulletin && cfg.sandbox);
+    }
+    Config invalid;
+    invalid.bulletin = true;
+    bool refused = false;
+    try { World unexpected(invalid); } catch (const std::invalid_argument &) {refused = true;}
+    assert(refused);
+    World w(cfg);
+    const auto initial = w.bulletins;
+    assert((initial[6] == Bulletin{1,92,{69,58,37,34,0,88}}));
+    auto bad=w;
+    bad.bulletins[6].estimates[0]++;
+    assert(!bad.save(path));
+    w.advance(2);
+    assert(initial==w.bulletins && w.report(6).services==40 && w.reportBounds(6).exact);
+    assert(w.save(path) && read(path).starts_with("SAO_14 "));
+    const auto original=read(path);
+    World restored;
+    restored.setEnglish(!w.english);
+    assert(restored.load(path) && restored.config.bulletin && restored.bulletins==initial && restored.english!=w.english);
+    restored.setEnglish(w.english);
+    assert(restored.save(copy)&&read(copy)==original);
+    // Data incoerente con controllo d'integrità ricalcolato.
+    auto body=original.substr(original.find('\n')+1);
+    auto last=body.rfind('\n',body.size()-2)+1;
+    body[last]='2';
+    unsigned hash=2166136261u;
+    for(unsigned char ch:body)hash=(hash^ch)*16777619u;
+    std::ofstream(copy,std::ios::binary)<<"SAO_14 "<<hash<<'\n'<<body;
+    assert(!restored.load(copy)&&restored.save(copy)&&read(copy)==original);
+    bad=w;bad.bulletins[2].day=3;assert(!bad.save(path));
+    bad=w;bad.bulletins[2].intel=101;assert(!bad.save(path));
+    bad=w;bad.bulletins[2].estimates[5]=-1;assert(!bad.save(path));
+    w.advance();restored.advance();
+    assert(w.bulletins[6].day==4 && w.save(path)&&restored.save(copy)&&read(path)==read(copy));
+    for(bool full:{false,true}){
+        Config c=cfg;
+        c.coordination=c.contacts=c.provenance=c.mutual=c.shifts=c.hosting=c.hostLoad=c.review=full;
+        c.households=full?2:0;
+        World lab(c);c.bulletin=false; World legacy(c);
+        assert(lab.order(0,0,3)&&legacy.order(0,0,3));
+        for(int day=1;day<=30;++day){
+            auto previous=lab.bulletins;
+            if(day>1){lab.advance();legacy.advance();}
+            assert(lab.rng==legacy.rng&&lab.budget==legacy.budget);
+            if((day-1)%3==0){
+                auto view=legacy;
+                view.config.sandbox=false;
+                for(int d=0;d<26;++d){
+                    auto x=view.report(d);
+                    assert((lab.bulletins[d]==Bulletin{day,x.intel,{x.support,x.tension,x.services,x.supply,x.damage,x.rumors}}));
+                }
+            } else assert(previous==lab.bulletins);
+        }
+        assert(lab.save(path)&&restored.load(path)&&restored.config.bulletin&&restored.config.review==full);
+        assert(legacy.save(path)&&read(path).starts_with(full?"SAO_13 ":"SAO_3 "));
+        assert(restored.load(path)&&!restored.config.bulletin&&restored.save(copy)&&read(copy)==read(path));
+        // Al netto dei soli dati del bollettino, identità dell'intero archivio.
+        lab.config.bulletin=false;lab.bulletins={};
+        assert(lab.save(copy)&&read(copy)==read(path));
+    }
+}
+
+void checkReportBounds(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    assert(readConfig("scenari/sao.cfg", cfg, err));
+    World w(cfg);
+    assert(w.reportBounds(-1) == ReportBounds{} && w.reportBounds(26) == ReportBounds{});
+    const auto path = (dir / "report-bands").string();
+    assert(w.save(path));
+    const auto before = read(path);
+    auto sample = w.reportBounds(6);
+    assert(sample.available && !sample.exact && sample.intel == 92);
+    const std::array<ReportBand, 6> expected{{{69, 68, 70}, {41, 40, 42}, {54, 53, 55},
+                                                {53, 52, 54}, {1, 0, 2}, {51, 50, 52}}};
+    assert(sample.bands == expected);
+    auto values = [](const District &d) {
+        return std::array<int, 6>{d.support, d.tension, d.services, d.supply, d.damage, d.rumors};
+    };
+    // Nessuna traccia nella partita, anche dopo più letture o con ordini attivi.
+    for (int i = 0; i < 26; ++i)
+        assert(w.reportBounds(i) == w.reportBounds(i));
+    assert(w.save(path) && read(path) == before);
+    assert(w.order(0, 0, 3) && w.save(path));
+    const auto ordered = read(path);
+    World clean;
+    assert(clean.load(path));
+    for (int i = 0; i < 26; ++i)
+        assert(w.reportBounds(i).available);
+    assert(w.save(path) && read(path) == ordered);
+    w.advance(10);
+    clean.advance(10);
+    assert(w.save(path) && clean.save((dir / "report-clean").string()));
+    assert(read(path) == read(dir / "report-clean"));
+
+    // Tutte le coppie di qualità e voci reali. Ricostruire il limite
+    // dai soli valori pubblici, provando gli estremi di ogni ipotesi.
+    for (bool exact : {false, true}) {
+        cfg.sandbox = exact;
+        World lab(cfg);
+        auto &d = lab.districts[6];
+        d.support = d.supply = 0;
+        d.services = d.tension = 100;
+        bool lower = false, upper = false, wider = false;
+        for (int quality = 0; quality <= 100; ++quality)
+            for (int rumors = 0; rumors <= 100; ++rumors) {
+                d.intel = quality;
+                d.rumors = rumors;
+                d.damage = 100 - rumors;
+                const auto actual = values(d), shown = values(lab.report(6));
+                auto r = lab.reportBounds(6);
+                assert(r.available && r.exact == exact && r.intel == quality);
+                int maxError = 0;
+                for (int h = 100; h >= 0; --h) {
+                    const int e = (100 - quality) * (80 + h) / 650;
+                    if (h - e <= shown[5] && shown[5] <= h + e) {
+                        maxError = e;
+                        break;
+                    }
+                }
+                const int damageError = (100 - quality) * (80 + shown[5]) / 650;
+                for (int j = 0; j < 6; ++j) {
+                    int e = exact ? 0 : j == 4 ? damageError : maxError;
+                    const auto &b = r.bands[j];
+                    assert(b.estimate == shown[j] && b.low == std::max(0, shown[j] - e) &&
+                           b.high == std::min(100, shown[j] + e));
+                    assert(b.low <= actual[j] && actual[j] <= b.high);
+                    lower |= b.low == 0;
+                    upper |= b.high == 100;
+                    wider |= e > damageError;
+                    if (exact || quality == 100)
+                        assert(b.low == b.high && b.low == actual[j]);
+                }
+            }
+        assert(lower && upper && wider == !exact);
+    }
+}
+
 void checkReviewOutlook(const fs::path &dir) {
     Config cfg;
     std::string err;
@@ -3057,6 +3203,8 @@ int main(int argc, char **argv) {
     checkCouncil(dir);
     checkReview(dir);
     checkReviewOutlook(dir);
+    checkReportBounds(dir);
+    checkBulletin(dir);
     checkHandovers(dir);
     checkResponse(dir);
     checkFlows();

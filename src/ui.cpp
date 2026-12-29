@@ -74,6 +74,13 @@ void UI::key(SDL_Keycode k) {
         lang(!en, true);
         return;
     }
+    // B cambia solo la configurazione provvisoria. La partita attiva
+    // conserva i bollettini fino alla conferma di una nuova sessione.
+    if (page == Page::Setup && setup.sandbox && k == SDLK_B) {
+        setup.bulletin = !setup.bulletin;
+        focus = -1;
+        return;
+    }
     if (k == SDLK_ESCAPE) {
         // Il registro appartiene al profilo. Chiuderlo non consuma la
         // cronologia delle visite alle fonti personali.
@@ -110,6 +117,10 @@ void UI::key(SDL_Keycode k) {
             showCouncils = false;
         else if (page == Page::Brief && showGovernment)
             showGovernment = false;
+        else if (page == Page::Local && showBulletin)
+            showBulletin = false;
+        else if (page == Page::Local && showIntel)
+            showIntel = false;
         else if (page == Page::Local && showRelief)
             showRelief = false;
         else if (page == Page::Local && showShifts)
@@ -386,12 +397,13 @@ void UI::header() {
         const auto model = mode == 2 ? t("Influenza", "Influence")
                            : mode == 1 ? t("Osserva", "Observe")
                            : world.config.contacts ? t("Legami", "Ties")
-                                                   : t("Classico", "Classic");
+                                                   : world.config.bulletin ? t("Bollettino", "Bulletin") : t("Classico", "Classic");
         text(158, 30, t("Presidi / ", "Deployment / ") + model, green, 0, 155);
     } else if (mode)
         text(173, 30, householdMode(mode), green, 0, 140);
     else if (world.config.sandbox) {
         const string model =
+            world.config.bulletin ? t("BOLLETTINO", "BULLETIN") :
             world.config.review ? t("LAB / RINVIO", "LAB / REVIEW") : world.config.hosting ? t("OSPITALITÀ", "HOSTING") : world.config.shifts ? t("LAB / TURNI", "LAB / SHIFTS") : world.config.mutual ? t("MUTUO AIUTO", "MUTUAL AID") : world.config.contacts ? t("LAB / LEGAMI", "LAB / TIES") : t("LAB / CLASSICO", "LAB / CLASSIC");
         text(198, 30, model, green, 0, 114);
     } else {

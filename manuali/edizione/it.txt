@@ -1,6 +1,6 @@
 Guida del giocatore
 Campagna e laboratorio. Segui una crisi locale, confronta quattro politiche e scopri come i legami personali possono cambiare la vita dell’isola.
-X86-64 / WINDOWS, DEBIAN 13, LINUX / SAO_3 + SAO_5–SAO_13
+X86-64 / WINDOWS, DEBIAN 13, LINUX / SAO_3 + SAO_5–SAO_14
 ---
 Indice
 #Un’isola dopo il golpe
@@ -116,7 +116,7 @@ Archivio e cronologia
 @09-archivio|Fig. 6  /  Ogni posizione identifica un archivio distinto. Il percorso è mostrato nel pannello.
 #Salvare un ramo e riprenderlo
 Apri F e scegli una delle tre posizioni. Salva sostituisce il contenuto precedente della posizione. Dalla carta F5 salva direttamente e F9 carica. Prima di scegliere Nuova partita o uscire salva i progressi che vuoi conservare.
-In ordine di precedenza, SAO_13 con Rinvio, SAO_12 con Carico, SAO_11 con Ospitalità, SAO_10 con Turni, SAO_9 con Mutuo aiuto, SAO_8 con Provenienza, SAO_7 con Presidi, SAO_6 con Nuclei, SAO_5 con i soli legami e SAO_3 negli altri casi. Sono inclusi scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Si caricano archivi da SAO_2 a SAO_13 nella lingua attiva. Le partite DOS usano un formato separato.
+In ordine di precedenza, SAO_14 con Bollettino, SAO_13 con Rinvio, SAO_12 con Carico, SAO_11 con Ospitalità, SAO_10 con Turni, SAO_9 con Mutuo aiuto, SAO_8 con Provenienza, SAO_7 con Presidi, SAO_6 con Nuclei, SAO_5 con i soli legami e SAO_3 negli altri casi. Sono inclusi scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Si caricano archivi da SAO_2 a SAO_14 nella lingua attiva. Le partite DOS usano un formato separato.
 #Dove trovare i dati
 Su Linux il percorso abituale è ~/.local/share/Melchior/Cintel/. Usa --data per una cartella diversa. I salvataggi si chiamano partita1.sav, partita2.sav e partita3.sav.
 Con C esporti cronologia.csv e sostituisci l’esportazione precedente. Il saldo di oggi include subito gli ordini confermati anche in pausa. Lo storico conserva fino a 7.300 giorni e il registro fino a 512 dispacci. Copia periodicamente il CSV altrove per conservare lunghe serie.
@@ -137,7 +137,7 @@ Sfollati indica il valore finale. Picco è il massimo simultaneo e Giorno la pri
 Creare uno scenario
 Duplica scenari/sao.cfg o scenari/crisi.cfg. Scrivi una chiave e un intero per riga. I commenti iniziano con #. I valori omessi restano invariati. Chiavi ignote, duplicate o valori fuori intervallo causano un errore.
 |seed, sandbox|Seme 0–4294967295. Laboratorio 1, campagna 0.
-|contacts, coordination|Legami e Presidi, 0–1. Come review=1 per Rinvio, richiedono sandbox=1.
+|contacts, coordination|Con sandbox=1. Legami e Presidi 0–1, review=1 e bulletin=1.
 |households, provenance, mutual, shifts, hosting|Nuclei 0–2, altre opzioni 0–1. Servono i legami. Ospitalità richiede i nuclei. host_load=1 richiede Ospitalità.
 |difficulty, deadline|Classe 1–3. Ultimo giorno di campagna 10–3650.
 |crisis, repression, rumors|Crisi, repressione e voci di fondo da 0 a 100.
@@ -198,7 +198,7 @@ I due scenari differiscono soltanto per contacts=1. Con seme 1994 e Osservazione
 #Aprire una fonte
 Nel laboratorio con Legami personali, premi P e scegli un nome. Legami apre la scheda delle fonti. Profilo riporta ai dati della persona. Scegli il nome del vicino o del collega per seguirlo anche in un altro centro. Usa Indietro, Esc o il tasto destro per tornare alla persona e alla pagina di partenza. Puoi usare Tab e Invio.
 #Per approfondire offline
-F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi quattordici esempi nella cartella scenari.
+F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi quindici esempi nella cartella scenari.
 ---
 Le notizie di Fabio Cruz
 @15-legami|Fig. 8  /  Los Verado, giorno 61. Due notizie da Santa Helena arrivano a Fabio Cruz.
@@ -658,3 +658,23 @@ Delle 172 giornate in più, 101 sono fuori attesa. Cinque aumenti, 27 parità e 
 #Il maggiore scarto
 Con il seme 40029 Compos Reynosa apre il riesame al giorno 78 e conferma al giorno 81. Delle 44 giornate aggiuntive, tre sono di attesa e 41 fuori attesa.
 La misura include nuove adesioni ed effetti indiretti. Non misura la durata dei singoli patti né il benessere di comunità reali. Dati e metodo in docs/DURATA.md.
+---
+Fonti
+@36-fonti|Fig. 35  /  Nueva Laguana al giorno 1. La qualità delle fonti è 92.
+#Leggere una stima
+$./cintel --scenario scenari/sao.cfg --seed 1994 --place 6
+In campagna seleziona Nueva Laguana, premi I e scegli Fonti. Stato locale o Esc torna alla scheda del centro. La lettura non fa passare il tempo. Nel laboratorio gli indicatori sono già esatti.
+Sulla scala da 0 a 100 la tacca mostra la stima e il tratteggio i limiti, estremi inclusi. L’opposizione è stimata al 69%, fra il 68 e il 70%. La tensione è 41 fra 40 e 42. Servizi e scorte sono stimati a 54 e 53, con un punto di margine per lato.
+#Quanto pesano le voci
+Anche le voci sono incerte. La stima è 51, con limiti 50 e 52. Il rapporto considera quanto potrebbero distorcere le altre stime. I danni sono stimati a 1, con limiti 0 e 2.
+!Qualità 92 non significa 92% di probabilità. I limiti indicano fin dove può spingersi l’errore secondo le regole del gioco. Non dicono quanto sia probabile ciascun valore.
+---
+Bollettino
+@37-bollettino|Fig. 36  /  Nueva Laguana al giorno 3. Le stime risalgono a due giorni prima.
+#Tre giorni fra le emissioni
+$./cintel --scenario scenari/bollettino.cfg --seed 1994 --place 6
+Avanza due giorni senza ordini. A Nueva Laguana premi I e scegli Bollettino. Stato locale o Esc torna alla scheda del centro. Per attivare l’opzione in un altro laboratorio, premi N, scegli il laboratorio e premi B prima di iniziare.
+Il laboratorio conserva i valori esatti. Il bollettino registra le stime di campagna e la qualità delle fonti nei 26 centri ai giorni 1, 4, 7 e così via. Anche con nuovi ordini, le cifre restano ferme fino alla prossima emissione.
+#Che cosa è cambiato
+Al giorno 3 leggi il bollettino del giorno 1, qualità 92. La differenza è il valore esatto di oggi meno la stima pubblicata. Per i servizi leggi 40 meno 37, cioè +3.
+!Al giorno 1 i servizi erano a 35. In due giorni crescono di 5 punti. La stima iniziale li sopravvalutava di 2. Lo scarto di oggi combina i due effetti. Al giorno 4 vedrai una nuova stima.
