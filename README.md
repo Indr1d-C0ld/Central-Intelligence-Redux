@@ -1,6 +1,6 @@
 # Central Intelligence Redux
 
-[Italiano](#italiano) · [English](#english) · [Manuale PDF di 36 pagine](manuali/edizione/Sao-Madrigal-IT.pdf) · [36-page English PDF manual](manuali/edizione/Sao-Madrigal-EN.pdf)
+[Italiano](#italiano) · [English](#english) · [Manuale PDF di 40 pagine](manuali/edizione/Sao-Madrigal-IT.pdf) · [40-page English PDF manual](manuali/edizione/Sao-Madrigal-EN.pdf)
 
 **Sao Madrigal** · Strategia politica e simulazione sociale / Political strategy and social simulation
 
@@ -76,6 +76,28 @@ Per le prove estese servono anche `python3` e `pkg-config`. Lo [script di collau
 ### Laboratorio
 
 Scegli **Nuova → Laboratorio sandbox** per osservare l'isola senza scadenza, con dati locali esatti. Premi **B** per confrontare quattro politiche sui prossimi 7, 30 o 90 giorni. Ciascuna copia eredita gli ordini in corso. Riprendendo la partita ritrovi il mondo al punto di partenza.
+
+**Chi governerà domani?** In qualsiasi laboratorio, premi **D → Governo**. La previsione avanza un giorno su una copia con gli ordini in corso. Per osservare un passaggio di potere, avvia [turni.cfg](scenari/turni.cfg) con seme 1994 e lascia trascorrere 42 giorni senza ordini.
+
+![Giorno 43. La previsione per il giorno 44 mostra il passaggio dalla giunta al governo civile.](docs/GOVERNO-IT.png)
+
+Alla decisione la giunta ha il 34% di consenso e la legittimità è 28. La crisi dura da otto giorni. La parte civile ha il 66% di consenso e l’attesa è terminata, quindi il governo cambia anche con un solo patto. Alla chiusura la legittimità riparte da 58. Torna alla carta e avanza di un giorno per confrontare la previsione con il Registro. Vedi la [guida a pagina 37](manuali/edizione/Sao-Madrigal-IT.pdf#page=37).
+
+**Che cosa cambia dopo il passaggio?** Nello stesso scenario, arriva al giorno 82 senza ordini. Con **D → Passaggi** apri il ritorno della giunta al giorno 75. Scegli **Precedente** per confrontare le condizioni dell’isola prima e dopo il passaggio al governo civile del giorno 44.
+
+![Giorni 43, 44, 51 e 74. La tabella riporta governo, servizi, tensione, sfollati e legittimità.](docs/PASSAGGI-IT.png)
+
+Dal giorno 43 al giorno 44 la legittimità passa da 29 a 58 e i servizi restano a 47. Trenta giorni dopo i servizi sono a 41 e gli sfollati sono 496. La [cronologia a pagina 38](manuali/edizione/Sao-Madrigal-IT.pdf#page=38) mostra come cambiano questi valori nel tempo. Da sola non permette di attribuire i cambiamenti al nuovo governo.
+
+**Come rispondere alla tensione?** In laboratorio, premi **D → Risposta** sul distretto scelto. Per provare le alternative dopo il primo cambio di governo, avvia [turni.cfg](scenari/turni.cfg) con seme 1994 e avanza di 43 giorni senza ordini. Al giorno 44 scegli **Centro più teso**. San Valpraiso ha tensione 87.
+
+![La previsione dal giorno 45 al 51 confronta tre piani a San Valpraiso.](docs/RISPOSTA-IT.png)
+
+Senza nuovi ordini la tensione cumulata nei sette giorni è 588. Con **Mediazione** scende a 504, ma la fiducia finale passa da 36 a 35. Con **Soccorsi** la tensione totalizza 546 e i servizi finali raggiungono 52. Scegli **Prepara mediazione** o **Prepara soccorsi** per controllare i dettagli in Ordini. Solo **Conferma ordine** impegna agente e crediti. Con **Esc** puoi rinunciare. Vedi la [guida a pagina 39](manuali/edizione/Sao-Madrigal-IT.pdf#page=39).
+
+**La mediazione riduce sempre la tensione?** Dopo il primo cambio di governo, nel centro più teso, la somma settimanale è scesa in 23 partite su 32, è rimasta uguale in tre ed è salita in sei. Lo scarto mediano è −58,5 punti-giorno. Il criterio fissato richiedeva almeno 24 cali e una mediana pari o inferiore a −35. Il primo requisito manca per una partita.
+
+A [pagina 40](manuali/edizione/Sao-Madrigal-IT.pdf#page=40) puoi ripetere un caso in cui la tensione scende l’ultima sera ma aumenta nel totale della settimana. Lo [studio sulla mediazione](docs/MEDIAZIONE.md) riporta le 96 alternative. Il [programma delle previsioni](tests/sim_mediazione.cpp) e la [verifica giorno per giorno](tests/qa_mediazione.cpp) danno gli stessi risultati.
 
 **Legami personali.** Nella nuova partita puoi attivare questa opzione con un clic o con Tab e Invio. Il modello classico è quello iniziale. Con i legami attivi ogni abitante e ogni unità ha due contatti stabili, un vicino e un collega. I loro resoconti imperfetti e la fiducia nelle fonti possono cambiare le opinioni e la decisione di tornare a casa dopo uno sfollamento. La carta indica il modello attivo. **Valori iniziali** e **Campagna** disattivano i legami. Esc annulla le modifiche.
 
@@ -306,6 +328,28 @@ Extended testing also requires `python3` and `pkg-config`. The [test script](tes
 ### Sandbox
 
 Select **New → Sandbox laboratory** to observe the island with exact local data and no deadline. Press **B** to compare four policies over the next 7, 30 or 90 days. Each copy inherits pending orders. Your original game stays at its starting point.
+
+**Who will govern tomorrow?** In any sandbox press **D → Government**. The forecast advances a copy of the game by one day, keeping pending orders. To see a handover, start [turni.cfg](scenari/turni.cfg) with seed 1994 and advance 42 days without orders.
+
+![Day 43. The day 44 forecast shows the transition from military junta to civilian government.](docs/GOVERNO-EN.png)
+
+At decision time the junta has 34% support and legitimacy stands at 28. The crisis has lasted eight days. With 66% civil support and the waiting period over, power changes hands even with a single pact. Legitimacy resets to 58 at the end of the day. Return to the map and advance one day to check the forecast against the Log. See [page 37 of the guide](manuali/edizione/Sao-Madrigal-EN.pdf#page=37).
+
+**What changes after a handover?** Continue the same game to day 82 without issuing orders. **D → Handovers** opens the junta’s return on day 75. Select **Older** to compare conditions before and after the shift to civilian government on day 44.
+
+![Days 43, 44, 51 and 74. The table shows government, services, tension, displaced people and legitimacy.](docs/PASSAGGI-EN.png)
+
+From day 43 to day 44, legitimacy rises from 29 to 58 while services stay at 47. Thirty days later, services stand at 41 and 496 people are displaced. The [history on page 38](manuali/edizione/Sao-Madrigal-EN.pdf#page=38) records these changes over time. The figures alone cannot establish whether the new government caused them.
+
+**How can you respond to tension?** In the sandbox press **D → Response** for the selected district. To compare plans after the first handover, start [turni.cfg](scenari/turni.cfg) with seed 1994 and advance 43 days without orders. On day 44 choose **Highest tension**. San Valpraiso has a tension score of 87.
+
+![The forecast for days 45 through 51 compares three plans in San Valpraiso.](docs/RISPOSTA-EN.png)
+
+With no new orders, daily tension scores add up to 588. With **Mediation** the sum falls to 504, but final trust drops from 36 to 35. With **Relief** tension totals 546 and final services reach 52. Choose **Prepare mediation** or **Prepare relief** to inspect the details in Orders. Only **Confirm order** commits the agent and credits. Press **Esc** to cancel. See [page 39 of the guide](manuali/edizione/Sao-Madrigal-EN.pdf#page=39).
+
+**Does mediation always ease tension?** In the district with the highest tension at the first handover, weekly tension fell in 23 of 32 games, stayed level in three and rose in six. The median difference was −58.5 point-days. The rule set in advance required at least 24 decreases and a median of −35 or less. The count fell one short.
+
+On [page 40](manuali/edizione/Sao-Madrigal-EN.pdf#page=40) you can replay a case where tension falls on the final evening but rises over the week. The [mediation study](docs/MEDIAZIONE.md) lists all 96 alternatives. The [forecast program](tests/sim_mediazione.cpp) and [day-by-day check](tests/qa_mediazione.cpp) agree.
 
 **Personal ties.** Click this option in New Game or use Tab and Enter. Classic mode is the default. With ties enabled, each resident and unit has two persistent contacts, a neighbour and a co-worker. Their imperfect reports and the trust placed in each source can shape opinions and decisions to return home after displacement. The map shows the active model. **Defaults** and **Campaign** turn ties off. Esc discards changes.
 

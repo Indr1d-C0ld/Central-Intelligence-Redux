@@ -600,3 +600,67 @@ La simulazione osserva da domani fino a sette chiusure, fermandosi al giorno 1.0
 Le ultime due colonne sono giornate-persona. Una persona può contare in giorni diversi e cambiare gruppo o centro. La soglia operativa di 45 segue i Turni. La scheda Continuità usa la soglia storica di 40. Nei rami indisponibili `cost` conserva il preventivo, `available` è falso e i dati locali a zero non rappresentano osservazioni. Nessun campo nuovo in SAO_10. Per agire davvero occorre aprire gli ordini in partita.
 
 La prova `checkShiftOutlook` in [sim_tests.cpp](../tests/sim_tests.cpp) ripete gli ordini in partite separate e somma gli sfollati e gli altri presenti persona per persona. Controlla ordini pendenti, costi, siti indisponibili, turni simultanei, cambio di lingua, identità dell'archivio e limite del calendario.
+
+## Governo
+
+In ogni laboratorio, aprire **D → Governo**. Esc o Dossier riporta alla scheda di partenza. Per l'[esempio della giunta al giorno 43](DESIGN.md#governo) avviare dalla radice con la build locale e lasciare passare 42 giorni senza ordini.
+
+```sh
+./build/cintel --scenario scenari/turni.cfg --seed 1994 --place 0
+```
+
+`World::governmentOutlook()` in [sim.cpp](../sim/sim.cpp) avanza di un giorno su una copia. La previsione comprende missioni in scadenza, spostamenti, aggiornamenti locali e la possibile scadenza di un accordo commerciale. Non aggiunge ordini. Non è disponibile in campagna o alla fine del calendario, giorno 1.000.000. Nuovi ordini possono modificare la previsione. La consultazione non cambia la partita, il generatore casuale, gli archivi o il CSV.
+
+### Quando si leggono le variabili
+
+- Il consenso civile è il valore nazionale `s.support`. Il consenso alla parte al potere è il complemento a 100 per la giunta e il consenso civile stesso per un governo civile.
+- La fotografia nazionale viene presa dopo la gestione dei contratti e prima delle adesioni spontanee. Ogni decimo giorno un centro estratto dal calendario può aderire se non ha già un patto, il suo consenso civile è almeno 62, i servizi superano 28 e la tensione è sotto 72. Il patto compare nelle statistiche finali, mentre la decisione odierna mantiene il totale già letto. La fiducia aumenta subito di uno, fino a 100. Ogni quindicesimo giorno, se la fotografia mostra zero patti, la fiducia scende di due fino a un minimo di zero. Entrambe le variazioni possono avvenire nella stessa giornata.
+- L'obiettivo di legittimità è `(consenso al governo + servizi + 100 − tensione) / 3 − repressione / 9` con divisioni intere e limite 0–100. La legittimità si avvicina al bersaglio di un massimo di due punti. Può aver già subito una perdita di 11 per un contratto scaduto con dipendenza assoluta almeno 60.
+- Se la legittimità aggiornata è sotto 33 oppure il consenso al governo sotto 36, la serie di crisi aumenta di uno. Altrimenti si azzera. Per una transizione per crisi servono almeno otto giorni consecutivi e almeno 31 giorni dall'ultimo mandato. L'attesa residua è `max(0, 31 − (giorno − mandato))`. Con mandato iniziale −1, la prima data possibile è il giorno 30. Dopo la transizione del giorno 44 la prima data possibile è il 75.
+
+### Condizioni e precedenza
+
+| Motivo | Condizioni al momento della verifica |
+|---|---|
+| 1 Palazzo | Mandato ottenuto quel giorno dalla missione Palazzo. Occorrono la giunta al potere, uno specialista ed Estanchias Goucho. Servono almeno sei patti, consenso civile di almeno 50 e fiducia di almeno 55. La missione deve riuscire e mantenere i requisiti politici all'esecuzione, prima degli spostamenti. |
+| 2 Voto anticipato | Giorno multiplo di 30, consenso alla parte al potere sotto 45, almeno otto patti e fiducia almeno 60. |
+| 3 Crisi | Serie e attesa soddisfatte. Con la giunta al potere occorre inoltre consenso civile almeno 57 oppure almeno tre patti e fiducia almeno 45. Con la parte civile al governo non serve questa condizione aggiuntiva. |
+| 0 Continuità | Nessun test superato. |
+
+Le tre verifiche sono distinte e possono coincidere. Prevale il Palazzo, poi il voto, infine la crisi. Il mandato assegnato oggi porta l'attesa a 31 già durante la verifica. Né il voto né il Palazzo richiedono attesa zero. I valori mostrati per la decisione sono successivi all'esecuzione delle missioni e possono differire dai valori con cui è stato autorizzato il Palazzo.
+
+Al passaggio di potere cambiano la parte al governo e i due ruoli di vertice. Legittimità a 58, serie di crisi e stabilità azzerate, contatore delle transizioni incrementato di uno. Al ritorno della giunta la fiducia scende di 14 con limite inferiore zero. `afterCivilian` e `afterLegitimacy` corrispondono alla chiusura. Le altre misure descrivono il momento della decisione.
+
+La prova `checkGovernment` in [sim_tests.cpp](../tests/sim_tests.cpp) verifica 720 previsioni con i semi di sviluppo 1994–2001, adesioni, cambio di lingua, identità dell'archivio, calendario, crisi inversa e casi mirati di voto e Palazzo simultanei.
+
+## Passaggi
+
+Per ripetere il [confronto di Turni](DESIGN.md#passaggi) avviare dalla radice del progetto il comando seguente.
+
+```sh
+./build/cintel --scenario scenari/turni.cfg --seed 1994 --place 0
+```
+
+Avanzare 81 giorni senza ordini. D → Passaggi apre il giorno 75. Precedente o freccia sinistra mostra il 44, Successivo o freccia destra torna al 75. Esc o Dossier chiude la scheda. La consultazione rimane disponibile alla fine del calendario nel laboratorio.
+
+[World::handovers](../sim/sim.cpp) legge solo la cronologia in ordine dal cambio più recente. In campagna restituisce un elenco vuoto. Una coppia valida richiede due date consecutive univoche, incremento unitario di `transitions` e inversione di `civilian`. Il totale cumulato può superare il numero di cambi verificabili. La cronologia conserva al massimo 7.300 giorni e scarta le 365 righe più vecchie quando supera il limite. Nessun recupero per inferenza dalla prima riga conservata.
+
+I quattro elementi di `Handover::rows` corrispondono alle date −1, 0, +7 e +30 rispetto al passaggio. Per le ultime due date due cursori scorrono a ritroso in tempo lineare complessivo. Una data futura o mancante lascia `day == 0`. L'interfaccia distingue i casi confrontando la data richiesta col giorno attuale. Le lacune non spostano le finestre. Per rilevare ulteriori passaggi si confronta il totale delle date successive disponibili con quello del giorno 0.
+
+[checkHandovers](../tests/sim_tests.cpp) copre i due passaggi, la maturazione delle righe, la lettura bilingue dello stesso salvataggio, i dati mancanti, i controlli di coerenza e una cronologia completa al termine del calendario.
+
+## Risposta
+
+Per ripetere l'[esempio di San Valpraiso](DESIGN.md#risposta), avviare dalla radice e avanzare di 43 giorni senza ordini.
+
+```sh
+./build/cintel --scenario scenari/turni.cfg --seed 1994 --place 0
+```
+
+Al giorno 44 da Santa Helena premere D → Risposta → Centro più teso. Dossier o Esc ritorna al Dossier. Prepara mediazione e Prepara soccorsi aprono la scheda Ordini con specialista, azione e centro preselezionati. Da Ordini, Esc torna alla carta senza spesa. La conferma impegna agente e crediti nella partita reale. Per provare le alternative dalla stessa situazione salvare prima della conferma e ricaricare per ciascuna scelta.
+
+[World::responseOutlook](../sim/sim.cpp) accetta i distretti 0–25 del laboratorio dal giorno 1 al 999.999. Le tre copie conservano le missioni in scadenza. La prima prosegue senza nuovi ordini. La seconda usa l'agente 0 e l'azione 5, la terza l'agente 2 e l'azione 3. Ogni incarico passa per il preventivo e l'assegnazione normali. In caso di rifiuto resta il costo di preventivo e il ramo è indisponibile. Gli indicatori a zero del ramo escluso non sono misure. Il motivo localizzato proviene da `offer`.
+
+La durata è il minore tra sette giorni e i giorni rimanenti fino al milionesimo. La tensione si somma in punti-giorno per ogni chiusura successiva, escludendo oggi. Un giorno a 80 seguito da uno a 70 contribuisce 150. Servizi e sfollati presenti riguardano il distretto alla fine della finestra. Fiducia del rivale e variazione del contatore cumulato dei cambi riguardano l'isola. La proiezione si arresta anche con un incarico ancora in corso. Il costo resta impegnato.
+
+[checkResponse](../tests/sim_tests.cpp) confronta ordini reali su copie nei 26 centri, costi, missioni pendenti, un insuccesso, mancanza di fondi, ultimo giorno utile, ricarica bilingue e identità del salvataggio prima e dopo la lettura.

@@ -457,3 +457,54 @@ Per ogni seme sottrai la quota di Provenienza da quella di Turni. Il criterio fi
 #Perché il totale sale e la quota scende
 Nelle singole coppie il conteggio e la quota hanno sempre lo stesso segno di variazione, compreso il pareggio. Sommando tutti i mondi, con Turni ci sono 292 giornate in più sotto soglia e 949 giornate di sfollamento in più. Il denominatore cresce di più in proporzione.
 Su 2.210 turni, 394 riducono il contributo sanitario del centro di partenza. I servizi finali dipendono anche da altri fattori. I risultati riguardano il gioco. Consulta docs/ASSISTENZA.md per i 64 mondi e i due conteggi indipendenti.
+---
+Governo
+@24-governo|Fig. 23  /  Giorno 43. La previsione distingue i valori della decisione da quelli a fine giornata.
+#L’ottavo giorno di crisi
+$./cintel --scenario scenari/turni.cfg --seed 1994 --place 0
+Avanza di 42 giorni senza ordini. Premi D e scegli Governo. Torna con Dossier o Esc. In ogni laboratorio la previsione simula domani su una copia con gli ordini in scadenza. La consultazione non fa avanzare il tempo.
+Al giorno 44 la giunta ha il 34% di consenso e la parte civile il 66%. La legittimità è 28. Il contatore sale se la legittimità è sotto 33 o il consenso di chi governa sotto 36. Altrimenti torna a zero.
+#Quando cambia il governo
+Per la crisi servono otto giorni consecutivi e attesa zero. Con la giunta al potere serve anche consenso civile almeno 57 oppure almeno tre patti e fiducia 45 o più. Qui basta il 66% civile. A fine giornata governa la parte civile, la legittimità riparte da 58 e la crisi si azzera.
+Il voto anticipato richiede un giorno multiplo di 30, consenso di chi governa sotto 45, almeno otto patti e fiducia almeno 60. Un mandato per il Palazzo ha precedenza sul voto e il voto sulla crisi.
+Per il Palazzo servono almeno sei patti, consenso civile 50 e fiducia 55. Dopo un cambio di governo, solo il passaggio per crisi deve attendere 31 giorni.
+!Una nuova adesione spontanea può alzare subito la fiducia. Il patto entra nel conteggio della decisione dal giorno successivo.
+---
+Passaggi
+@25-passaggi|Fig. 24  /  La cronologia al giorno 82. Il primo passaggio avviene al giorno 44.
+#Due cambi di governo
+$./cintel --scenario scenari/turni.cfg --seed 1994 --place 0
+Avanza di 81 giorni senza ordini. Premi D e scegli Passaggi. Il laboratorio apre il cambio più recente. Usa Precedente o la freccia sinistra per il giorno 44. Successivo o la freccia destra torna al 75. Dossier o Esc chiude la scheda.
+Ogni confronto parte dalla sera precedente al cambio e mostra la chiusura del giorno stesso, poi quelle a 7 e 30 giorni di distanza. Controlla se nel frattempo è cambiato ancora il governo.
+#Leggere le quattro date
+Al giorno 44 la legittimità riparte da 58. La pagina 37 mostra che alla decisione valeva 28. I servizi restano a 47 e gli sfollati passano da 477 a 478. Al giorno 74 i servizi sono a 41 e gli sfollati a 496. La sequenza non basta a stabilire la causa.
+!Per il cambio del giorno 75, la riga a 30 giorni indica Giorno futuro. Servirà il giorno 105. Dato assente indica una data trascorsa che manca in archivio. I passaggi consultabili possono essere meno del totale se la cronologia è incompleta.
+---
+Risposta
+@26-risposta|Fig. 25  /  San Valpraiso al giorno 44. Tre scelte per i giorni dal 45 al 51.
+#Scegli un centro
+$./cintel --scenario scenari/turni.cfg --seed 1994 --place 0
+Avanza di 43 giorni senza ordini. Da Santa Helena premi D e scegli Risposta. La scheda parte dal distretto della carta. Centro più teso seleziona San Valpraiso, con tensione 87. Dossier o Esc torna al Dossier.
+Il laboratorio prova tre scelte da oggi, mantenendo gli impegni già presi. Somma la tensione locale alle sette chiusure successive. Alla fine misura servizi e sfollati presenti nel centro e fiducia del rivale sull’isola. I cambi di governo contano solo nel periodo.
+#Quale priorità?
+La mediazione costa 7 crediti e riduce la somma da 588 a 504 punti-giorno. La fiducia scende da 36 a 35. I soccorsi costano 9 e portano i servizi a 52 contro 49 con la mediazione. Restano 17 sfollati in tutti i casi.
+!Prepara mediazione o Prepara soccorsi apre Ordini. Paghi solo se confermi. Esc annulla. Una missione può fallire o restare in corso se il calendario finisce prima.
+---
+Mediazione dopo il cambio di governo
+#La prova nel laboratorio
+Avvia scenari/turni.cfg con uno dei semi da 37001 a 37032. Avanza senza ordini fino al primo cambio di governo, cercandolo dal giorno 2 al 121. Alla chiusura del cambio premi D, scegli Risposta e poi Centro più teso. In caso di parità il gioco seleziona l’indice più basso tra 0 e 25.
+Su tre copie dello stesso stato confronta nessun nuovo ordine, Mediazione e Soccorsi. Per ciascuna copia somma la tensione dello stesso centro nelle sette sere successive al cambio, anche oltre il giorno 121. Conta anche le missioni fallite.
+|Misura|Unità|Come leggerla
+|Settimana|Punti-giorno|Somma delle sette chiusure, da 0 a 700.
+|Ultima sera|Punti|Tensione del solo settimo giorno, da 0 a 100.
+#Mediazione meno nessun nuovo ordine
+Per ogni seme sottrai alla somma con Mediazione quella senza nuovi ordini. Uno scarto negativo indica meno tensione nella settimana. La regola stabilita prima della prova richiede almeno 24 cali su 32 e una mediana pari o inferiore a −35 punti-giorno, cioè cinque punti in meno al giorno in media.
+|Partite|23 / 3 / 6|Cali, parità e aumenti su 32 confronti.
+|Scarto mediano|−58,5|Media dei due valori centrali, −60 e −57.
+|Scarto medio|−54,65625|Punti-giorno su 32 coppie.
+|Estremi|−148 / +24|Semi 37030 e 37017, rispettivamente.
+|Fiducia sull’isola|−1|Scende di un punto in 23 partite e resta invariata nelle altre nove.
+!Il criterio non è raggiunto. La mediana supera la riduzione richiesta, ma manca un calo per arrivare a 24. I soccorsi, confronto secondario, hanno uno scarto mediano di −21 punti-giorno.
+#Quando l’ultima sera cambia il giudizio
+Con il seme 37003 il primo passaggio avviene al giorno 32. A Nueva Laguana la mediazione porta il totale dei giorni 33–39 da 583 a 594. Al giorno 39 la tensione scende invece da 78 a 77. Guardando solo l’ultima sera si perderebbe l’aumento di 11 punti-giorno nella settimana.
+Le due verifiche concordano su tutte le 96 alternative. La soglia è una scelta di design. I risultati riguardano il gioco e dipendono dalle sue regole. Vedi docs/MEDIAZIONE.md per i dati e i programmi.

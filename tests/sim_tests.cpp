@@ -133,6 +133,330 @@ void checkSeparation(const fs::path &dir) {
     verify(s);
     assert(s.days == 3650 && longRun.day == 3651);
 }
+void checkResponse(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    assert(readConfig("scenari/turni.cfg", cfg, err));
+    World w(cfg);
+    assert(World().responseOutlook(0) == ResponseOutlook{});
+    assert(w.responseOutlook(-1) == ResponseOutlook{});
+    assert(w.responseOutlook(26) == ResponseOutlook{});
+    assert(w.responseOutlook(25).available);
+    w.advance(42);
+    assert(w.responseOutlook(0).branches[0].transitions == 1);
+    w.advance();
+    const int d = 12;
+    assert(w.day == 44 && w.transitions == 1 && w.districts[d].tension == 87);
+    for (int i = 0; i < 26; ++i)
+        assert(w.districts[i].tension <= 87 && (i >= d || w.districts[i].tension < 87));
+    auto path = (dir / "response").string();
+    assert(w.save(path));
+    const auto bytes = read(path);
+    auto report = w.responseOutlook(d);
+    assert(report.available && report.days == 7);
+    assert((report.branches[0] == ResponseBranch{true, 0, 588, 44, 17, 36, 0}));
+    assert((report.branches[1] == ResponseBranch{true, 7, 504, 49, 17, 35, 0}));
+    assert((report.branches[2] == ResponseBranch{true, 9, 546, 52, 17, 36, 0}));
+    assert(w.save(path) && read(path) == bytes);
+    World other;
+    other.setEnglish(!w.english);
+    assert(other.load(path) && other.responseOutlook(d) == report);
+
+    // Impartire davvero l'ordine su una copia deve riprodurre le chiusure.
+    // Verificare anche la risoluzione di missioni precedentemente impegnate.
+    World pending = w;
+    assert(pending.order(0, 5, d));
+    auto busy = pending.responseOutlook(d);
+    assert((busy.branches[1] == ResponseBranch{false, 7}));
+    assert(busy.branches[2].available);
+    auto baseline = report.branches[1];
+    baseline.cost = 0;
+    assert(busy.branches[0] == baseline);
+    pending.budget = 0;
+    assert((pending.responseOutlook(d).branches[2] == ResponseBranch{false, 9}));
+
+    int failed = 0;
+    for (int district = 0; district < 26; ++district) {
+        const auto forecast = w.responseOutlook(district);
+        for (int branch = 1; branch <= 2; ++branch) {
+            World trial = w;
+            const int agent = branch == 1 ? 0 : 2;
+            assert(trial.order(agent, branch == 1 ? 5 : 3, district));
+            ResponseBranch expected{true, w.budget - trial.budget};
+            const int due = trial.agents[agent].busy;
+            for (int j = 1; j <= 7; ++j) {
+                trial.advance();
+                expected.tensionSum += trial.districts[district].tension;
+                if (due == j && trial.agents[agent].busy)
+                    ++failed;
+            }
+            expected.services = trial.districts[district].services;
+            expected.displaced = trial.districts[district].displaced;
+            expected.trust = trial.trust;
+            expected.transitions = trial.transitions - w.transitions;
+            assert(forecast.branches[branch] == expected);
+        }
+    }
+    // Le copie con lo stesso stato casuale e la stessa durata possono
+    // riuscire tutte. Cercare una missione fallita sui semi di sviluppo.
+    for (unsigned seed = 1994; seed <= 2001 && !failed; ++seed) {
+        cfg.seed = seed;
+        World start(cfg);
+        for (int day = 1; day <= 91 && !failed; ++day, start.advance()) {
+            if (day > 1 && day % 10 && day != 43 && day != 44 && day != 74 && day != 91)
+                continue;
+            auto place = std::max_element(start.districts.begin(), start.districts.end(),
+                [](const District &a, const District &b) { return a.tension < b.tension; });
+            const int district = int(place - start.districts.begin());
+            World trial = start;
+            assert(trial.order(0, 5, district));
+            int sum = 0;
+            const int due = trial.agents[0].busy;
+            for (int j = 1; j <= 7; ++j) {
+                trial.advance();
+                sum += trial.districts[district].tension;
+                if (due == j && trial.agents[0].statusId >= 2)
+                    ++failed;
+            }
+            if (failed)
+                assert(start.responseOutlook(district).branches[1].tensionSum == sum);
+        }
+    }
+    assert(failed > 0);
+    // Con un solo giorno residuo i due incarichi restano pendenti.
+    w.day = 999999;
+    auto last = w.responseOutlook(d);
+    assert(last.available && last.days == 1);
+    for (auto line : last.branches) {
+        line.cost = 0;
+        assert(line == last.branches[0]);
+    }
+    w.day = 1000000;
+    assert(w.responseOutlook(d) == ResponseOutlook{});
+    w.day = 0;
+    assert(w.responseOutlook(d) == ResponseOutlook{});
+}
+void checkHandovers(const fs::path &dir) {
+    auto snapshot = [](const Stats &s) {
+        return std::array{s.day, s.support, s.tension, s.services, s.rumors, s.displaced, s.legitimacy,
+                          s.budget, s.pacts, s.transitions, s.bySite, s.trade, s.trust, s.civilian};
+    };
+    auto details = [](const Stats &s) {
+        return std::array{s.day, s.civilian, s.services, s.tension, s.displaced, s.legitimacy};
+    };
+    Config cfg;
+    std::string err;
+    assert(readConfig("scenari/turni.cfg", cfg, err));
+    World w(cfg);
+    assert(w.handovers().empty());
+    w.advance(42);
+    assert(w.day == 43 && w.handovers().empty());
+    w.advance();
+    auto first = w.handovers();
+    assert(first.size() == 1 && first[0].rows[1].day == 44);
+    assert(snapshot(first[0].rows[2]) == snapshot(Stats{}));
+    assert(snapshot(first[0].rows[3]) == snapshot(Stats{}));
+    w.advance(6);
+    assert(!w.handovers()[0].rows[2].day);
+    w.advance();
+    assert(w.handovers()[0].rows[2].day == 51);
+    w.advance(31);
+    assert(w.day == 82 && w.transitions == 2);
+    const auto path = (dir / "handovers").string();
+    assert(w.save(path));
+    const auto before = read(path);
+    const auto reports = w.handovers();
+    assert(reports.size() == 2);
+    const auto &old = reports[1].rows;
+    assert((details(old[0]) == std::array{43, 0, 47, 71, 477, 29}));
+    assert((details(old[1]) == std::array{44, 1, 47, 71, 478, 58}));
+    assert((details(old[2]) == std::array{51, 1, 44, 76, 484, 44}));
+    assert((details(old[3]) == std::array{74, 1, 41, 80, 496, 18}));
+    const auto &recent = reports[0].rows;
+    assert(snapshot(recent[0]) == snapshot(old[3]));
+    assert((details(recent[1]) == std::array{75, 0, 40, 81, 497, 58}));
+    assert((details(recent[2]) == std::array{82, 0, 40, 79, 501, 44}));
+    assert(snapshot(recent[3]) == snapshot(Stats{}));
+    assert(w.save(path) && read(path) == before);
+    World other;
+    other.setEnglish(!w.english);
+    assert(other.load(path));
+    const auto restored = other.handovers();
+    assert(restored.size() == reports.size());
+    for (size_t i = 0; i < reports.size(); ++i)
+        for (size_t j = 0; j < 4; ++j)
+            assert(snapshot(restored[i].rows[j]) == snapshot(reports[i].rows[j]));
+    other.setEnglish(w.english);
+    assert(other.save(path) && read(path) == before);
+    other.config.sandbox = false;
+    assert(other.handovers().empty());
+
+    // Il giorno del cambio deve essere preceduto da una chiusura esatta.
+    // Una lacuna nella finestra successiva lascia assente solo quella data.
+    World gap = w;
+    std::erase_if(gap.history, [](const Stats &s) { return s.day == 51; });
+    auto incomplete = gap.handovers();
+    assert(incomplete.size() == 2 && !incomplete[1].rows[2].day && incomplete[1].rows[3].day == 74);
+    std::erase_if(gap.history, [](const Stats &s) { return s.day == 74; });
+    incomplete = gap.handovers();
+    assert(incomplete.size() == 1 && incomplete[0].rows[1].day == 44 && !incomplete[0].rows[3].day);
+    gap = w;
+    gap.history.erase(gap.history.begin(), gap.history.begin() + 43);
+    assert(gap.transitions == 2 && gap.handovers().size() == 1 && gap.handovers()[0].rows[1].day == 75);
+    // Nessuna lettura oltre il giorno corrente, anche con una serie incoerente.
+    gap = w;
+    gap.day = 50;
+    incomplete = gap.handovers();
+    assert(incomplete.size() == 1 && !incomplete[0].rows[2].day && !incomplete[0].rows[3].day);
+    gap.history.clear();
+    assert(gap.handovers().empty());
+    auto row = [](int date, int transitions, int civilian) {
+        Stats value{};
+        value.day = date;
+        value.transitions = transitions;
+        value.civilian = civilian;
+        return value;
+    };
+    // Le chiusure successive includono anche altri passaggi di potere.
+    gap.day = 40;
+    gap.history = {row(9, 3, 1), row(10, 4, 0), row(16, 4, 0), row(17, 5, 1), row(40, 6, 0)};
+    const auto extra = gap.handovers();
+    assert(extra.size() == 2 && extra[0].rows[1].day == 17 && extra[1].rows[1].day == 10);
+    assert(extra[1].rows[2].transitions == 5 && extra[1].rows[3].transitions == 6);
+    // Sola inversione, solo incremento, salto e data ambigua non bastano.
+    gap.history = {row(1, 0, 0), row(2, 0, 1), row(3, 1, 1), row(4, 3, 0), row(5, 4, 1), row(5, 4, 1)};
+    assert(gap.handovers().empty());
+    // Estremo sintetico di 7.300 giorni, un cambio per giorno, calendario esaurito.
+    gap.history.clear();
+    gap.day = 1000000;
+    for (int i = 0; i < 7300; ++i)
+        gap.history.push_back(row(1000000 - 7299 + i, 100 + i, i % 2));
+    const auto full = gap.handovers();
+    assert(full.size() == 7299 && full.front().rows[1].day == gap.day);
+    for (size_t i = 0; i < full.size(); ++i) {
+        int date = gap.day - int(i);
+        const auto &r = full[i].rows;
+        assert(r[0].day == date - 1 && r[1].day == date);
+        assert(r[2].day == (i >= 7 ? date + 7 : 0));
+        assert(r[3].day == (i >= 30 ? date + 30 : 0));
+    }
+}
+void checkGovernment(const fs::path &dir) {
+    World campaign;
+    assert(campaign.governmentOutlook() == GovernmentOutlook{});
+    Config cfg;
+    std::string err;
+    assert(readConfig("scenari/turni.cfg", cfg, err));
+    World w(cfg);
+    assert(w.governmentOutlook().cooldown == 28); // Giorno 2, mandato iniziale -1
+    w.advance(38);
+    const auto joining = w.governmentOutlook();
+    assert(joining.day == 40 && !joining.pacts && joining.trust == 36 && w.trust == 35);
+    w.advance();
+    assert(w.stats().pacts == 1 && w.trust == 36);
+    assert(w.governmentOutlook().pacts == 1);
+    w.advance(3);
+    const auto path = (dir / "government").string();
+    assert(w.day == 43 && w.crisisDays == 7 && w.legitimacy == 29 && w.save(path));
+    const auto before = read(path);
+    const auto expected = w.governmentOutlook();
+    assert(expected.available && expected.day == 44 && !expected.civilian);
+    assert(expected.support == 66 && expected.incumbent == 34 && expected.legitimacy == 28);
+    assert(expected.crisisDays == 8 && expected.pacts == 1 && expected.trust == 36 && !expected.cooldown);
+    assert(!expected.palace && !expected.election && expected.revolt && expected.reason == 3);
+    assert(expected.afterCivilian && expected.afterLegitimacy == 58);
+    assert(w.governmentOutlook() == expected && w.save(path) && read(path) == before);
+    World other;
+    other.setEnglish(!w.english);
+    assert(other.load(path) && other.governmentOutlook() == expected);
+    other.setEnglish(w.english);
+    assert(other.save(path) && read(path) == before);
+    w.advance();
+    assert(w.oppositionRules && w.legitimacy == 58 && !w.crisisDays && w.mandate == 44);
+    assert(w.stats().services == 47 && w.stats().tension == 71 && w.stats().displaced == 478);
+    assert(w.governmentOutlook().cooldown == 30);
+    w.advance(29);
+    const auto wait = w.governmentOutlook();
+    assert(wait.day == 74 && wait.crisisDays >= 8 && wait.cooldown == 1 && !wait.reason);
+    w.advance();
+    const auto back = w.governmentOutlook();
+    assert(back.civilian && !back.afterCivilian && back.day == 75 && back.revolt);
+    assert(back.trust == 36 && back.legitimacy == 17 && !back.cooldown && back.afterLegitimacy == 58);
+    w.advance();
+    assert(!w.oppositionRules && w.trust == 22 && w.mandate == 75);
+
+    // Stato mirato per isolare il calendario del voto, le soglie inclusive
+    // e la precedenza quando il Palazzo e il voto coincidono.
+    Config simple;
+    simple.sandbox = true;
+    World election(simple);
+    auto prepare = [](World &lab) {
+        for (auto &p : lab.people)
+            p.loyalty = 80;
+        for (auto &d : lab.districts) {
+            d.pact = 1;
+            d.support = 80;
+            d.tension = 10;
+            d.services = d.supply = 90;
+        }
+        lab.trust = 60;
+        lab.crisisDays = 7;
+        lab.legitimacy = 20;
+    };
+    prepare(election);
+    election.day = 29;
+    auto vote = election.governmentOutlook();
+    assert(vote.available && vote.day == 30 && vote.trust == 60 && vote.pacts == 26);
+    assert(vote.election && vote.revolt && !vote.palace && vote.reason == 2);
+    election.trust = 59;
+    assert(!election.governmentOutlook().election && election.governmentOutlook().reason == 3);
+    election.trust = 60;
+    election.day = 28;
+    assert(!election.governmentOutlook().reason && election.governmentOutlook().cooldown == 1);
+    election.day = 29;
+    election.mandate = 20;
+    assert(election.governmentOutlook().election && !election.governmentOutlook().revolt);
+    election.mandate = -1;
+    const auto offer = election.offer(2, 10, 24);
+    assert(offer.allowed);
+    election.day = 30 - offer.days;
+    assert(election.order(2, 10, 24));
+    election.pending.back().strength = 0; // missione certa nel solo caso di prova
+    election.advance(offer.days - 1);
+    prepare(election);
+    const auto rng = election.rng;
+    const auto budget = election.budget;
+    const auto palace = election.governmentOutlook();
+    assert(palace.day == 30 && palace.palace && palace.election && !palace.revolt && palace.reason == 1);
+    assert(palace.cooldown == 31 && palace.afterCivilian && palace.afterLegitimacy == 58);
+    assert(election.rng == rng && election.budget == budget && election.agents[2].busy == 1);
+    election.advance();
+    assert(election.mandate == 30 && election.oppositionRules && election.transitions == 1);
+    election.day = 999999;
+    assert(election.governmentOutlook().day == 1000000);
+    election.advance();
+    assert(election.governmentOutlook() == GovernmentOutlook{});
+
+    // Verifica contro le chiusure reali, anche con adesioni e crisi inverse.
+    for (unsigned seed = 1994; seed <= 2001; ++seed) {
+        cfg.seed = seed;
+        World lab(cfg);
+        for (int d = 2; d <= 91; ++d) {
+            const auto o = lab.governmentOutlook();
+            assert(o.available && o.day == d && o.civilian == lab.oppositionRules);
+            assert(o.incumbent == (o.civilian ? o.support : 100 - o.support));
+            assert(o.crisisDays == (o.legitimacy < 33 || o.incumbent < 36 ? lab.crisisDays + 1 : 0));
+            assert(o.cooldown == std::max(0, 31 - (d - lab.mandate)));
+            const int transitions = lab.transitions;
+            lab.advance();
+            const auto &s = lab.history.back();
+            assert(o.support == s.support && o.afterLegitimacy == s.legitimacy && o.afterCivilian == s.civilian);
+            assert(lab.transitions == transitions + (o.reason != 0));
+            assert(lab.crisisDays == (o.reason ? 0 : o.crisisDays));
+            assert(s.pacts == o.pacts || (d % 10 == 0 && s.pacts == o.pacts + 1));
+        }
+    }
+}
 void checkShiftOutlook(const fs::path &dir) {
     Config cfg;
     std::string err;
@@ -1848,6 +2172,9 @@ int main(int argc, char **argv) {
     checkWork(dir);
     checkShifts(dir);
     checkShiftOutlook(dir);
+    checkGovernment(dir);
+    checkHandovers(dir);
+    checkResponse(dir);
     checkSeparation(dir);
     checkContacts(dir);
     checkHouseholds(dir);

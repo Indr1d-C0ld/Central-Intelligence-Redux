@@ -66,6 +66,20 @@ struct UI : Pixels {
     void forecastPanel();
     // Gli indici del pannello non modificano il distretto sulla carta.
     int workOrigin = -1, workDist = 0;
+    bool showResponse = false;
+    int responseDist = 0;
+    ci::ResponseOutlook response;
+    void readResponse(int district);
+    void responsePanel();
+    void prepareResponse(int branch);
+    bool showHandovers = false;
+    int handoverIndex = 0;
+    std::vector<ci::Handover> handovers;
+    void handoversPanel();
+    void stepHandover(int delta);
+    bool showGovernment = false;
+    ci::GovernmentOutlook government;
+    void governmentPanel();
     bool showRelief = false;
     ci::ShiftOutlook relief;
     void reliefPanel();
@@ -122,6 +136,7 @@ struct UI : Pixels {
         offset = 0;
         speed = 0;
         subject = -1;
+        showResponse = showHandovers = showGovernment = false;
         showRelief = showShifts = showWorkforce = false;
         workOrigin = -1;
         showRequests = false;

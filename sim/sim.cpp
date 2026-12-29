@@ -1402,7 +1402,7 @@ void World::society(int subject, UnitForecast *forecast, CivilForecast *civil) {
         d.intel = std::max(i == HQ ? 60 : 8, d.intel - 1);
     }
 }
-void World::government() {
+void World::government(GovernmentOutlook *decision) {
     if (treaty) {
         --treaty;
         if (!treaty) {
@@ -1451,8 +1451,26 @@ void World::government() {
     bool election = day % 30 == 0 && incumbent < 45 && s.pacts >= 8 && trust >= 60;
     bool revolt = crisisDays >= 8 && day - mandate > 30 &&
                   (oppositionRules || s.support >= 57 || (s.pacts >= 3 && trust >= 45));
-    if (mandate == day || revolt || election) {
-        bool palace = mandate == day;
+    const bool palace = mandate == day;
+    if (decision) {
+        // La decisione usa i patti fotografati da stats() prima di un'eventuale
+        // adesione spontanea, ma la fiducia aggiornata fino a questo istante.
+        decision->available = true;
+        decision->day = day;
+        decision->civilian = oppositionRules;
+        decision->support = s.support;
+        decision->incumbent = incumbent;
+        decision->legitimacy = legitimacy;
+        decision->crisisDays = crisisDays;
+        decision->pacts = s.pacts;
+        decision->trust = trust;
+        decision->cooldown = std::max(0, 31 - (day - mandate));
+        decision->palace = palace;
+        decision->election = election;
+        decision->revolt = revolt;
+        decision->reason = palace ? 1 : election ? 2 : revolt ? 3 : 0;
+    }
+    if (palace || revolt || election) {
         mandate = day;
         oppositionRules = !oppositionRules;
         ++transitions;
@@ -1494,7 +1512,8 @@ void World::government() {
         otherOutcome = english ? it : en;
     }
 }
-void World::advanceDay(int subject, UnitForecast *forecast, CivilForecast *civil) {
+void World::advanceDay(int subject, UnitForecast *forecast, CivilForecast *civil,
+                       GovernmentOutlook *decision) {
     ++day;
     if (config.contacts)
         listen(*this);
@@ -1507,7 +1526,7 @@ void World::advanceDay(int subject, UnitForecast *forecast, CivilForecast *civil
     society(subject, forecast, civil);
     if (config.mutual)
         mutualAid(*this);
-    government();
+    government(decision);
     history.push_back(stats());
     if (history.size() > 7300)
         history.erase(history.begin(), history.begin() + 365);
@@ -1515,6 +1534,90 @@ void World::advanceDay(int subject, UnitForecast *forecast, CivilForecast *civil
 void World::advance(int days) {
     while (days-- > 0 && day < 1000000)
         advanceDay();
+}
+ResponseOutlook World::responseOutlook(int district) const {
+    ResponseOutlook result;
+    if (!config.sandbox || day < 1 || day >= 1000000 || district < 0 || district >= N)
+        return result;
+    result.available = true;
+    result.days = std::min(7, 1000000 - day);
+    for (size_t option = 0; option < result.branches.size(); ++option) {
+        auto &branch = result.branches[option];
+        // Anche il riferimento esegue le missioni pendenti. Ogni copia
+        // conserva gli stessi impegni e lo stato del generatore casuale.
+        World trial = *this;
+        if (option) {
+            const int agent = option == 1 ? 0 : 2;
+            const int action = option == 1 ? 5 : 3;
+            const auto quote = trial.offer(agent, action, district);
+            branch.cost = quote.cost;
+            if (!quote.allowed || !trial.order(agent, action, district))
+                continue;
+        }
+        // La missione può fallire o restare in corso alla fine della finestra.
+        // Tensione cumulata solo sulle chiusure successive a oggi.
+        branch.available = true;
+        for (int step = 0; step < result.days; ++step) {
+            trial.advance();
+            branch.tensionSum += trial.districts[district].tension;
+        }
+        branch.services = trial.districts[district].services;
+        branch.displaced = trial.districts[district].displaced;
+        branch.trust = trial.trust;
+        branch.transitions = trial.transitions - transitions;
+    }
+    return result;
+}
+std::vector<Handover> World::handovers() const {
+    std::vector<Handover> result;
+    if (!config.sandbox || day <= 1 || history.size() < 2)
+        return result;
+
+    // La cronologia si conserva in ordine di giorno. Non riordinare una
+    // sequenza incoerente e non scegliere fra due chiusure della stessa data.
+    if (!std::is_sorted(history.begin(), history.end(),
+                        [](const Stats &a, const Stats &b) { return a.day < b.day; }))
+        return result;
+    auto uniqueDay = [&](size_t i) {
+        return (!i || history[i - 1].day != history[i].day) &&
+               (i + 1 == history.size() || history[i + 1].day != history[i].day);
+    };
+    // I due cursori arretrano soltanto. Anche con lacune e passaggi
+    // ravvicinati ogni finestra scorre al massimo una volta l'intera serie.
+    size_t week = history.size(), month = history.size();
+    auto later = [&](size_t &end, int start, int offset) -> Stats {
+        if (day - start < offset)
+            return {};
+        const int date = start + offset;
+        while (end && history[end - 1].day > date)
+            --end;
+        if (end && history[end - 1].day == date && uniqueDay(end - 1))
+            return history[end - 1];
+        return {};
+    };
+    for (size_t i = history.size() - 1; i > 0; --i) {
+        const auto &now = history[i];
+        const auto &prior = history[i - 1];
+        if (now.day > day || now.day <= 1 || prior.day != now.day - 1 ||
+            !uniqueDay(i) || !uniqueDay(i - 1) ||
+            prior.transitions < 0 || now.transitions <= 0 || prior.transitions != now.transitions - 1 ||
+            (prior.civilian != 0 && prior.civilian != 1) || now.civilian != 1 - prior.civilian)
+            continue;
+        result.push_back({{prior, now, later(week, now.day, 7), later(month, now.day, 30)}});
+    }
+    return result;
+}
+GovernmentOutlook World::governmentOutlook() const {
+    GovernmentOutlook result;
+    if (!config.sandbox || day < 1 || day >= 1000000)
+        return result;
+    // Un passo completo sulla copia include missioni pendenti, attività
+    // locali e scadenze commerciali. Il mondo consultato rimane intatto.
+    World branch = *this;
+    branch.advanceDay(-1, nullptr, nullptr, &result);
+    result.afterCivilian = branch.oppositionRules;
+    result.afterLegitimacy = branch.legitimacy;
+    return result;
 }
 ReportTrace World::traceReport(int id, int k) const {
     ReportTrace result;

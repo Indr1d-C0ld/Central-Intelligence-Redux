@@ -77,7 +77,13 @@ void UI::key(SDL_Keycode k) {
     if (k == SDLK_ESCAPE) {
         // Il registro appartiene al profilo. Chiuderlo non consuma la
         // cronologia delle visite alle fonti personali.
-        if (page == Page::Local && showRelief)
+        if (page == Page::Brief && showResponse)
+            showResponse = false;
+        else if (page == Page::Brief && showHandovers)
+            showHandovers = false;
+        else if (page == Page::Brief && showGovernment)
+            showGovernment = false;
+        else if (page == Page::Local && showRelief)
             showRelief = false;
         else if (page == Page::Local && showShifts)
             showShifts = false;
@@ -119,6 +125,10 @@ void UI::key(SDL_Keycode k) {
         openPage(Page::Help);
         return;
     }
+    if (showHandovers && (k == SDLK_LEFT || k == SDLK_RIGHT)) {
+        stepHandover(k == SDLK_LEFT ? 1 : -1);
+        return;
+    }
     if (page == Page::People && showTrace && (k == SDLK_LEFT || k == SDLK_RIGHT)) {
         traceContact = 1 - traceContact;
         return;
@@ -154,7 +164,7 @@ void UI::key(SDL_Keycode k) {
         browseContinuity(k == SDLK_LEFT ? -1 : 1);
         return;
     }
-    const bool files = page == Page::File || showWorkforce || requests || timeline ||
+    const bool files = page == Page::File || showResponse || showHandovers || showGovernment || showWorkforce || requests || timeline ||
                        (page == Page::People && (showListening || showHousehold || showForecast || showRoutine || showExchange));
     if (files && (k == SDLK_F5 || k == SDLK_F9)) {
         useFile(k == SDLK_F5);

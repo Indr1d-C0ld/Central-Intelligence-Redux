@@ -1207,7 +1207,222 @@ void UI::files() {
     button(172, 409, 304, 36, t("Torna alla carta", "Back to map"), [this] { openPage(Page::Map); });
     button(484, 409, 304, 36, t("Esci senza salvare", "Quit without saving"), [this] { running = false; });
 }
+// I valori di decisione precedono i reset. Il risultato viene calcolato
+// una sola volta all'apertura, anche se la lingua cambia durante la lettura.
+void UI::governmentPanel() {
+    const auto &g = government;
+    dialog(900, 486, t("GOVERNO   /   G", "GOVERNMENT   /   D") + to_string(world.day) +
+                     t("  >  G", "  >  D") + to_string(g.day));
+    auto branch = [&](int x, bool after, bool civil, int legitimacy) {
+        rect(x, 78, 424, 74, 2);
+        text(x + 13, 87, after ? t("A FINE GIORNATA", "END OF DAY") : t("PRIMA DELLA DECISIONE", "BEFORE DECISION"), muted, 0);
+        text(x + 13, 104, civil ? t("Governo civile", "Civilian government") : t("Giunta militare", "Military junta"),
+             civil ? cyan : gold, 2);
+        text(x + 13, 128, t("Legittimità", "Legitimacy"), ivory);
+        right(x + 411, 128, to_string(legitimacy), legitimacy < 33 ? gold : ivory);
+    };
+    branch(49, false, g.civilian, g.legitimacy);
+    branch(485, true, g.afterCivilian, g.afterLegitimacy);
+    auto item = [&](int x, const string &label, string value) {
+        text(x - 180, 177, label, muted);
+        right(x, 177, value, ivory);
+    };
+    rect(49, 162, 860, 42, 2);
+    item(242, t("Consenso civile", "Civil support"), pc(g.support));
+    item(458, t("Al potere", "Incumbent"), pc(g.incumbent));
+    item(674, t("Patti", "Pacts"), to_string(g.pacts));
+    item(896, t("Fiducia", "Trust"), to_string(g.trust));
+    auto rule = [&](int y, const string &label, bool met, const string &details) {
+        rect(49, y, 860, 42, 2);
+        text(62, y + 7, label, ivory);
+        right(896, y + 7, met ? t("Sì", "Yes") : "No", met ? green : muted);
+        text(62, y + 24, details, muted, 0);
+    };
+    rule(215, t("Palazzo", "Palace"), g.palace,
+         t("Missione riuscita con giunta, almeno 6 patti, consenso civile 50% e fiducia 55 alla risoluzione.",
+           "Successful mission under the junta with at least 6 pacts, 50% civil support and 55 trust at resolution."));
+    rule(262, t("Voto anticipato", "Early election"), g.election,
+         t("Giorno multiplo di 30, consenso a chi governa <45%, almeno 8 patti e fiducia da 60.",
+           "Day divisible by 30, incumbent support <45%, at least 8 pacts and trust of 60 or more."));
+    // Il conteggio può superare otto se manca un altro requisito.
+    const string threshold = g.crisisDays > 8 ? t(" (minimo 8)", " (minimum 8)") : t(" di 8", " of 8");
+    const string unit = g.cooldown == 1 ? t(" giorno", " day") : t(" giorni", " days");
+    rule(309, t("Crisi     /     Giorni di crisi ", "Crisis     /     Crisis days ") + to_string(g.crisisDays) +
+              threshold + t("      Attesa ", "      Wait ") + to_string(g.cooldown) + unit, g.revolt,
+         t("8 giorni con legittimità <33 o consenso al potere <36%. Attesa esaurita dopo 31 giorni dal mandato.",
+           "8 days with legitimacy <33 or incumbent support <36%. The wait ends 31 days after the mandate."));
+    text(62, 361, t("Serve anche governo civile, consenso civile da 57% oppure almeno 3 patti e fiducia da 45.",
+                    "Also requires civilian rule, civil support of 57% or more, or at least 3 pacts and 45 trust."), ivory, 0);
+    const string reason[] = {t("Continuità", "Continuity"), t("Palazzo", "Palace"),
+                             t("Voto anticipato", "Early election"), t("Crisi", "Crisis")};
+    text(49, 393, t("Esito   /   ", "Outcome   /   ") + reason[g.reason], gold, 2);
+    text(49, 419, t("Priorità   /   Palazzo, voto, crisi. La decisione precede gli eventuali azzeramenti.",
+                    "Priority   /   Palace, election, crisis. The decision comes before any resets."), muted);
+    button(49, 455, 220, 30, t("Dossier", "Briefing"), [this] { showGovernment = false; }, "gback", 1);
+    right(911, 464, t("Copia con missioni in corso, senza nuovi ordini.", "Copy with pending missions and no new orders."), cyan);
+}
+
+// L'elenco usa solo le chiusure salvate. Le date non disponibili non vengono
+// interpolate e il cambio lingua non comporta una seconda scansione.
+void UI::stepHandover(int delta) {
+    const int next = handoverIndex + delta;
+    if (next >= 0 && next < int(handovers.size()))
+        handoverIndex = next;
+}
+
+void UI::handoversPanel() {
+    dialog(900, 486, t("PASSAGGI   /   Giorno ", "HANDOVERS   /   Day ") + to_string(world.day));
+    const auto count = int(handovers.size());
+    text(49, 82, t("Consultabili   ", "On record   ") + to_string(count) +
+                  t("      Totale   ", "      Total   ") + to_string(world.transitions), gold, 2);
+    if (!world.history.empty())
+        right(911, 84, t("Cronologia dal giorno ", "History from day ") + to_string(world.history.front().day), muted);
+    if (handovers.empty()) {
+        rect(49, 117, 862, 221, 2);
+        center(480, 210, t("Nessun passaggio verificabile nella cronologia.",
+                           "No verifiable handover in the recorded history."), ivory, 2);
+    } else {
+        const auto &rows = handovers[handoverIndex].rows;
+        const auto &change = rows[1];
+        text(49, 115, t("Cambio al giorno ", "Handover on day ") + to_string(change.day), cyan, 2);
+        right(911, 117, t("Valori di fine giornata", "End-of-day values"), muted);
+        text(62, 148, t("Scarto", "Offset"), muted);
+        right(216, 148, t("Giorno", "Day"), muted);
+        text(246, 148, t("Governo", "Government"), muted);
+        right(504, 148, t("Servizi", "Services"), muted);
+        right(637, 148, t("Tensione", "Tension"), muted);
+        right(764, 148, t("Sfollati", "Displaced"), muted);
+        right(895, 148, t("Legittimità", "Legitimacy"), muted);
+        constexpr int offsets[] = {-1, 0, 7, 30};
+        for (int i = 0; i < 4; ++i) {
+            const int y = 177 + 42 * i, day = change.day + offsets[i];
+            const auto &r = rows[i];
+            rect(49, y - 11, 862, 37, i == 1 ? 3 : 2);
+            text(62, y, (i > 1 ? "+" : "") + to_string(offsets[i]), i == 1 ? gold : muted);
+            right(216, y, to_string(day), r.day ? ivory : muted);
+            if (!r.day) {
+                text(246, y, day > world.day ? t("Giorno futuro", "Future day")
+                                            : t("Dato assente", "Missing record"), muted);
+                continue;
+            }
+            text(246, y, r.civilian ? t("Civile", "Civilian") : t("Giunta", "Junta"), r.civilian ? cyan : gold);
+            right(504, y, to_string(r.services), green);
+            right(637, y, to_string(r.tension), ivory);
+            right(764, y, to_string(r.displaced), ivory);
+            right(895, y, to_string(r.legitimacy), ivory);
+            // Il totale cumulato rileva anche due inversioni di governo.
+            if (i > 1 && r.transitions > change.transitions)
+                text(348, y, "+" + to_string(r.transitions - change.transitions), gold);
+        }
+        text(49, 348, t("Un + accanto al governo indica quanti altri passaggi sono avvenuti dal cambio scelto.",
+                        "A + beside the government counts further handovers since the selected change."), muted);
+        if (handoverIndex + 1 < count)
+            button(369, 455, 171, 30, t("<  Precedente", "<  Older"), [this] { stepHandover(1); }, "previousH");
+        center(640, 464, to_string(handoverIndex + 1) + " / " + to_string(count), ivory);
+        if (handoverIndex > 0)
+            button(740, 455, 171, 30, t("Successivo  >", "Newer  >"), [this] { stepHandover(-1); }, "nextH");
+    }
+    text(49, 382, t("Servono due giorni consecutivi registrati. I passaggi più vecchi possono mancare.",
+                    "Two consecutive days on record are required. Older handovers may be missing."), ivory);
+    text(49, 412, t("Solo dati osservati. La cronologia non indica la causa delle variazioni.",
+                    "Recorded data only. The history does not identify the cause of changes."), muted);
+    button(49, 455, 220, 30, t("Dossier", "Briefing"), [this] { showHandovers = false; }, "hback", 1);
+}
+
+// I tre rami partono dallo stesso giorno. La lingua cambia solo le etichette
+// e le motivazioni dell'offerta. La simulazione avviene soltanto alla scelta.
+void UI::readResponse(int district) {
+    responseDist = district;
+    response = world.responseOutlook(responseDist);
+    showResponse = response.available;
+}
+
+void UI::prepareResponse(int branch) {
+    if (!response.branches[branch].available)
+        return;
+    dist = responseDist;
+    agent = branch == 1 ? 0 : 2;
+    action = branch == 1 ? 5 : 3;
+    // Unicamente la conferma nella schermata Ordini impegna agente e crediti.
+    openPage(Page::Orders);
+}
+
+void UI::responsePanel() {
+    const auto &d = world.districts[responseDist];
+    dialog(900, 486, t("RISPOSTA   /   ", "RESPONSE   /   ") + d.name +
+                     t("      Oggi G", "      Today D") + to_string(world.day));
+    copy(49, 77, 278, 70, views[responseDist]);
+    text(344, 83, t("Tensione oggi   ", "Tension today   ") + to_string(d.tension), gold, 2);
+    text(344, 111, t("Previsione   G", "Forecast   D") + to_string(world.day + 1) +
+                  t(" - G", " - D") + to_string(world.day + response.days), cyan);
+    button(688, 81, 223, 30, t("Centro più teso", "Highest tension"), [this] {
+        int maximum = 0;
+        for (int i = 1; i < int(world.districts.size()); ++i)
+            if (world.districts[i].tension > world.districts[maximum].tension)
+                maximum = i;
+        if (maximum != responseDist)
+            readResponse(maximum);
+    }, "hottest", 2);
+    text(344, 137, t("DISTRETTO", "DISTRICT"), muted, 0, 170, 1);
+    text(706, 137, t("ISOLA", "ISLAND"), muted, 0, 170, 1);
+    text(62, 162, t("Piano", "Plan"), muted);
+    right(313, 162, t("Costo", "Cost"), muted);
+    right(430, 162, t("Tensione", "Tension"), muted);
+    right(545, 162, t("Servizi", "Services"), muted);
+    right(662, 162, t("Sfollati", "Displaced"), muted);
+    right(786, 162, t("Fiducia", "Trust"), muted);
+    right(895, 162, t("Cambi", "Changes"), muted);
+    for (int i = 0; i < 3; ++i) {
+        const auto &b = response.branches[i];
+        const int y = 195 + 46 * i, op = i == 1 ? 5 : 3;
+        rect(49, y - 10, 862, 43, 2);
+        text(62, y, i ? actions()[op].name : t("Nessun nuovo ordine", "No new order"), ivory);
+        right(313, y, to_string(b.cost), gold);
+        if (i) {
+            const auto o = world.offer(i == 1 ? 0 : 2, op, responseDist);
+            if (!b.available) {
+                text(344, y, o.reason, red, 1, 551);
+                continue;
+            }
+            text(62, y + 17, to_string(o.days) + t(" giorni    Rischio ", " days    Risk ") + pc(o.risk), muted, 0);
+        }
+        rect(684, y - 5, 1, 33, 6);
+        right(430, y, to_string(b.tensionSum), gold);
+        right(545, y, to_string(b.services), green);
+        right(662, y, to_string(b.displaced), ivory);
+        right(786, y, to_string(b.trust), cyan);
+        right(895, y, to_string(b.transitions), ivory);
+    }
+    text(49, 331, t("Tensione   /   somma dei punti giornalieri. Cambi   /   passaggi di governo nel periodo.",
+                    "Tension   /   sum of daily scores. Changes   /   government handovers in this period."), ivory);
+    text(49, 357, t("Servizi, sfollati e fiducia sono valori finali. Le copie includono le missioni in corso.",
+                    "Services, displaced and trust are final values. Copies include pending missions."), muted);
+    text(49, 383, t("Le missioni possono fallire o terminare dopo la previsione.",
+                    "Missions may fail or finish after the forecast."), muted);
+    text(49, 417, t("Solo la conferma in Ordini impegna crediti e agente.",
+                    "Only confirmation in Orders commits credits and the agent."), gold);
+    button(49, 455, 220, 30, t("Dossier", "Briefing"), [this] { showResponse = false; }, "rback", 1);
+    if (response.branches[1].available)
+        button(307, 455, 290, 30, t("Prepara mediazione", "Prepare mediation"),
+               [this] { prepareResponse(1); }, "mediate", 1);
+    if (response.branches[2].available)
+        button(611, 455, 300, 30, t("Prepara soccorsi", "Prepare relief"),
+               [this] { prepareResponse(2); }, "reliefOrder", 1);
+}
+
 void UI::brief() {
+    if (showResponse) {
+        responsePanel();
+        return;
+    }
+    if (showHandovers) {
+        handoversPanel();
+        return;
+    }
+    if (showGovernment) {
+        governmentPanel();
+        return;
+    }
     dialog(760, 434,
            page == Page::Result ? t("ESITO DELLA CAMPAGNA", "CAMPAIGN OUTCOME")
                                 : t("DOSSIER   /   SAO MADRIGAL", "BRIEFING   /   SAO MADRIGAL"));
@@ -1249,6 +1464,13 @@ void UI::brief() {
                 "Secure pacts and meet the rival. To win, sustain civilian rule for ten consecutive days "
                 "with at least 3 pacts, 45 trust, 35 services and 35 legitimacy."),
         12);
+    if (page == Page::Brief && world.config.sandbox && world.day < 1000000) {
+        text(117, 384, t("Dipendenza petrolifera ", "Oil dependency ") +
+                       (world.trade < 0 ? t("Occidente ", "West ") : world.trade > 0 ? t("Cina ", "China ") : "") +
+                       pc(std::abs(world.trade)), muted);
+        text(117, 404, t("Giorni di contratto ", "Contract days ") + to_string(world.treaty), muted);
+        button(474, 388, 121, 29, t("Risposta", "Response"), [this] { readResponse(dist); }, "response", 2);
+    } else {
     text(117, 397,
          t("Dipendenza petrolifera ", "Oil dependency ") +
              (world.trade < 0   ? t("Occidente ", "West ")
@@ -1257,6 +1479,18 @@ void UI::brief() {
              pc(std::abs(world.trade)) + t("     Giorni di contratto ", "     Contract days ") +
              to_string(world.treaty),
          muted);
+    }
+    if (page == Page::Brief && world.config.sandbox && world.day < 1000000)
+        button(600, 388, 115, 29, t("Governo", "Government"), [this] {
+            government = world.governmentOutlook();
+            showGovernment = government.available;
+        }, "government", 1);
+    if (page == Page::Brief && world.config.sandbox)
+        button(720, 388, 121, 29, t("Passaggi", "Handovers"), [this] {
+            handovers = world.handovers();
+            handoverIndex = 0;
+            showHandovers = true;
+        }, "handovers", 1);
     button(117, 428, 236, 33, t("Guida", "Help"), [this] { openPage(Page::Help); });
     button(361, 428, 236, 33, t("Palazzo", "Palace"), [this] { select(24); });
     button(605, 428, 236, 33, t("Prosegui", "Continue"), [this] { openPage(Page::Map); }, "continue", 2);

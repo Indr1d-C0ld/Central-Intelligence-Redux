@@ -103,6 +103,24 @@ qa/sim_assistenza qa/prove/ci37c/modello | tee -a qa/esiti/assistenza.txt
 cmp qa/prove/ci37c/qa/assistenza.csv qa/prove/ci37c/modello/assistenza.csv
 cp qa/prove/ci37c/qa/assistenza.csv qa/esiti/assistenza.csv
 echo "Turni di assistenza, 32 coppie con conteggi indipendenti identici." | tee -a qa/esiti/assistenza.txt
+# CI-39C. Decisione di governo contro avanzamenti reali e soglie mirate.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_governo.cpp qa/build/libmodello.a -o qa/governo
+qa/governo qa/prove/ci39c | tee qa/esiti/governo.txt
+# CI-40C. Passaggi ricostruiti da registrazioni estranee alla cronologia.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_passaggi.cpp qa/build/libmodello.a -o qa/passaggi
+qa/passaggi qa/prove/ci40c | tee qa/esiti/passaggi.txt
+# CI-41C. Previsioni locali confrontate con ordini e chiusure reali.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_risposta.cpp qa/build/libmodello.a -o qa/risposta
+qa/risposta qa/prove/ci41c | tee qa/esiti/risposta.txt
+# CI-42C. Prima si completano entrambi i registri separati. La copia
+# comune segue soltanto dopo il riscontro integrale delle 96 alternative.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_mediazione.cpp qa/build/libmodello.a -o qa/mediazione
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/sim_mediazione.cpp qa/build/libmodello.a -o qa/sim_mediazione
+qa/mediazione qa/prove/ci42c/qa > qa/esiti/mediazione.txt
+qa/sim_mediazione qa/prove/ci42c/modello >> qa/esiti/mediazione.txt
+cmp qa/prove/ci42c/qa/risposta.csv qa/prove/ci42c/modello/risposta.csv
+cp qa/prove/ci42c/qa/risposta.csv qa/esiti/risposta.csv
+echo "Mediazione, 96 alternative con conteggi indipendenti identici." | tee -a qa/esiti/mediazione.txt
 export SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy CINTEL_VOLUME=70
 for lingua in it en; do
     galleria="qa/prove/ci31c/galleria-$lingua"

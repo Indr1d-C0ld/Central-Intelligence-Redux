@@ -40,6 +40,18 @@ void UI::testRun(const fs::path &gallery) {
     shot("01-carta");
     press("brief");
     shot("02-dossier");
+    check(std::any_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "government"; }) ==
+              world.config.sandbox, "government access");
+    check(std::any_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "response"; }) ==
+              world.config.sandbox, "response access");
+    check(std::any_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "handovers"; }) ==
+              world.config.sandbox, "handovers access");
+    if (world.config.sandbox) {
+        press("handovers");
+        draw();
+        check(showHandovers && handovers.empty(), "empty history");
+        key(SDLK_ESCAPE);
+    }
     press("continue");
     press("place6");
     check(dist == 6, "place6");
@@ -474,6 +486,145 @@ void UI::testRun(const fs::path &gallery) {
             press("wback");
             key(SDLK_ESCAPE);
             check(page == Page::Map && world.rng == before, "shifts read only");
+            world = World(initialConfig);
+            world.advance(42);
+            const auto prior = world.rng;
+            const int funds = world.budget, oldLayer = layer;
+            const auto orders = world.pending.size();
+            dist = 0;
+            key(SDLK_D);
+            draw();
+            for (size_t i = 0; i < buttons.size(); ++i) {
+                key(SDLK_TAB);
+                if (buttons.at(focus).id == "government")
+                    break;
+            }
+            check(focus >= 0 && buttons.at(focus).id == "government", "government keyboard");
+            key(SDLK_RETURN);
+            shot("24-governo");
+            check(showGovernment && government.day == 44, "government forecast");
+            const auto forecast44 = government;
+            key(SDLK_L);
+            draw();
+            check(forecast44 == government, "government translation");
+            key(SDLK_ESCAPE);
+            check(page == Page::Brief && !showGovernment, "government escape");
+            press("government");
+            key(SDLK_F5);
+            key(SDLK_L);
+            key(SDLK_F9);
+            check(page == Page::Map && world.day == 43 && world.budget == funds &&
+                  world.pending.size() == orders && world.rng == prior, "government load");
+            key(SDLK_D);
+            press("government");
+            check(showGovernment && government == forecast44, "government restored");
+            press("gback");
+            check(!showGovernment && page == Page::Brief, "government back");
+            press("continue");
+            // G82, due passaggi nello scenario di riferimento. Altri scenari
+            // possono avere anche un solo passaggio o nessuno.
+            world.advance(39);
+            const int changes = world.transitions, credits = world.budget;
+            const auto priorHistory = world.rng;
+            key(SDLK_D);
+            draw();
+            for (size_t i = 0; i < buttons.size(); ++i) {
+                key(SDLK_TAB);
+                if (buttons.at(focus).id == "handovers")
+                    break;
+            }
+            check(focus >= 0 && buttons.at(focus).id == "handovers", "handovers keyboard");
+            key(SDLK_RETURN);
+            check(showHandovers && handoverIndex == 0, "handovers recent");
+            const int selected = handovers.size() > 1 ? 1 : 0;
+            if (selected)
+                press("previousH");
+            shot("25-passaggi");
+            key(SDLK_L);
+            draw();
+            key(SDLK_L);
+            check(handoverIndex == selected, "handovers translation");
+            if (selected)
+                press("nextH");
+            key(SDLK_LEFT);
+            check(handoverIndex == selected, "handovers older");
+            key(SDLK_RIGHT);
+            check(handoverIndex == 0, "handovers newer");
+            key(SDLK_ESCAPE);
+            check(page == Page::Brief && !showHandovers, "handovers escape");
+            press("handovers");
+            key(SDLK_F5);
+            key(SDLK_F9);
+            key(SDLK_D);
+            press("handovers");
+            check(world.day == 82 && world.budget == credits && world.transitions == changes &&
+                  world.rng == priorHistory && showHandovers, "handovers restored");
+            press("hback");
+            check(page == Page::Brief && !showHandovers, "handovers back");
+            press("continue");
+            world = World(initialConfig);
+            world.advance(43);
+            const auto start44 = world;
+            const int oldAction = action, oldAgent = agent;
+            dist = 0;
+            key(SDLK_D);
+            draw();
+            for (size_t i = 0; i < buttons.size(); ++i) {
+                key(SDLK_TAB);
+                if (buttons.at(focus).id == "response")
+                    break;
+            }
+            check(focus >= 0 && buttons.at(focus).id == "response", "response keyboard");
+            key(SDLK_RETURN);
+            check(showResponse && responseDist == 0, "response start");
+            press("hottest");
+            shot("26-risposta");
+            const auto choices = response;
+            const int place = responseDist;
+            key(SDLK_L);
+            draw();
+            key(SDLK_L);
+            check(response == choices && dist == 0 && world.rng == start44.rng, "response language");
+            key(SDLK_ESCAPE);
+            check(!showResponse && page == Page::Brief, "response escape");
+            press("response");
+            press("rback");
+            check(!showResponse && page == Page::Brief, "response back");
+            press("continue");
+            for (int i : {1, 2}) {
+                const auto &b = choices.branches[i];
+                if (!b.available)
+                    continue;
+                world = start44;
+                const string id = i == 1 ? "mediate" : "reliefOrder";
+                key(SDLK_D);
+                press("response");
+                press("hottest");
+                press(id);
+                check(page == Page::Orders && agent == (i == 1 ? 0 : 2) &&
+                      action == (i == 1 ? 5 : 3) && dist == place, "response selection");
+                key(SDLK_ESCAPE);
+                check(page == Page::Map && world.budget == start44.budget && world.rng == start44.rng,
+                      "response cancel");
+                key(SDLK_D);
+                press("response");
+                press(id);
+                press("confirm");
+                check(page == Page::Map && world.budget == start44.budget - b.cost &&
+                      world.day == 44 && world.agents[agent].busy > 0, "response confirmation");
+                int sum = 0;
+                for (int n = 0; n < choices.days; ++n) {
+                    world.advance();
+                    sum += area().tension;
+                }
+                check(sum == b.tensionSum && area().services == b.services && area().displaced == b.displaced &&
+                      world.trust == b.trust && world.transitions - start44.transitions == b.transitions,
+                      "response actual history");
+            }
+            action = oldAction;
+            agent = oldAgent;
+            openPage(Page::Map);
+            layer = oldLayer;
             dist = origin;
             world = World(initialConfig);
         }

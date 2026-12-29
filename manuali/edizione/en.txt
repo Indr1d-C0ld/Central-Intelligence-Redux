@@ -457,3 +457,54 @@ For each seed, subtract the Origins share from the Shifts share. Before the test
 #Why did the count rise while the share fell?
 Within each pair, the count and share always moved in the same direction or both stayed unchanged. Across all games, Shifts adds 292 displaced person-days below the threshold and 949 displaced person-days overall. The denominator grows faster in relative terms.
 Of 2,210 shifts, 394 reduce the sending district’s health contribution. Other factors also affect final services. These findings apply to the game. See docs/ASSISTENZA.md for all 64 worlds and both independent counts.
+---
+Government
+@24-governo|Fig. 23  /  Day 43. The forecast separates the values used in the decision from those at day’s end.
+#The eighth day of crisis
+$./cintel --lang en --scenario scenari/turni.cfg --seed 1994 --place 0
+Advance 42 days without orders. Press D and choose Government. Return with Briefing or Esc. In any sandbox the forecast runs tomorrow on a copy, including orders due. Viewing it does not advance time.
+On day 44 the junta has 34% support and the civilian side has 66%. Legitimacy is 28. The crisis counter rises if legitimacy is below 33 or incumbent support is below 36. Otherwise it resets to zero.
+#When government changes
+A crisis transition requires eight consecutive days and zero wait. Under the junta it also requires civilian support of at least 57 or at least three pacts and trust of 45 or more. Here 66% civilian support suffices. By day’s end civilians govern, legitimacy restarts at 58 and the crisis count resets.
+An early election requires a day divisible by 30, incumbent support below 45, at least eight pacts and trust of at least 60. A Palace mandate takes priority over an election, which takes priority over a crisis.
+The Palace requires at least six pacts, civilian support of 50 and trust of 55. After a change of government, only a crisis transition must wait 31 days.
+!A council joining spontaneously can raise trust immediately. Its pact enters the decision count on the following day.
+---
+Handovers
+@25-passaggi|Fig. 24  /  History as of day 82. The first handover took place on day 44.
+#Two changes of government
+$./cintel --lang en --scenario scenari/turni.cfg --seed 1994 --place 0
+Advance 81 days without orders. Press D and choose Handovers. The sandbox opens the most recent change. Use Older or the left arrow for day 44. Newer or the right arrow returns to day 75. Briefing or Esc closes the panel.
+Each comparison starts on the evening before the handover and shows the close of the handover day, then the closes 7 and 30 days later. Check whether another change of government occurred in between.
+#Reading the four dates
+On day 44 legitimacy resets to 58. Page 37 shows that it was 28 at the decision. Services stay at 47 and the displaced count rises from 477 to 478. On day 74 services stand at 41 and 496 people are displaced. The sequence alone cannot establish a cause.
+!For the day 75 handover the 30-day row reads Future day. It will take until day 105. Missing record means the archive lacks a past date. Incomplete history can leave fewer handovers to inspect than the total count.
+---
+Response
+@26-risposta|Fig. 25  /  San Valpraiso on day 44. Three choices for days 45 to 51.
+#Choose a district
+$./cintel --lang en --scenario scenari/turni.cfg --seed 1994 --place 0
+Advance 43 days without orders. At Santa Helena press D and choose Response. The panel starts with the district selected on the map. Highest tension selects San Valpraiso at 87. Briefing or Esc returns to the Briefing.
+The sandbox tries three choices from today, keeping existing orders. It adds local tension at the next seven daily closes. It then measures local services, displaced people present and the rival’s trust on the island. Only changes of government within the period count.
+#Which priority?
+Mediation costs 7 credits and reduces the sum from 588 to 504 point-days. Trust falls from 36 to 35. Relief costs 9 and brings services to 52 against 49 with mediation. All three choices leave 17 people displaced in the district.
+!Prepare mediation or Prepare relief opens Orders. You pay only when you confirm. Esc cancels. A mission can fail or still be in progress when the calendar ends.
+---
+Mediation after a handover
+#Try it in the sandbox
+Start scenari/turni.cfg with a seed from 37001 to 37032. Advance without orders until the first handover from day 2 to day 121. At the close of that day, press D and choose Response, then Highest tension. Ties go to the lowest district index from 0 to 25.
+Use three copies of that state to compare no new orders, Mediation and Relief. For each copy add the tension scores for the same district over the next seven evenings, even beyond day 121. Include failed missions.
+|Measure|Unit|How to read it
+|Week|Point-days|Sum of seven daily scores, from 0 to 700.
+|Final evening|Points|Tension on day seven alone, from 0 to 100.
+#Mediation minus no new orders
+For each seed subtract the sum with no new orders from the sum with Mediation. A negative difference means less tension over the week. The rule set before the study requires at least 24 decreases in 32 games and a median of −35 point-days or less, equivalent to five fewer points per day on average.
+|Games|23 / 3 / 6|Decreases, ties and increases in 32 comparisons.
+|Median difference|−58.5|Mean of the middle two values, −60 and −57.
+|Mean difference|−54.65625|Point-days across 32 pairs.
+|Extremes|−148 / +24|Seeds 37030 and 37017, respectively.
+|Island trust|−1|Down one point in 23 games and unchanged in the other nine.
+!The criterion was not met. The median cleared the threshold but the count fell one short of 24. Relief, the secondary comparison, had a median difference of −21 point-days.
+#When the final evening tells a different story
+With seed 37003 the first handover occurs on day 32. In Nueva Laguana mediation raises the total for days 33–39 from 583 to 594. Yet on day 39 tension falls from 78 to 77. Looking only at the final evening would hide the increase of 11 point-days over the week.
+Both checks agree on all 96 alternatives. The threshold is a design choice. The findings apply to the game and depend on its rules. See docs/MEDIAZIONE.md for the data and programs.

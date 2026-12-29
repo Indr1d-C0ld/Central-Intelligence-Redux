@@ -482,3 +482,54 @@ Le due righe relative allo stesso ordine osservano un'unica partita e comportano
 A Marsala il valore finale più alto si ottiene mandando i soccorsi lì. Nei tre rami i servizi sono a 42 il giorno 38 e a 43 il giorno 39. Il giorno 40 arrivano a 45, già fuori dal conteggio. Le persone presenti possono però variare. Il 38 a Marsala si contano 13 sfollati e 18 altri presenti. Il 39, senza nuovi ordini, si contano 13 sfollati e 15 altri presenti. Con aiuti a destinazione diventano 15 e 27. Così, a parità di giorni sotto soglia, le giornate degli sfollati passano da 13 + 13 a 13 + 15.
 
 Il confronto è locale e riguarda un solo futuro per scelta. Non tiene fissa la popolazione e non misura un beneficio individuale. Una scelta può modificare anche la circolazione delle persone o le estrazioni successive. La [procedura di replica](SIMULAZIONE.md#confronto-soccorsi) parte dallo stesso stato in tutti e tre i casi.
+
+## Governo
+
+La sera del giorno 43, dopo sette giornate di crisi, la giunta è ancora al potere. Nel laboratorio [Turni](../scenari/turni.cfg), con seme 1994 e senza ordini, si può osservare che cosa cambia il giorno 44. La scheda distingue il consenso alla parte civile da quello al governo. Finché comanda la giunta le due quote sono complementari. Con un governo civile coincidono.
+
+| Giorno della decisione | Governo in carica | Consenso civile | Consenso al governo | Legittimità alla verifica | Giorni di crisi | Attesa | Patti alla verifica | Fiducia alla verifica | Esito e legittimità finale |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---|
+| 40 | Giunta | 62 | 38 | 30 | 4 | 0 | 0 | 36 | Giunta, 30 |
+| 43 | Giunta | 65 | 35 | 29 | 7 | 0 | 1 | 36 | Giunta, 29 |
+| 44 | Giunta | 66 | 34 | 28 | 8 | 0 | 1 | 36 | Civile, 58 |
+| 45 | Civile | 64 | 64 | 56 | 0 | 30 | 1 | 36 | Civile, 56 |
+| 75 | Civile | 17 | 17 | 17 | 19 | 0 | 1 | 36 | Giunta, 58 |
+
+Il giorno 40 un consiglio aderisce spontaneamente. L'adesione porta la fiducia da 35 a 36. Il nuovo patto entra nel totale finale di quella giornata. Alla verifica del giorno 40, che usa il conteggio precedente, i patti sono ancora zero.
+
+Al giorno 44 entrambe le condizioni di malessere sono presenti. Il conteggio raggiunge otto e l'attesa è nulla. Il consenso civile di 66 supera la soglia di 57 e permette il passaggio anche con un solo patto e fiducia 36. La legittimità riparte da 58 per regola. Gli indicatori della popolazione conservano il loro stato. Alla chiusura si contano 478 sfollati rispetto ai 477 della sera precedente, con servizi a 47 e tensione a 71. Il giorno 45 gli sfollati sono 484. La sequenza da sola non attribuisce al nuovo governo la variazione degli sfollati.
+
+Al giorno 75 la crisi riporta la giunta al governo. Nella verifica la fiducia è ancora 36, poi scende a 22. L'esempio distingue un valore usato dalla decisione dal valore successivo al cambio di governo. Per i criteri e le modalità di replica vedere [Governo](SIMULAZIONE.md#governo).
+
+## Passaggi
+
+La scheda permette di seguire la condizione della popolazione prima e dopo un cambio. Le quattro date si riferiscono alla chiusura del giorno precedente, del giorno del passaggio e delle giornate a distanza di 7 e 30 giorni. L'intervallo resta fisso anche quando si insedia un altro governo. Il contatore cumulativo segnala ulteriori cambi anche se la parte al potere è tornata la stessa.
+
+Nell'[esempio riproducibile](SIMULAZIONE.md#passaggi) di Turni al giorno 82, il giorno 74 compare due volte. Chiude il confronto per il primo passaggio e apre quello per il secondo.
+
+| Giorno | Al potere | Servizi | Tensione | Sfollati | Legittimità | Cambi cumulati |
+|---:|---|---:|---:|---:|---:|---:|
+| 43 | Giunta | 47 | 71 | 477 | 29 | 0 |
+| 44 | Civile | 47 | 71 | 478 | 58 | 1 |
+| 51 | Civile | 44 | 76 | 484 | 44 | 1 |
+| 74 | Civile | 41 | 80 | 496 | 18 | 1 |
+| 75 | Giunta | 40 | 81 | 497 | 58 | 2 |
+| 82 | Giunta | 40 | 79 | 501 | 44 | 2 |
+
+Il giorno 44 la legittimità valeva 28 alla decisione, come mostra la scheda Governo alla vigilia. Il valore 58 registrato alla chiusura deriva dalla regola di insediamento. I dati storici da soli non permettono di risalire al motivo della decisione o di attribuire al cambio le variazioni di servizi, tensione e sfollamento. Il giorno 105 è ancora futuro.
+
+## Risposta
+
+Nel laboratorio si può intervenire anche prima del primo passaggio di governo. Passaggi descrive la storia registrata dell'isola. Risposta confronta che cosa potrebbe accadere, partendo **da oggi** e dal distretto scelto. L'alternativa Centro più teso prende il massimo della tensione attuale, con precedenza al primo centro nell'ordine della carta a parità di valore. La scelta precede ogni confronto. Le proiezioni usano gli stessi ordini pendenti e lo stesso stato casuale iniziale.
+
+L'[esempio di Turni](SIMULAZIONE.md#risposta) parte dal giorno 44, appena avvenuto il passaggio civile. San Valpraiso, indice 12, ha tensione 87, servizi 43 e 17 sfollati. La fiducia del rivale è 36. Entrambe le missioni durano due giorni, con rischio del 35% per Mediazione e del 33% per Soccorsi. In questa partita riescono entrambe.
+
+| Nuovo ordine | Crediti | Tensione locale, giorni 45–51 | Somma in punti-giorno | Servizi finali | Sfollati presenti | Fiducia finale | Nuovi cambi |
+|---|---:|---|---:|---:|---:|---:|---:|
+| Nessuno | 0 | 90, 92, 89, 88, 83, 71, 75 | 588 | 44 | 17 | 36 | 0 |
+| Mediazione | 7 | 90, 68, 71, 74, 71, 63, 67 | 504 | 49 | 17 | 35 | 0 |
+| Soccorsi | 9 | 90, 86, 83, 82, 77, 65, 63 | 546 | 52 | 17 | 36 | 0 |
+
+La tensione dell'ultimo giorno è più bassa con i soccorsi (63 contro 67). Sull'intera settimana la mediazione riduce invece la somma di 84 punti-giorno rispetto al riferimento, pari a 12 punti in media al giorno. La mediazione riuscita abbassa la fiducia del rivale di un punto. I soccorsi qui preservano quel punto e portano i servizi tre punti sopra la mediazione, per due crediti in più. Il conteggio degli sfollati riguarda le persone presenti alla chiusura e può restare uguale anche se cambiano le persone. L'unico cambio di governo già avvenuto resta fuori dalla finestra.
+
+Un ordine costa anche se fallisce. Durante la simulazione gli esiti e le estrazioni successive possono divergere tra le copie. I valori sono una singola proiezione per alternativa, senza stima di efficacia generale. Altri ordini impartiti in seguito possono cambiare la traiettoria.

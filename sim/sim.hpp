@@ -115,6 +115,28 @@ struct WorkSummary {
     int foodTerm = 0, healthTerm = 0, rumorTerm = 0, tensionTerm = 0;
     bool operator==(const WorkSummary &) const = default;
 };
+struct ResponseBranch {
+    bool available = false;
+    int cost = 0, tensionSum = 0, services = 0, displaced = 0, trust = 0, transitions = 0;
+    bool operator==(const ResponseBranch &) const = default;
+};
+struct ResponseOutlook {
+    bool available = false;
+    int days = 0;
+    std::array<ResponseBranch, 3> branches{}; // nessun nuovo ordine, mediazione, soccorsi
+    bool operator==(const ResponseOutlook &) const = default;
+};
+struct Handover {
+    std::array<Stats, 4> rows{}; // giorno −1, passaggio, +7, +30. Giorno zero se assente.
+};
+struct GovernmentOutlook {
+    bool available = false, civilian = false, palace = false, election = false, revolt = false;
+    bool afterCivilian = false;
+    int day = 0, support = 0, incumbent = 0, legitimacy = 0, crisisDays = 0;
+    int pacts = 0, trust = 0, cooldown = 0, reason = 0, afterLegitimacy = 0;
+    // Motivo prevalente. 0 continuità, 1 Palazzo, 2 voto anticipato, 3 crisi.
+    bool operator==(const GovernmentOutlook &) const = default;
+};
 struct ShiftImpact {
     int services = 0, lowDays = 0, displacedLow = 0, othersLow = 0;
     bool operator==(const ShiftImpact &) const = default;
@@ -196,6 +218,9 @@ struct World {
     UnitForecast forecastUnit(int id) const; // solo laboratorio, copia indipendente
     std::array<ServiceWindow, 26> serviceOutlook() const; // solo laboratorio, una copia per tutti
     WorkSummary workSummary(int district) const; // chiusura locale, dal secondo giorno di laboratorio
+    ResponseOutlook responseOutlook(int district) const; // prossime sette chiusure su copie del laboratorio
+    std::vector<Handover> handovers() const; // dal più recente, solo nella cronologia del laboratorio
+    GovernmentOutlook governmentOutlook() const; // decisione di domani su copia, solo laboratorio
     ShiftOutlook shiftOutlook(int id) const; // turno di oggi, fino a sette chiusure future
     AidSummary aidSummary(int district) const;
     AidOutlook aidOutlook(int district) const; // dal giorno successivo, fino a sette giorni
@@ -220,9 +245,10 @@ struct World {
     int random(int n);
     void event(int district, int severity, std::string it, std::string en);
     void missions();
-    void advanceDay(int subject = -1, UnitForecast *forecast = nullptr, CivilForecast *civil = nullptr);
+    void advanceDay(int subject = -1, UnitForecast *forecast = nullptr, CivilForecast *civil = nullptr,
+                    GovernmentOutlook *decision = nullptr);
     void society(int subject, UnitForecast *forecast, CivilForecast *civil);
-    void government();
+    void government(GovernmentOutlook *decision);
 };
 struct Displacement {
     int peak = 0, peakDay = 0, personDays = 0, days = 0;

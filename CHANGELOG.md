@@ -4,6 +4,18 @@
 
 ## Italiano
 
+### v0.8.0 · 29 dicembre 2026
+
+[Scarica v0.8.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.8.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf#page=37) illustra le novità alle pagine 37–40.
+
+- **[Mediazione dopo il cambio di governo](docs/MEDIAZIONE.md).** Nel centro più teso alla prima successione la tensione settimanale è scesa in 23 partite su 32, è rimasta uguale in tre ed è salita in sei. La mediana di −58,5 punti-giorno supera la riduzione richiesta, ma servivano almeno 24 cali. Le due verifiche hanno prodotto gli stessi dati per tutte le 96 alternative. [Guida a pagina 40](manuali/edizione/Sao-Madrigal-IT.pdf#page=40).
+
+- **[Risposta](docs/RISPOSTA-IT.png).** Dal Dossier del laboratorio confronta sette giorni con gli ordini in corso, una mediazione o l'invio di soccorsi. A San Valpraiso, il giorno 44 di Turni con seme 1994, la mediazione riduce di più la tensione cumulata mentre i soccorsi lasciano servizi migliori. Prepara la missione che preferisci e confermala in Ordini. [Guida a pagina 39](manuali/edizione/Sao-Madrigal-IT.pdf#page=39).
+
+- **[Passaggi](docs/PASSAGGI-IT.png).** Dal Dossier del laboratorio consulta i cambi di governo registrati. Confronta servizi, tensione, sfollati e legittimità il giorno prima, alla chiusura del cambio e dopo 7 e 30 giorni. In Turni con seme 1994, avanza di 81 giorni senza ordini e torna al primo passaggio con la freccia sinistra. [Guida a pagina 38](manuali/edizione/Sao-Madrigal-IT.pdf#page=38).
+
+- **[Governo](docs/GOVERNO-IT.png).** Nel laboratorio, apri il Dossier con **D** e scegli **Governo**. La scheda distingue i valori usati per decidere la successione da quelli di fine giornata. In Turni con seme 1994, avanza di 42 giorni senza ordini per esaminare la caduta della giunta. [Guida a pagina 37](manuali/edizione/Sao-Madrigal-IT.pdf#page=37).
+
 ### v0.7.0 · 29 dicembre 2026
 
 [Scarica v0.7.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.7.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf#page=33) illustra le novità alle pagine 33–36.
@@ -72,6 +84,18 @@ La campagna di Sao Madrigal e il laboratorio condividono una simulazione a giorn
 - **Verifiche.** La prova [Fabio Cruz](tests/sim_legami.cpp) segue una decisione di rientro nella stessa situazione descritta nella [guida italiana](manuali/edizione/Sao-Madrigal-IT.pdf). Il [protocollo del modello](docs/SIMULAZIONE.md) descrive i limiti degli esperimenti.
 
 ## English
+
+### v0.8.0 · 29 December 2026
+
+[Download v0.8.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.8.0) for Windows, Debian 13 or generic Linux x86-64. The [player’s guide](manuali/edizione/Sao-Madrigal-EN.pdf#page=37) covers the new features on pages 37–40.
+
+- **[Mediation after a handover](docs/MEDIAZIONE.md).** In the district with the highest tension at the first handover, weekly tension fell in 23 of 32 games, stayed level in three and rose in six. The median change of −58.5 point-days met the target for size, but the study required at least 24 reductions. Two independent checks agreed on all 96 alternatives. [Guide on page 40](manuali/edizione/Sao-Madrigal-EN.pdf#page=40).
+
+- **[Response](docs/RISPOSTA-EN.png).** Open the sandbox briefing to compare seven days under existing orders, mediation or relief. In San Valpraiso on day 44 of Shifts with seed 1994, mediation cuts cumulative tension the most while relief leaves services in better shape. Prepare a mission and confirm it in Orders. [Guide on page 39](manuali/edizione/Sao-Madrigal-EN.pdf#page=39).
+
+- **[Handovers](docs/PASSAGGI-EN.png).** Open the sandbox briefing to review past changes of government. Compare services, tension, displacement and legitimacy on the day before each handover, on the day itself and 7 and 30 days later. In Shifts with seed 1994, advance 81 days without orders and press the left arrow to revisit the first handover. [Guide on page 38](manuali/edizione/Sao-Madrigal-EN.pdf#page=38).
+
+- **[Government](docs/GOVERNO-EN.png).** In the lab, open the briefing with **D** and choose **Government**. The panel separates the values that determine succession from those at the end of the day. In Shifts with seed 1994, advance 42 days without orders to examine the fall of the junta. [Guide on page 37](manuali/edizione/Sao-Madrigal-EN.pdf#page=37).
 
 ### v0.7.0 · 29 December 2026
 
