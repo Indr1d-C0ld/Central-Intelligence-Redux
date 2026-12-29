@@ -79,6 +79,12 @@ void UI::key(SDL_Keycode k) {
         // cronologia delle visite alle fonti personali.
         if (page == Page::Local && showContinuity)
             closeContinuity();
+        else if (page == Page::People && showTrace)
+            showTrace = false;
+        else if (page == Page::People && showOrigins)
+            showOrigins = false;
+        else if (page == Page::People && showListening)
+            showListening = false;
         else if (page == Page::People && showForecast)
             showForecast = false;
         else if (page == Page::People && showHousehold)
@@ -95,6 +101,10 @@ void UI::key(SDL_Keycode k) {
     }
     if (k == SDLK_F1) {
         openPage(Page::Help);
+        return;
+    }
+    if (page == Page::People && showTrace && (k == SDLK_LEFT || k == SDLK_RIGHT)) {
+        traceContact = 1 - traceContact;
         return;
     }
     const bool timeline = page == Page::Local && showContinuity;
@@ -114,7 +124,7 @@ void UI::key(SDL_Keycode k) {
         return;
     }
     const bool files = page == Page::File || timeline ||
-                       (page == Page::People && (showHousehold || showForecast));
+                       (page == Page::People && (showListening || showHousehold || showForecast));
     if (files && (k == SDLK_F5 || k == SDLK_F9)) {
         useFile(k == SDLK_F5);
         return;

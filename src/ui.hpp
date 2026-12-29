@@ -44,6 +44,17 @@ struct UI : Pixels {
     };
     bool showTies = false, showJourneys = false, showHousehold = false;
     std::vector<Visit> visits;
+    ci::ListeningForecast listening;
+    bool showListening = false, showOrigins = false;
+    bool showTrace = false;
+    int traceContact = 0;
+    void tracePanel();
+    void originsPanel();
+    void listeningPanel();
+    bool canListen() const {
+        return world.config.sandbox && world.config.contacts && world.day < 1000000 &&
+               subject >= 0 && subject < int(world.people.size());
+    }
     ci::UnitForecast forecast;
     bool showForecast = false;
     int forecastPage = 0;
@@ -86,7 +97,7 @@ struct UI : Pixels {
         speed = 0;
         subject = -1;
         closeContinuity();
-        showForecast = showTies = showJourneys = showHousehold = false;
+        showTrace = showOrigins = showListening = showForecast = showTies = showJourneys = showHousehold = false;
         visits.clear();
         until = 0;
     }

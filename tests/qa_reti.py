@@ -58,17 +58,21 @@ for lingua in ("it", "en"):
         path = dati / f"errore-{n}.cfg"
         path.write_text(errore+"\n")
         programma(lingua, path, "--sandbox", "--days", 1, valido=False)
-    # Le due schede personali devono provenire dalla sessione corrente.
+    # Le tre schede personali devono provenire dalla sessione corrente.
+    ascolto = dati/lingua/"galleria"/"17-ascolto.bmp"
+    ascolto.unlink(missing_ok=True)
     (dati/lingua/"galleria"/"16-percorsi.bmp").unlink(missing_ok=True)
     (dati/lingua/"galleria"/"15-legami.bmp").unlink(missing_ok=True)
     programma(lingua, variante, "--gallery", dati/lingua/"galleria")
     tavole = list((dati/lingua/"galleria").glob("*.bmp"))
     legami = dati/lingua/"galleria"/"15-legami.bmp"
     percorsi = dati/lingua/"galleria"/"16-percorsi.bmp"
-    assert len(tavole) == 16 and legami in tavole and legami.read_bytes()[:2]==b"BM"
+    assert len(tavole) == 17 and ascolto in tavole and legami in tavole and legami.read_bytes()[:2]==b"BM"
     assert percorsi in tavole and percorsi.read_bytes()[:2] == b"BM"
     for tavola in tavole:
         assert struct.unpack_from("<iiHHI", tavola.read_bytes(), 18) == (960,540,1,8,0)
+    visita = Path("qa/prove/ci11d") / f"ascolto-{lingua}.bmp"
+    assert visita.read_bytes()==ascolto.read_bytes(), ("Ascolto di Fabio", lingua)
     # Confronto con la visita indipendente via Tab e mouse, se disponibile.
     riferimento = Path("qa/prove/ci11d") / f"fabio-{lingua}.bmp"
     if riferimento.is_file():
@@ -76,6 +80,23 @@ for lingua in ("it", "en"):
     riferimento = Path("qa/prove/ci11d") / f"percorsi-{lingua}.bmp"
     if riferimento.is_file():
         assert percorsi.read_bytes() == riferimento.read_bytes(), ("Percorsi Fabio Cruz", lingua)
+    cartella = dati / lingua / "provenienza"
+    tavola = cartella / "18-provenienza.bmp"
+    traccia = cartella / "19-traccia.bmp"
+    traccia.unlink(missing_ok=True)
+    tavola.unlink(missing_ok=True)
+    programma(lingua, Path("scenari/provenienza.cfg"), "--gallery", cartella)
+    assert len(list(cartella.glob("*.bmp")))==19 and (cartella/"17-ascolto.bmp").is_file()
+    assert struct.unpack_from("<iiHHI", tavola.read_bytes(), 18)==(960,540,1,8,0)
+    visita = Path("qa/prove/ci25c") / f"fabio-{lingua}.bmp"
+    assert visita.read_bytes()==tavola.read_bytes(), ("Provenienza Fabio", lingua)
+    visita = Path("qa/prove/ci26c") / f"ariel-{lingua}.bmp"
+    assert visita.read_bytes()==traccia.read_bytes(), ("Traccia Ariel", lingua)
+    for immagine in cartella.glob("*.bmp"):
+        assert struct.unpack_from("<iiHHI", immagine.read_bytes(), 18)==(960,540,1,8,0)
+assert hashlib.sha256((esiti/"provenienza.csv").read_bytes()).hexdigest() == (
+    "db0a32597c6066f321b6028c588bfa7c2013023d02c080343c46ddb9a09226ed"
+), "Le otto coppie di partite del ciclo 17 devono rimanere invariate"
 for file in (variante, controllo, spento):
     assert serie["it",file] == serie["en",file]
 # Incrocio con la misura sui singoli abitanti, ottenuta dal programma C++ indipendente.
@@ -148,7 +169,7 @@ for lingua in ("it","en"):
         assert visita.read_bytes()==confronto.read_bytes(), (nome, lingua, "Separazioni")
         visita = Path("qa/prove/ci19c") / f"{nome}-{lingua}.bmp"
         assert visita.read_bytes()==previsione.read_bytes(), (nome, lingua, "Previsione")
-print("Gallerie 14/16/19/21 | Nucleo, Separazioni, Previsione, Continuità e Lettura identiche alle visite indipendenti.")
+print("Gallerie 14/17/19/19/21 | Traccia, Provenienza, Ascolto, Nucleo, Separazioni, Previsione, Continuità e Lettura identiche alle visite indipendenti.")
 
 # CI-17C. Le nove misure dopo seme e politica derivano dalle chiusure
 # giornaliere di qa_separazioni.cpp. Il file esportato è controllato per intero.

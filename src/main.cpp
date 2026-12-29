@@ -261,7 +261,7 @@ void UI::testRun(const fs::path &gallery) {
     const bool previousContacts = world.config.contacts;
     press("setup");
     press("defaults");
-    check(setup.sandbox && !setup.contacts && !setup.coordination, "sandbox defaults");
+    check(setup.sandbox && !setup.contacts && !setup.coordination && !setup.provenance, "sandbox defaults");
     press("coordination");
     check(setup.coordination && !setup.contacts && !setup.households, "independent deployment");
     draw();
@@ -269,6 +269,8 @@ void UI::testRun(const fs::path &gallery) {
     press("contacts");
     draw();
     check(setup.contacts && buf[339 * W + 124] != offPixel, "contacts button");
+    press("provenance");
+    check(setup.provenance && setup.coordination, "independent origins");
     // Una scelta nel selettore ciclico è provvisoria finché non si avvia
     // il laboratorio. Ogni uscita dalla variante deve azzerare i nuclei.
     for (int expected : {1, 2, 0, 1}) {
@@ -277,13 +279,14 @@ void UI::testRun(const fs::path &gallery) {
     }
     press("contacts");
     draw();
-    check(!setup.households &&
+    check(!setup.households && !setup.provenance &&
               std::none_of(buttons.begin(), buttons.end(), [](auto &b) { return b.id == "households"; }),
           "households hidden");
     press("contacts");
     press("households");
+    press("provenance");
     press("campaign");
-    check(!setup.contacts && !setup.households && !setup.coordination, "campaign defaults");
+    check(!setup.contacts && !setup.households && !setup.coordination && !setup.provenance, "campaign defaults");
     press("sandbox");
     press("contacts");
     press("households");
@@ -318,6 +321,8 @@ void UI::testRun(const fs::path &gallery) {
     check(setup.contacts, "confirm contacts");
     if (initialConfig.coordination)
         press("coordination");
+    if (initialConfig.provenance)
+        press("provenance");
     for (int i = 0; i < initialConfig.households; ++i)
         press("households");
     press("start");
@@ -330,7 +335,7 @@ void UI::testRun(const fs::path &gallery) {
     key(SDLK_F5);
     string version;
     std::ifstream(data / "partita2.sav") >> version;
-    check(version == (initialConfig.coordination ? "SAO_7" : initialConfig.households ? "SAO_6" : "SAO_5"),
+    check(version == (initialConfig.provenance ? "SAO_8" : initialConfig.coordination ? "SAO_7" : initialConfig.households ? "SAO_6" : "SAO_5"),
           "contacts save");
     press("setup");
     press("campaign");
@@ -345,6 +350,7 @@ void UI::testRun(const fs::path &gallery) {
     key(SDLK_F9);
     check(world.day == saved.day && world.config.contacts && world.english != saved.english &&
               world.config.coordination == initialConfig.coordination &&
+              world.config.provenance == initialConfig.provenance &&
               world.english == en && world.people.size() == saved.people.size(),
           "restore contacts");
     for (size_t i = 0; i < world.people.size(); ++i) {
@@ -383,6 +389,9 @@ void UI::testRun(const fs::path &gallery) {
                 target = it;
             }
         }
+        // Il caso Provenienza segue sempre Fabio (id 21), anche senza rapporti.
+        if (initialConfig.provenance && !initialConfig.households)
+            target = world.people.begin() + 21;
         press("place" + to_string(target->district));
         press("people");
         const int row =
@@ -392,6 +401,38 @@ void UI::testRun(const fs::path &gallery) {
         press("person" + to_string(row % 12));
         press("ties");
         shot("15-legami");
+        const auto subjectBefore = subject, offsetBefore = offset, districtBefore = dist;
+        const auto rngBefore = world.rng;
+        press("listening");
+        check(showListening && listening.available && listening.day == 62, "listening tomorrow");
+        if (!initialConfig.households)
+            shot("17-ascolto");
+        const auto predicted = listening;
+        draw();
+        check(std::any_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "origins"; }) ==
+                  initialConfig.provenance, "origins visibility");
+        if (initialConfig.provenance) {
+            press("origins");
+            check(showOrigins && showListening, "origins open");
+            if (!initialConfig.households)
+                shot("18-provenienza");
+            key(SDLK_L);
+            draw();
+            key(SDLK_L);
+            key(SDLK_ESCAPE);
+            check(!showOrigins && showListening && listening == predicted, "origins escape");
+            press("origins");
+            press("listening");
+            check(!showOrigins && showListening && listening == predicted, "origins back");
+        }
+        press("lang");
+        draw();
+        key(SDLK_L);
+        check(listening == predicted && showListening, "translate listening");
+        press("ties");
+        check(!showListening && showTies && world.day == 61 && world.rng == rngBefore &&
+                  subject == subjectBefore && offset == offsetBefore && dist == districtBefore,
+              "listening read only");
         press("profile");
         press("journeys");
         shot("16-percorsi");
@@ -441,6 +482,49 @@ void UI::testRun(const fs::path &gallery) {
             check(subject == selected && offset == start && showHousehold, "household after load");
         }
         press("close");
+        if (initialConfig.provenance && !initialConfig.households) {
+            // Le prime righe variano con la densità e i trasferimenti. Ritrova
+            // il soggetto per id nel centro effettivo, anche con semi diversi.
+            world = World(initialConfig);
+            world.advance(2);
+            const auto before = world.rng;
+            const int chosen = 100;
+            const int district = world.people.at(chosen).district;
+            const auto rank = std::count_if(world.people.begin(), world.people.begin() + chosen,
+                                             [district](const auto &q) { return q.district == district; });
+            const int originalLayer = layer;
+            layer = 0;
+            press("place" + to_string(district));
+            key(SDLK_P);
+            for (int i = 0; i < rank / 12; ++i)
+                press("nextPeople");
+            press("person" + to_string(rank % 12));
+            press("ties");
+            press("listening");
+            press("origins");
+            press("trace");
+            check(subject == chosen && showTrace && traceContact == 0, "trace subject");
+            shot("19-traccia");
+            key(SDLK_RIGHT);
+            check(traceContact == 1, "trace colleague");
+            press("lang");
+            draw();
+            key(SDLK_L);
+            key(SDLK_LEFT);
+            check(traceContact == 0, "trace neighbour");
+            press("trace1");
+            press("trace0");
+            press("origins");
+            check(!showTrace && showOrigins && subject == chosen, "trace back");
+            press("trace");
+            press("trace1");
+            key(SDLK_ESCAPE);
+            check(!showTrace && showOrigins && world.rng == before && world.day == 3, "trace escape");
+            press("trace");
+            check(traceContact == 0, "trace reset");
+            press("close");
+            layer = originalLayer;
+        }
         world = saved;
     }
     press("place0");
@@ -455,6 +539,19 @@ void UI::testRun(const fs::path &gallery) {
         int source = world.people[origin].contacts[k].person;
         press("contact" + to_string(k));
         check(showTies && subject == source && dist == world.people[source].district, "visit source");
+        draw();
+        for (size_t i = 0; i < buttons.size(); ++i) {
+            key(SDLK_TAB);
+            if (buttons.at(focus).id == "listening")
+                break;
+        }
+        check(focus >= 0 && buttons.at(focus).id == "listening", "listening keyboard");
+        key(SDLK_RETURN);
+        check(showListening && listening.available && listening.day == world.day + 1,
+              "listening on visit");
+        key(SDLK_ESCAPE);
+        check(!showListening && showTies && visits.size() == 1 && subject == source,
+              "restore visited source");
         key(SDLK_L);
         press("profile");
         check(!showTies && subject == source, "source profile");

@@ -1,12 +1,11 @@
 Guida del giocatore
 Campagna e laboratorio. Segui una crisi locale, confronta quattro politiche e scopri come i legami personali possono cambiare la vita dell’isola.
-X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5, SAO_6, SAO_7
+X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5, SAO_6, SAO_7, SAO_8
 ---
 Indice
 #Un’isola dopo il golpe
-La giunta ha sostegno popolare. Il rivale guida l’opposizione a Nueva Laguana. Cina e Occidente si contendono i contratti petrolchimici. Dirigi tre reparti per favorire un governo civile.
-Nel laboratorio salva una giornata e confronta percorsi diversi, anche senza intervenire.
-Luoghi, reparti e obiettivo del Palazzo vengono dal DOS. Nomi generati e regole per memoria, sfollamento, contratti, crisi, patti ed elezioni appartengono a questa simulazione.
+La giunta gode di sostegno popolare. Il rivale guida l’opposizione a Nueva Laguana. Cina e Occidente si contendono i contratti petrolchimici. Guida tre reparti verso un governo civile.
+Luoghi, reparti e obiettivo del Palazzo vengono dal DOS. In laboratorio confronta gli effetti delle nuove regole su memoria, sfollamento e crisi, anche senza intervenire.
 !Apri un capitolo con un clic. Il collegamento in basso a destra riporta qui.
 ---
 La prima giornata
@@ -117,7 +116,7 @@ Archivio e cronologia
 @09-archivio|Fig. 6  /  Ogni posizione identifica un archivio distinto. Il percorso è mostrato nel pannello.
 #Salvare un ramo e riprenderlo
 Apri F e scegli una delle tre posizioni. Salva sostituisce il contenuto precedente della posizione. Dalla carta F5 salva direttamente e F9 carica. Prima di scegliere Nuova partita o uscire salva i progressi che vuoi conservare.
-Presidi usa SAO_7. Senza Presidi si salva in SAO_6 con Nuclei attivi, SAO_5 con i soli legami e SAO_3 altrimenti. Sono inclusi scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Puoi caricare da SAO_2 a SAO_7 nella lingua attiva. Le partite DOS usano un formato separato.
+Provenienza usa SAO_8. Altrimenti si salva in SAO_7 con Presidi, SAO_6 con Nuclei, SAO_5 con i soli legami e SAO_3 negli altri casi. Sono inclusi scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Si caricano archivi da SAO_2 a SAO_8 nella lingua attiva. Le partite DOS usano un formato separato.
 #Dove trovare i dati
 Su Linux il percorso abituale è ~/.local/share/Melchior/Cintel/. Usa --data per una cartella diversa. I salvataggi si chiamano partita1.sav, partita2.sav e partita3.sav.
 Con C esporti cronologia.csv e sostituisci l’esportazione precedente. Il saldo di oggi include subito gli ordini confermati anche in pausa. Lo storico conserva fino a 7.300 giorni e il registro fino a 512 dispacci. Copia periodicamente il CSV altrove per conservare lunghe serie.
@@ -139,7 +138,7 @@ Creare uno scenario
 Duplica scenari/sao.cfg o scenari/crisi.cfg. Scrivi una chiave e un intero per riga. I commenti iniziano con #. I valori omessi restano invariati. Chiavi ignote, duplicate o valori fuori intervallo causano un errore.
 |seed, sandbox|Seme 0–4294967295. Laboratorio 1, campagna 0.
 |contacts, coordination|Legami e Presidi. 0 spento, 1 attivo solo con sandbox=1.
-|households|0 Off, 1 Osserva, 2 Influenza. Richiede i legami se attivo.
+|households, provenance|Nuclei 0–2 e Provenienza 0–1. Per attivarli servono i legami.
 |difficulty, deadline|Classe 1–3. Ultimo giorno di campagna 10–3650.
 |crisis, repression, rumors|Crisi, repressione e voci di fondo da 0 a 100.
 |budget, density|Fondi iniziali 0–10000. Persone per centro 8–128, più otto vertici per tutta l’isola.
@@ -199,7 +198,7 @@ I due scenari differiscono soltanto per contacts=1. Con seme 1994 e Osservazione
 #Aprire una fonte
 Nel laboratorio con Legami personali, premi P e scegli un nome. Legami apre la scheda delle fonti. Profilo riporta ai dati della persona. Scegli il nome del vicino o del collega per seguirlo anche in un altro centro. Usa Indietro, Esc o il tasto destro per tornare alla persona e alla pagina di partenza. Puoi usare Tab e Invio.
 #Per approfondire offline
-F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi otto esempi nella cartella scenari.
+F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi nove esempi nella cartella scenari.
 ---
 Le notizie di Fabio Cruz
 @15-legami|Fig. 8  /  Los Verado, giorno 61. Due notizie da Santa Helena arrivano a Fabio Cruz.
@@ -209,7 +208,7 @@ A Los Verado lascia passare 60 giorni senza ordini. Usa 3, poi Spazio prima del 
 Miguel Lemos condivide il distretto di casa, Julia Sosa quello di lavoro. Leggi il luogo attuale sotto il nome. Fabio si fida di loro rispettivamente 73 e 63 su 100. Le stime di consenso civile, 35% e 36%, riflettono la percezione del giorno 60 e arrivano il 61. Un rapporto scade dopo tre giorni. «Nessuna notizia ricevuta» lascia la stima ignota.
 #Due effetti diversi
 Il segnale di opinione riceve +8 punti. La percezione di Fabio passa da 20 a 24 perché si adegua gradualmente. Per il rientro contano anche paura e bisogni delle fonti. La correzione di −10 punti percentuali riduce dal 38% al 28% la possibilità di rientro con gli aiuti attivi.
-!Fabio resta in rifugio. Due giorni dopo torna a Santa Helena. Cercalo a pagina 2, prima riga. Anche allora la correzione è negativa. Il valore cambia la probabilità e lascia aperto l’esito.
+!Fabio resta in rifugio. Due giorni dopo torna a Santa Helena. Cercalo a pagina 2, prima riga. Anche allora la correzione è negativa. Per il prossimo ascolto vedi pagina 25.
 ---
 Il percorso di Fabio Cruz
 @16-percorsi|Fig. 9  /  Giorno 61. Fabio è in rifugio a Los Verado da 41 giorni.
@@ -314,3 +313,49 @@ La tabella riporta prima il controllo e poi Presidi. I 90 giorni includono i pri
 #Come interpretare il confronto
 Le assenze diminuiscono spesso nel campione. Una distribuzione più continua delle unità può coesistere con concentrazioni locali e con servizi in difficoltà. I risultati civili variano da una partita all’altra. Trovi i dati in docs/ESPERIMENTO.md e la procedura di replica in docs/SIMULAZIONE.md.
 !Presidi è sperimentale e disattivato per impostazione predefinita. Il confronto riguarda questi scenari di gioco. Le giornate e i centri di una stessa partita si influenzano a vicenda.
+---
+Il prossimo ascolto
+@17-ascolto|Fig. 14  /  Fabio Cruz a Los Verado. La sera del giorno 61 si può anticipare l’ascolto del 62.
+#Una notizia nuova e una ancora in uso
+Riprendi la prova di pagina 16 con legami.cfg, seme 1994 e nessun ordine. Al giorno 61 premi P a Los Verado, scegli Fabio Cruz, seconda riga, poi Legami e Ascolto. Torna con Legami o Esc. Si lavora su una copia. Per la variante Provenienza vedi pagina 26.
+Le fonti oggi sono a Santa Helena. La posizione attuale non rivela dove si trovassero in passato. Domani Miguel Lemos invierà una nuova stima del 34% al posto del 35%. La fiducia di Fabio sale da 73 a 74. Per Julia Sosa rimane il 36% ricevuto il giorno 61, con fiducia 63. Una stima scaduta o mai ricevuta ha peso zero.
+#Dal peso al segnale
+Fabio parte da un’opinione di 24. Un messaggio nuovo pesa per tre, quello del giorno prima per due. Miguel contribuisce (34 − 24) × 74 × 3 = 2.220. Julia aggiunge (36 − 24) × 63 × 2 = 1.512. La somma divisa per 700, scartando i decimali, dà +5. I contatti correggono il rientro di −6 punti percentuali.
+!A Santa Helena il consenso oggi è 23%. Le stime dipendono dalle opinioni e dalle voci. La fiducia dà peso a una fonte senza garantirne la precisione. Avanza di un giorno. Anche con il segnale di +5, l’opinione finale di Fabio scende a 23.
+---
+Provenienza dei rapporti
+@18-provenienza|Fig. 15  /  Fabio Cruz al giorno 61. La scheda ricorda l’ultimo scambio con ciascuna fonte.
+#Dove si trovavano
+$./cintel --scenario scenari/provenienza.cfg --seed 1994 --place 9
+Da Nuova scegli Laboratorio, attiva Legami personali e imposta Provenienza su Sì. Puoi usarla con Nuclei e Presidi. Per ripetere l’esempio avvia il comando e avanza di 60 giorni senza ordini. A Los Verado premi P, scegli Fabio Cruz, seconda riga, poi Legami, Ascolto e Provenienza.
+Qui leggi i rapporti già ricevuti. Al giorno 61 Miguel e Julia erano a Santa Helena all’invio, Fabio a Los Verado all’ascolto, prima degli spostamenti. Per un cambio di distretto apri Traccia (pagina 27).
+#Che cosa ricorda Fabio
+Ogni nuovo rapporto aggiunge 1 alla familiarità se i due sono nello stesso centro, altrimenti sottrae 1. I limiti sono −4 e +4. La familiarità resta anche alla scadenza. Entrambe le fonti sono a −4. Per il solo segnale, somma alla fiducia tre volte la familiarità e limita il risultato fra 5 e 95. Per Miguel vale 72 − 12 = 60 e per Julia 63 − 12 = 51.
+Con Ascolto o Esc torna alla previsione del giorno 62. Il segnale è +4, contro +5 a pagina 25. La correzione di rientro resta −6 punti percentuali.
+!La familiarità cambia il peso di una notizia senza certificarne la precisione. Provenienza richiede sandbox=1, contacts=1 e provenance=1. Le versioni precedenti non aprono SAO_8.
+---
+Traccia di un rapporto
+@19-traccia|Fig. 16  /  Carrillos, giorno 3. Ariel Dominguez riutilizza la stima del vicino Andres Serra.
+#Il luogo conta quanto la data
+$./cintel --scenario scenari/provenienza.cfg --seed 1994 --place 1
+Al giorno 1 premi I a Carrillos e annota il consenso civile del 48%. Torna alla carta e avanza di due giorni senza ordini. Al giorno 3 premi P e scegli Ariel Dominguez, pagina 3, riga 9. Apri Legami, Ascolto, Provenienza e Traccia.
+La scheda si apre sul Vicino. Andres Serra ha percepito la situazione a Carrillos il giorno 1. Ariel ha ricevuto lì la sua stima del 65% il giorno 2. Al giorno 3 il rapporto ha un giorno di età e resta valido per due giorni, oggi incluso, salvo aggiornamenti.
+#Leggere la carta
+Lo stesso numero indica lo stesso distretto. Confronta le posizioni all’invio e alla ricezione con quelle di oggi. Andres ora è a Tapajos. I segni non ricostruiscono il tragitto. Seleziona Collega con un clic o le frecce orizzontali. Per Jorge Lima le quattro posizioni coincidono. Con Provenienza o Esc torna alla scheda precedente.
+!La stima supera di 17 punti il consenso del giorno 1. Al giorno 4 cerca di nuovo Ariel. Andres è tornato a Carrillos, ma il nuovo rapporto del 68% viene da Tapajos. Senza rapporti i luoghi passati restano ignoti. Alla scadenza il contributo è zero.
+---
+Familiarità e opinione
+#Una prova con due partite
+Dare più peso a chi era spesso vicino avvicina le opinioni al consenso del posto? Prova il seme 34020. I comandi eseguono 90 giorni senza ordini e scrivono due file. Cambia i nomi se vuoi conservare file esistenti.
+$./cintel --scenario scenari/legami.cfg --seed 34020 --days 90 --csv a.csv
+$./cintel --scenario scenari/provenienza.cfg --seed 34020 --days 90 --csv b.csv
+Somma la colonna sfollati (displaced in inglese) dal giorno 2 al 91. In a.csv trovi 28.251 giorni-persona e in b.csv 29.353. Guarda poi soltanto l’ultima riga. Gli sfollati passano da 500 a 497. La variante può quindi lasciare meno persone fuori casa il giorno 91 anche quando il tempo totale in rifugio aumenta.
+#Come leggere il campione
+Lo studio confronta 32 coppie con semi 34001–34032. Ogni sera misura per 1.300 civili la distanza in punti fra opinione e consenso del distretto in cui si trovano. Il calcolo richiede i dati individuali del modello. Il CSV della prova sopra mostra i totali giornalieri dell’isola.
+|Misura|Valore|Lettura
+|Legami|6,56891|Scarto medio in punti, senza familiarità.
+|Provenienza|6,56030|Stessa misura con familiarità attiva.
+|Coppie|27 / 0 / 5|Calo, parità e aumento dello scarto medio.
+|Mediana|−0,01527|Differenza in punti, Provenienza meno Legami.
+|Soglia fissata|0,10|Servivano anche 24 coppie nella stessa direzione.
+!Lo scarto diminuisce spesso, ma la mediana non raggiunge la soglia. Il seme 34020 mostra l’aumento maggiore. Apri Ascolto per esaminare le fonti e consulta docs/NOTIZIE.md per ripetere tutte le misure.

@@ -24,7 +24,7 @@ string salva(const World &w, string nome) {
     const auto percorso = (dati / nome).string();
     assert(w.save(percorso));
     const auto bytes = leggi(percorso);
-    assert(bytes.starts_with(w.config.coordination ? "SAO_7 " : w.config.households ? "SAO_6 " : w.config.contacts ? "SAO_5 " : "SAO_3 "));
+    assert(bytes.starts_with(w.config.provenance ? "SAO_8 " : w.config.coordination ? "SAO_7 " : w.config.households ? "SAO_6 " : w.config.contacts ? "SAO_5 " : "SAO_3 "));
     return bytes;
 }
 void equivalenza(const World &a, const World &b) {
@@ -811,6 +811,175 @@ void separazioni(bool en) {
     std::cout<<"Separazioni "<<(en?"EN":"IT")<<" | esclusioni, 7/30/90 giorni, cambio vista, lingua, cifre e stato invariato.\n";
 }
 
+// CI-25C. La scheda delle posizioni riguarda il rapporto già ricevuto.
+// CI-26C. La visita di Ariel è raggiunta dalla carta con i comandi
+// del giocatore. La cattura generata da --gallery viene confrontata a parte.
+void traccia(bool en) {
+    auto app=std::make_unique<UI>();
+    auto &u=*app;
+    u.data="qa/prove/ci26c";
+    fs::create_directories(u.data);
+    u.open("qa/rilascio/arte");
+    auto avvia=[&](Config c,int giorni,int id) {
+        u.world=World(c);
+        u.lang(en);
+        u.world.advance(giorni);
+        profilo(u,id);
+    };
+    auto apri=[&] {
+        premi(u,"ties");tastiera(u,"listening");premi(u,"origins");tastiera(u,"trace");
+        assert(u.showTrace && !u.traceContact);
+    };
+    Config c;
+    string err;
+    avvia(c,0,100);
+    assert(!cerca(u,"trace") && !cerca(u,"origins") && !u.world.traceReport(100,0).available);
+    assert(readConfig("scenari/legami.cfg",c,err));
+    avvia(c,2,100);
+    premi(u,"ties");premi(u,"listening");
+    assert(!cerca(u,"trace") && !cerca(u,"origins") && !u.world.traceReport(100,0).available);
+    assert(readConfig("scenari/provenienza.cfg",c,err));
+    avvia(c,2,100);
+    auto prima=u.world;
+    auto t=prima.traceReport(100,0);
+    assert(u.offset==24 && prima.people[100].name=="Ariel Dominguez");
+    assert(prima.people[100].contacts[0].person==95 && prima.people[100].contacts[0].report==65);
+    assert(t.available && t.observed==1 && t.received==2 && t.age==1 && t.remaining==2);
+    assert(prima.districts[t.origin].name=="Carrillos" && t.origin==t.recipient && t.recipient==t.recipientNow);
+    assert(prima.districts[t.sourceNow].name=="Tapajos" && prima.people[95].name=="Andres Serra");
+    apri();
+    const auto foto=u.data/(en?"ariel-en.bmp":"ariel-it.bmp");
+    assert(u.capture(foto));
+    scritta(u,pc(65),130,gold,3,830,912);
+    scritta(u,u.t("G1","D1"),158,ivory,1,650,714);
+    scritta(u,u.t("G2","D2"),158,ivory,1,855,912);
+    scritta(u,"1",181,ivory,1,675,714);
+    scritta(u,"2",181,ivory,1,870,912);
+    scritta(u,u.t("Attivo   /   Riutilizzato","Active   /   Reused"),206,green,2,540,925);
+    for(int k=0;k<4;++k) {
+        scritta(u,k==2?"Tapajos":"Carrillos",252+41*k,ivory,1,785,912);
+        scritta(u,k==2?"2":"1",252+41*k,1,1,537,556);
+    }
+    u.key(SDLK_RIGHT); u.draw();assert(u.traceContact==1);
+    u.key(SDLK_LEFT); u.draw();assert(u.traceContact==0);
+    premi(u,"trace1");assert(u.traceContact==1);
+    premi(u,"trace0");assert(u.traceContact==0);
+    tastiera(u,"trace1");assert(u.traceContact==1);
+    u.key(SDLK_ESCAPE);u.draw();
+    assert(u.showOrigins && !u.showTrace && u.subject==100 && u.offset==24);
+    premi(u,"trace");assert(!u.traceContact);
+    premi(u,"origins"); assert(!u.showTrace && u.showOrigins && u.subject==100);
+    premi(u,"trace"); u.key(SDLK_RIGHT);
+    equivalenza(prima,u.world);
+    u.key(SDLK_F5); u.key(SDLK_L); u.draw();
+    assert(u.showTrace && u.traceContact==1 && u.world.english!=en);
+    u.world.advance(); u.key(SDLK_F9);
+    assert(u.page==Page::Map && !u.showTrace && u.world.english!=en);
+    equivalenza(prima,u.world);
+    assert(u.world.traceReport(100,0)==t);
+    // Copia privata facoltativa della partita del ciclo 17, senza sovrascriverla.
+    if(auto *file=getenv("QA_SAO8")) {
+        assert(u.world.load(file) && u.world.traceReport(100,0)==t);
+        equivalenza(prima,u.world);
+        u.lang(en);profilo(u,100);apri();
+        auto ripresa=u.data/(en?"ripresa-en.bmp":"ripresa-it.bmp");
+        assert(u.capture(ripresa) && leggi(foto)==leggi(ripresa));
+    }
+    for(int caso:{0,1,2}) {
+        int n=caso==0?0:caso==1?1:4;
+        World w(c); w.advance(n);
+        int id=-1;
+        for(int i=2;i<int(w.people.size());++i) {
+            if(w.people[i].unit || w.people[i].roleId==3) continue;
+            auto a=w.traceReport(i,0);
+            if(!a.available) continue;
+            if((!caso&&!a.received) || (caso==1&&a.received&&a.origin==a.recipient&&
+                a.origin==a.sourceNow&&a.origin==a.recipientNow) || (caso==2&&a.received&&!a.remaining)) {
+                id=i;break;
+            }
+        }
+        assert(id>=0);
+        avvia(c,n,id); apri();
+        if(!caso) {
+            scritta(u,"-",130,gold,3,870,912);
+            scritta(u,u.t("Nessun rapporto   /   Peso nullo","No report   /   Zero weight"),206,gold,2,540,925);
+            for(int y:{252,293}) scritta(u,u.t("Ignoto","Unknown"),y,ivory,1,810,912);
+        } else if(caso==1) {
+            for(int y:{252,293,334,375}) scritta(u,"1",y,1,1,537,556);
+        } else {
+            scritta(u,"0",181,ivory,1,865,912);
+            scritta(u,u.t("Scaduto   /   Peso nullo","Expired   /   Zero weight"),206,gold,2,540,925);
+        }
+        assert(u.capture(u.data/(string(caso==0?"assente":caso==1?"coincidente":"scaduto")+(en?"-en.bmp":"-it.bmp"))));
+    }
+    std::cout<<"Traccia "<<(en?"EN":"IT")<<" | Ariel, vicinato, collega, dati mancanti, coincidenza, scadenza, F5/L/F9"
+             <<(getenv("QA_SAO8")?" e SAO_8 precedente":"")<<" verificati.\n";
+}
+
+void provenienza(bool en) {
+    auto app=std::make_unique<UI>();
+    auto &u=*app;
+    u.data="qa/prove/ci25c";
+    fs::create_directories(u.data);
+    u.open("qa/rilascio/arte");
+    u.lang(en);
+    u.key(SDLK_N);u.draw();
+    assert(!cerca(u,"provenance"));
+    premi(u,"sandbox");
+    assert(!cerca(u,"provenance"));
+    premi(u,"contacts");
+    tastiera(u,"provenance");
+    assert(u.setup.provenance && u.setup.contacts);
+    premi(u,"contacts");
+    assert(!u.setup.provenance && !cerca(u,"provenance"));
+    premi(u,"contacts"); premi(u,"provenance");
+    premi(u,"campaign");
+    assert(!u.setup.provenance && !cerca(u,"provenance"));
+    u.key(SDLK_ESCAPE);
+    Config c;
+    string err;
+    assert(readConfig("scenari/provenienza.cfg",c,err));
+    u.world=World(c);
+    profilo(u,21);
+    premi(u,"ties");premi(u,"listening");premi(u,"origins");
+    scritta(u,u.t("Nessun rapporto","No report"),191,cyan,1,206,465);
+    scritta(u,"-",356,gold,2,410,465);
+    u.select(6);
+    u.world.advance(60);
+    auto prima=u.world;
+    profilo(u,21);
+    assert(u.dist==9 && u.offset==0);
+    premi(u,"ties");
+    tastiera(u,"listening");
+    auto f=u.listening;
+    assert(f.day==62 && f.influence==4 && f.returnBias==-6);
+    tastiera(u,"origins");
+    assert(u.showOrigins && u.showListening && u.subject==21);
+    assert(u.capture(u.data/(en?"fabio-en.bmp":"fabio-it.bmp")));
+    for(int k:{0,1}) {
+        int x=463+435*k;
+        scritta(u,"Santa Helena",163,ivory,1,x-175,x+2);
+        scritta(u,u.t("G61   /   ","D61   /   ")+pc(34+2*k),191,cyan,1,x-175,x+2);
+        scritta(u,"Santa Helena",229,ivory,1,x-175,x+2);
+        scritta(u,"Los Verado",248,ivory,1,x-175,x+2);
+        scritta(u,"No",267,ivory,1,x-80,x+2);
+        scritta(u,"-4",308,cyan,1,x-80,x+2);
+        scritta(u,k?"63":"72",332,ivory,1,x-80,x+2);
+        scritta(u,k?"51":"60",356,gold,2,x-80,x+2);
+    }
+    u.key(SDLK_ESCAPE);u.draw();
+    assert(!u.showOrigins && u.showListening && u.listening==f);
+    premi(u,"origins"); premi(u,"listening"); premi(u,"origins");
+    u.key(SDLK_F5);
+    assert(leggi(u.data/"partita1.sav").starts_with("SAO_8 "));
+    u.key(SDLK_L);u.draw();
+    assert(u.showOrigins && u.world.english!=en);
+    u.key(SDLK_F9);
+    assert(u.page==Page::Map && !u.showOrigins && u.world.english!=en);
+    equivalenza(prima,u.world);
+    std::cout<<"Provenienza "<<(en?"EN":"IT")<<" selettore, dati storici, ritorno e SAO_8 verificati.\n";
+}
+
 void navigazione(bool en) {
     const auto base=fs::path("qa/prove/ci11d");
     fs::create_directories(base);
@@ -831,6 +1000,7 @@ void navigazione(bool en) {
         u.draw();
         assert(u.page==Page::People && cerca(u,"observe"));
         assert(bool(cerca(u,"ties"))==(file=="legami"));
+        assert(!cerca(u,"listening"));
         assert(bool(cerca(u,"journeys"))==c.contacts);
         if(c.contacts) {
             premi(u,"ties");
@@ -891,11 +1061,47 @@ void navigazione(bool en) {
         }
     }
     foto("fabio");
+    // CI-24C. Il destinatario è Fabio. La posizione della fonte
+    // è quella di G61, anche quando il rapporto conserva la propria data.
+    tastiera(u,"listening");
+    assert(u.showListening && !u.speed && u.listening==u.world.forecastListening(21));
+    foto("ascolto");
+    const auto f=u.listening;
+    assert(f.day==62 && f.influence==5 && f.returnBias==-6);
+    scritta(u,t("Previsione   G62","Forecast   D62"),93,gold,2,47,370);
+    scritta(u,"24%",93,ivory,2,830,915);
+    for(int k=0;k<2;++k) {
+        int x=50+435*k;
+        scritta(u,k?"Julia Sosa":"Miguel Lemos",132,ivory,2,x+180,x+416);
+        scritta(u,"Santa Helena",166,ivory,1,x+210,x+416);
+        scritta(u,to_string(35+k)+t("%   /   G61","%   /   D61"),190,ivory,1,x+210,x+416);
+        scritta(u,k?t("Riutilizzato","Reused"):t("Nuovo rapporto","New report"),214,k?cyan:green,1,x+210,x+416);
+        scritta(u,k?t("36%   /   G61","36%   /   D61"):t("34%   /   G62","34%   /   D62"),238,ivory,1,x+210,x+416);
+        scritta(u,k?"63  >  63":"73  >  74",262,cyan,1,x+220,x+416);
+        scritta(u,k?"+1512":"+2220",286,gold,2,x+250,x+416);
+    }
+    scritta(u,"+3732",336,ivory,2,138,248);
+    scritta(u,"+5",336,gold,2,440,508);
+    scritta(u,t("-6 punti percentuali","-6 percentage points"),336,gold,2,655,902);
+    u.key(SDLK_F5);
+    assert(u.showListening && leggi(u.data/"partita1.sav")==prima);
+    u.key(SDLK_L); u.draw();
+    assert(u.showListening && u.en!=en && u.listening==f);
+    u.key(SDLK_L); u.draw();
+    premi(u,"ties");
+    assert(!u.showListening && u.showTies && u.subject==21);
+    premi(u,"listening");
+    esc();
+    assert(!u.showListening && u.showTies && u.subject==21 && u.visits.empty());
     premi(u,"contact1");
     assert(u.dist==0 && u.subject==55 && u.offset==36 && u.showTies);
     u.key(SDLK_L); u.draw();
     assert(u.en!=en && u.subject==55 && u.offset==36 && u.dist==0);
     foto("julia-altra-lingua");
+    premi(u,"listening");
+    assert(u.showListening && u.subject==55 && u.visits.size()==1);
+    esc();
+    assert(!u.showListening && u.showTies && u.dist==0 && u.subject==55 && u.visits.size()==1);
     tastiera(u,"contact0");
     assert(u.subject==u.world.people.at(55).contacts.at(0).person);
     premi(u,"back");
@@ -1062,7 +1268,7 @@ int main(int argc,char **argv) {
     societa();
     if(argc==1 || string(argv[1])!="modello") {
         assert(SDL_Init(SDL_INIT_VIDEO));
-        for(bool en:{false,true}) { selettore(en); navigazione(en); nuclei(en); schedaNucleo(en); separazioni(en); previsioni(en); continuita(en); }
+        for(bool en:{false,true}) { selettore(en); navigazione(en); nuclei(en); schedaNucleo(en); separazioni(en); previsioni(en); continuita(en); provenienza(en); traccia(en); }
         SDL_Quit();
     }
 }

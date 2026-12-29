@@ -133,6 +133,323 @@ void checkSeparation(const fs::path &dir) {
     verify(s);
     assert(s.days == 3650 && longRun.day == 3651);
 }
+void checkTrace(const fs::path &dir) {
+    constexpr int ariel = 100, andres = 95, jorge = 174, carrillos = 1, tapajos = 11;
+    const ReportTrace empty{};
+    const auto src = (dir / "ariel.sav").string();
+    const auto dst = (dir / "ariel-copy.sav").string();
+    assert(World{}.traceReport(ariel, 0) == empty);
+    Config c;
+    std::string err;
+    assert(readConfig("scenari/legami.cfg", c, err));
+    World noRecord(c);
+    noRecord.advance(2);
+    assert(noRecord.traceReport(ariel, 0) == empty);
+    assert(readConfig("scenari/provenienza.cfg", c, err));
+    World w(c);
+    assert(w.traceReport(-1, 0) == empty && w.traceReport(int(w.people.size()), 0) == empty);
+    assert(w.traceReport(ariel, -1) == empty && w.traceReport(ariel, 2) == empty);
+    assert(w.districts[carrillos].support == 48);
+    assert((w.traceReport(ariel, 0) == ReportTrace{true, 0, 0, -1, 0, -1, -1, 1, 1}));
+    w.advance();
+    assert((w.traceReport(ariel, 0) == ReportTrace{true, 1, 2, 0, 3, 1, 1, 11, 1}));
+    assert(w.traceReport(ariel, 1).received == 0);
+    w.advance();
+    assert(w.day == 3 && w.people[ariel].name == "Ariel Dominguez");
+    const auto &p = w.people[ariel];
+    assert(p.district == carrillos && p.contacts[0].person == andres && p.contacts[1].person == jorge);
+    assert(std::count_if(w.people.begin(), w.people.begin() + ariel,
+                         [](const auto &q) { return q.district == carrillos; }) == 32);
+    assert(w.people[andres].name == "Andres Serra" && w.people[andres].district == tapajos);
+    assert(w.people[jorge].name == "Jorge Lima" && w.people[jorge].district == carrillos);
+    assert(p.contacts[0].report == 65 && p.contacts[1].report == 51);
+    assert(w.save(src));
+    const auto rng = w.rng;
+    const auto neighbour = w.traceReport(ariel, 0), colleague = w.traceReport(ariel, 1);
+    assert((neighbour == ReportTrace{true, 1, 2, 1, 2, 1, 1, 11, 1}));
+    assert((colleague == ReportTrace{true, 2, 3, 0, 3, 1, 1, 1, 1}));
+    assert(w.save(dst) && read(src) == read(dst) && w.rng == rng);
+    World resumed;
+    resumed.setEnglish(true);
+    assert(resumed.load(src) && resumed.english);
+    assert(resumed.traceReport(ariel, 0) == neighbour && resumed.traceReport(ariel, 1) == colleague);
+    resumed.advance();
+    assert((resumed.traceReport(ariel, 0) == ReportTrace{true, 3, 4, 0, 3, 11, 1, 1, 1}));
+    assert(resumed.people[ariel].contacts[0].report == 68);
+    resumed.setEnglish(false);
+    w.advance();
+    assert(w.save(src) && resumed.save(dst) && read(src) == read(dst));
+
+    // Confronto indipendente con le posizioni alla vigilia di ogni ricezione.
+    // Due giornate di riuso e la scadenza conservano gli stessi luoghi.
+    std::vector<std::vector<int>> locations;
+    bool expired = false, lastActive = false, changed = false, changedListener = false;
+    World actual(c);
+    for (int day = 1; day <= 12; ++day) {
+        if (day > 1)
+            actual.advance();
+        auto &positions = locations.emplace_back();
+        for (const auto &person : actual.people)
+            positions.push_back(person.district);
+        for (int id = 0; id < int(actual.people.size()); ++id) {
+            for (int k : {0, 1}) {
+                const auto t = actual.traceReport(id, k);
+                const auto &link = actual.people[id].contacts[k];
+                assert(t.available && t.received == link.lastDay);
+                assert(t.recipientNow == positions[id] && t.sourceNow == positions[link.person]);
+                if (!link.lastDay) {
+                    assert(t.observed == 0 && t.origin == -1 && t.recipient == -1);
+                    assert(t.remaining == 0 && t.age == -1);
+                    continue;
+                }
+                assert(t.observed + 1 == t.received && t.age == day - t.received);
+                const auto &then = locations.at(t.observed - 1);
+                assert(t.origin == then[link.person] && t.recipient == then[id]);
+                assert(t.remaining == (t.age < 3 ? 3 - t.age : 0));
+                lastActive |= t.age == 2;
+                expired |= t.age == 3;
+                changed |= t.age >= 3 && t.sourceNow != t.origin;
+                changedListener |= t.age >= 3 && t.recipientNow != t.recipient;
+            }
+        }
+    }
+    assert(expired && lastActive && changed && changedListener);
+
+    // Nessun avanzamento richiesto, anche alla chiusura del calendario.
+    World edge = w;
+    edge.day = 1000000;
+    auto &contact = edge.people[ariel].contacts[0];
+    assert(edge.traceReport(ariel, 0).available && edge.traceReport(ariel, 0).remaining == 0);
+    contact.lastDay = edge.day;
+    contact.report = 0;
+    assert(edge.traceReport(ariel, 0).remaining == 3);
+    contact.lastDay++;
+    assert(edge.traceReport(ariel, 0) == empty);
+    contact.lastDay = 1;
+    assert(edge.traceReport(ariel, 0) == empty);
+    contact.lastDay = 2;
+    contact.person = -1;
+    assert(edge.traceReport(ariel, 0) == empty);
+    contact.person = int(edge.people.size());
+    assert(edge.traceReport(ariel, 0) == empty);
+    contact.person = ariel;
+    assert(edge.traceReport(ariel, 0) == empty);
+}
+void checkProvenance(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    auto parse = [&](const char *txt, Config &out) {
+        std::ofstream(dir / "origins.cfg") << txt;
+        return readConfig((dir / "origins.cfg").string(), out, err);
+    };
+    for (auto bad : {"provenance=1", "sandbox=1\nprovenance=1", "contacts=1\nprovenance=1",
+                     "provenance=2", "provenance=-1", "provenance=1\nprovenance=0"})
+        assert(!parse(bad, cfg) && !cfg.provenance && !cfg.contacts && !cfg.sandbox);
+    assert(parse("provenance=0", cfg) && !cfg.provenance);
+    assert(parse("provenance=1\ncontacts=1\nsandbox=1", cfg) && cfg.provenance);
+    cfg.contacts = false;
+    try {
+        World invalid(cfg);
+        assert(false);
+    } catch (const std::invalid_argument &) {
+    }
+    assert(readConfig("scenari/provenienza.cfg", cfg, err) && cfg.provenance);
+    World w(cfg);
+    const auto path = (dir / "origins.sav").string();
+    assert(w.save(path) && read(path).starts_with("SAO_8 "));
+    World fresh;
+    assert(fresh.load(path) && fresh.config.provenance);
+    for (const auto &p : fresh.people)
+        for (auto &link : p.contacts)
+            assert(!link.lastDay && link.origin == -1 && link.recipient == -1 && !link.familiarity);
+
+    // Per ogni rapporto, la posizione iniziale equivale a previous dopo il passo.
+    // Una notizia riutilizzata conserva entrambi i luoghi anche dopo la scadenza.
+    bool low = false, high = false, expired = false, reused = false, moved = false;
+    for (int step = 0; step < 60; ++step) {
+        const auto before = w.people;
+        w.advance();
+        for (size_t id = 0; id < before.size(); ++id) {
+            const auto &p = w.people[id];
+            int raw = 0;
+            for (int k : {0, 1}) {
+                const auto &prior = before[id].contacts[k], &now = p.contacts[k];
+                const int age = w.day - now.lastDay;
+                if (now.lastDay == w.day) {
+                    assert(now.origin == before[now.person].district && now.recipient == before[id].district);
+                    const int increment = now.origin == now.recipient ? 1 : -1;
+                    assert(now.familiarity == std::clamp(prior.familiarity + increment, -4, 4));
+                    low |= now.familiarity == -4;
+                    high |= now.familiarity == 4;
+                } else {
+                    assert(now.origin == prior.origin && now.recipient == prior.recipient &&
+                           now.familiarity == prior.familiarity);
+                    expired |= now.lastDay && age >= 3;
+                    reused |= now.lastDay && age < 3;
+                    moved |= now.lastDay && now.origin != w.people[now.person].district;
+                }
+                if (now.lastDay && age < 3) {
+                    int trust = std::clamp(now.trust + 3 * now.familiarity, 5, 95);
+                    raw += (now.report - before[id].opinion) * trust * (3 - age);
+                }
+            }
+            assert(p.influence == std::clamp(raw / 700, -8, 8));
+        }
+    }
+    assert(low && high && expired && reused && moved);
+    const auto &fabio = w.people.at(21);
+    assert(fabio.district == 9 && fabio.opinion == 24);
+    assert((fabio.contacts[0] == Contact{17,72,34,61,0,9,-4}));
+    assert((fabio.contacts[1] == Contact{55,63,36,61,0,9,-4}));
+    const auto f = w.forecastListening(21);
+    assert(f.day == 62 && f.weights[0] == 1830 && f.weights[1] == 1224);
+    assert(f.influence == 4 && f.returnBias == -6);
+    assert(w.save(path));
+    const auto bytes = read(path);
+    auto body = bytes.substr(bytes.find('\n') + 1);
+    auto reject = [&](std::string bad) {
+        unsigned sum = 2166136261u;
+        for (unsigned char ch : bad)
+            sum = (sum ^ ch) * 16777619u;
+        std::ofstream(dir / "bad-origins", std::ios::binary) << "SAO_8 " << sum << '\n' << bad;
+        assert(!w.load((dir / "bad-origins").string()));
+        assert(w.save(path) && read(path) == bytes);
+    };
+    size_t mode = 0;
+    for (int i = 0; i < 27; ++i)
+        mode = body.find('\n', mode) + 1;
+    assert(body.substr(mode, 7) == "1 0 1 0");
+    for (const auto *row : {"0 0 1 0", "1 0 0 0", "1 2 1 0", "1 0 1 3", "1 0 1 2"})
+        reject(std::string(body).replace(mode, 7, row));
+    const std::string contact = "17 72 34 61 0 9 -4 ";
+    const auto at = body.find(contact);
+    assert(at != std::string::npos);
+    for (const auto *row : {"17 72 34 61 -1 9 -4 ", "17 72 34 61 0 26 -4 ", "17 72 34 61 0 9 -5 ",
+                            "17 72 34 61 0 9 5 ", "17 72 34 61 1 9 -4 ", "17 72 34 61 0 8 -4 ",
+                            "17 72 0 0 0 9 0 ", "17 72 0 0 -1 -1 1 ", "17 72 34 61 0 9 4 "})
+        reject(std::string(body).replace(at, contact.size(), row));
+    reject(body.substr(0, at + 12));
+
+    // Tutte e sei le combinazioni di Presidi e Nuclei, con ripresa bilingue.
+    for (bool deployed : {false, true}) {
+        cfg.coordination = deployed;
+        for (int mode : {0, 1, 2}) {
+            cfg.households = mode;
+            World active(cfg), copy;
+            active.advance(30);
+            assert(active.save(path) && read(path).starts_with("SAO_8 "));
+            copy.setEnglish(true);
+            assert(copy.load(path) && copy.english && copy.config.provenance);
+            assert(copy.config.coordination == deployed && copy.config.households == mode);
+            assert(copy.forecastListening(21) == active.forecastListening(21));
+            copy.advance(60);
+            active.advance(60);
+            copy.setEnglish(false);
+            assert(active.save(path) && copy.save((dir / "origins-resume").string()));
+            assert(read(path) == read(dir / "origins-resume"));
+        }
+    }
+    w.advance();
+    assert(w.people[21].contacts == f.contacts && w.people[21].influence == f.influence);
+}
+void checkListening(const fs::path &dir) {
+    const ListeningForecast empty{};
+    assert(World{}.forecastListening(0) == empty);
+    Config c;
+    c.sandbox = true;
+    World isolated(c);
+    assert(isolated.forecastListening(21) == empty);
+    isolated.config.contacts = true;
+    assert(isolated.forecastListening(21) == empty); // nessun legame inizializzato
+    std::string err;
+    assert(readConfig("scenari/legami.cfg", c, err));
+    World sample(c);
+    assert(sample.forecastListening(-1) == empty);
+    assert(sample.forecastListening(int(sample.people.size())) == empty);
+    sample.day = 0;
+    assert(sample.forecastListening(21) == empty);
+    sample.day = 999999;
+    assert(sample.forecastListening(21).day == 1000000);
+    sample.advance();
+    assert(sample.forecastListening(21) == empty);
+
+    // Nessuna notizia, nuova ricezione, due giorni di riuso e scadenza.
+    bool absent = false, expired = false, ageSeen[3]{}, weekly = false;
+    auto verify = [&](const World &today, int stride) {
+        World tomorrow = today;
+        tomorrow.advance();
+        for (int id = 0; id < int(today.people.size()); id += stride) {
+            const auto f = today.forecastListening(id);
+            const auto &p = today.people[id], &q = tomorrow.people[id];
+            assert(f.available && f.day == tomorrow.day && f.contacts == q.contacts);
+            assert(f.influence == q.influence && f.returnBias == q.returnBias);
+            int raw = 0;
+            for (int k : {0, 1}) {
+                const auto &before = p.contacts[k], &after = f.contacts[k];
+                const int age = f.day - after.lastDay;
+                assert(after.person == before.person && age >= 0);
+                if (age) {
+                    assert(after.lastDay == before.lastDay && after.report == before.report);
+                    if (before.trust != after.trust) {
+                        assert(f.day % 7 == 0);
+                        weekly = true;
+                    }
+                }
+                if (!after.lastDay || age >= 3) {
+                    assert(f.weights[k] == 0);
+                    absent |= !after.lastDay;
+                    expired |= after.lastDay > 0 && age == 3;
+                } else {
+                    ageSeen[age] = true;
+                    int expected = (after.report - p.opinion) * after.trust * (3 - age);
+                    assert(f.weights[k] == expected);
+                    raw += expected;
+                }
+            }
+            assert(std::clamp(raw / 700, -8, 8) == f.influence);
+        }
+    };
+    World first(c);
+    verify(first, 9);
+    first.advance(5);
+    verify(first, 7);
+    assert(absent && expired && ageSeen[0] && ageSeen[1] && ageSeen[2] && weekly);
+
+    // SAO_5, SAO_6 e SAO_7. Dopo la consultazione resta identico anche
+    // il contenuto dell'archivio. La lingua della ripresa è indipendente.
+    for (auto file : {"legami", "nuclei", "presidi"}) {
+        Config cfg;
+        assert(readConfig(std::string("scenari/") + file + ".cfg", cfg, err));
+        World w(cfg);
+        w.advance(60);
+        const auto path = (dir / "listening").string();
+        assert(w.save(path));
+        const auto bytes = read(path);
+        const auto rng = w.rng;
+        auto f = w.forecastListening(21);
+        if (!cfg.households) {
+            assert(w.people[21].opinion == 24 && w.districts[0].support == 23);
+            assert((f.contacts[0] == Contact{17, 74, 34, 62}));
+            assert((f.contacts[1] == Contact{55, 63, 36, 61}));
+            assert(f.weights[0] == 2220 && f.weights[1] == 1512);
+            assert(f.influence == 5 && f.returnBias == -6);
+        }
+        verify(w, cfg.households ? 17 : 1);
+        assert(w.day == 61 && w.rng == rng && f == w.forecastListening(21));
+        assert(w.save(path) && bytes == read(path));
+        World resumed;
+        resumed.setEnglish(true);
+        assert(resumed.load(path) && resumed.english && resumed.forecastListening(21) == f);
+        resumed.advance();
+        assert(resumed.people[21].contacts == f.contacts);
+        if (!cfg.households)
+            assert(resumed.people[21].opinion == 23);
+        resumed.setEnglish(false);
+        w.advance();
+        assert(w.save(path) && resumed.save((dir / "listening-en").string()));
+        assert(read(path) == read(dir / "listening-en"));
+    }
+}
 void checkContinuity(const fs::path &dir) {
     using Outlook = std::array<ServiceWindow, 26>;
     const Outlook empty{};
@@ -911,6 +1228,9 @@ int main(int argc, char **argv) {
     checkForecast(dir);
     checkDeployment(dir);
     checkContinuity(dir);
+    checkListening(dir);
+    checkProvenance(dir);
+    checkTrace(dir);
     checkSeparation(dir);
     checkContacts(dir);
     checkHouseholds(dir);

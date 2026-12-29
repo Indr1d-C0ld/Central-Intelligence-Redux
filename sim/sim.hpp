@@ -29,6 +29,7 @@ struct Config {
     int density = 52; // civili campione per distretto
     bool coordination = false;  // Presidi, solo laboratorio
     int households = 0; // 0 disattivato, 1 osservazione, 2 influenza sui rientri
+    bool provenance = false; // Provenienza, solo con legami personali
 };
 struct District {
     std::string name;
@@ -43,6 +44,7 @@ struct Contact {
     int trust = 0;   // fiducia personale 0..100
     int report = 0;  // stima del consenso 0..100, valida se lastDay > 0
     int lastDay = 0; // giorno di ricezione, 0 se nessun messaggio
+    int origin = -1, recipient = -1, familiarity = 0; // ultimo rapporto, familiarità da -4 a +4
     bool operator==(const Contact &) const = default;
 };
 struct Evacuation {
@@ -87,6 +89,20 @@ struct Stats {
     int day, support, tension, services, rumors, displaced, legitimacy, budget, pacts, transitions;
     int bySite, trade, trust, civilian;
 };
+struct ReportTrace {
+    bool available = false; // contatto consultabile, anche prima della prima notizia
+    int observed = 0, received = 0, age = -1, remaining = 0;
+    int origin = -1, recipient = -1, sourceNow = -1, recipientNow = -1;
+    bool operator==(const ReportTrace &) const = default;
+};
+struct ListeningForecast {
+    bool available = false;
+    int day = 0;
+    std::array<Contact, 2> contacts{}; // dopo l'ascolto, prima degli spostamenti
+    std::array<int, 2> weights{}; // contributi firmati prima della divisione per 700
+    int influence = 0, returnBias = 0;
+    bool operator==(const ListeningForecast &) const = default;
+};
 struct ServiceDay {
     int services = 0, police = 0, garrison = 0;
     bool operator==(const ServiceDay &) const = default;
@@ -124,6 +140,8 @@ struct World {
     Offer offer(int agent, int action, int district) const;
     bool order(int agent, int action, int district); // nessun avanzamento implicito
     void advance(int days = 1);                      // può proseguire dopo l'esito
+    ReportTrace traceReport(int id, int k) const; // ultimo rapporto, solo con Provenienza
+    ListeningForecast forecastListening(int id) const; // solo laboratorio con legami personali
     UnitForecast forecastUnit(int id) const; // solo laboratorio, copia indipendente
     std::array<ServiceWindow, 26> serviceOutlook() const; // solo laboratorio, una copia per tutti
     Stats stats() const;

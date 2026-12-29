@@ -32,7 +32,7 @@ Edizione nativa sperimentale dello studio Melchior per Debian x86-64. Dirigi tre
 
 I pannelli mettono in pausa la simulazione. Salva prima di chiudere il programma. Non è previsto il salvataggio automatico. Il pulsante della lingua e il tasto L agiscono anche sui dispacci storici e sugli esiti. La preferenza è scritta in `lingua.txt`. Il parametro `--lang` agisce sulla singola esecuzione. Italiano predefinito.
 
-Il percorso di salvataggio, indicato in Archivio, proviene da `SDL_GetPrefPath("Melchior", "Cintel")`, di solito `~/.local/share/Melchior/Cintel/`. Si può specificare `--data DIR`. Le partite `partita1.sav`, `partita2.sav` e `partita3.sav` contengono il mondo, le decisioni pendenti e la configurazione dello scenario. Campagna e laboratorio classico salvano in SAO_3. Il laboratorio con legami personali e Nuclei Off usa SAO_5, anche a registro vuoto. Memorizza i due contatti di ciascuna persona, la fiducia, i resoconti con data di ricezione, gli effetti locali e i percorsi individuali. Osserva e Influenza salvano in SAO_6, che conserva anche il gruppo di ciascuna persona e il segnale dei conviventi. Con Presidi attivi il formato è sempre SAO_7. Puoi riaprire SAO_2 e SAO_3 nel modello classico, SAO_4 e SAO_5 con i legami, SAO_6 con i nuclei e SAO_7 con i Presidi. La versione 0.3.0 legge fino a SAO_6. La versione 0.2.0 legge SAO_4. Per conservare la compatibilità con quella versione usa una posizione diversa quando salvi in SAO_5, SAO_6 o SAO_7. Il caricamento conserva la lingua attiva e non richiede il file di scenario originario. La selezione corrente dell'interfaccia torna al Parlamento dopo il caricamento.
+Il percorso di salvataggio, indicato in Archivio, proviene da `SDL_GetPrefPath("Melchior", "Cintel")`, di solito `~/.local/share/Melchior/Cintel/`. Si può specificare `--data DIR`. Le partite `partita1.sav`, `partita2.sav` e `partita3.sav` contengono il mondo, le decisioni pendenti e la configurazione dello scenario. Campagna e laboratorio classico salvano in SAO_3. Il laboratorio con legami personali e Nuclei Off usa SAO_5, anche a registro vuoto. Memorizza i due contatti di ciascuna persona, la fiducia, i resoconti con data di ricezione, gli effetti locali e i percorsi individuali. Osserva e Influenza salvano in SAO_6, che conserva anche il gruppo di ciascuna persona e il segnale dei conviventi. Presidi usa SAO_7. Con Provenienza attiva il formato è sempre SAO_8, anche con Presidi e Nuclei. Puoi riaprire SAO_2 e SAO_3 nel modello classico, SAO_4 e SAO_5 con i legami, SAO_6 con i nuclei, SAO_7 con i Presidi e SAO_8 con Provenienza. La versione 0.4.0 legge fino a SAO_7. La versione 0.3.0 legge fino a SAO_6. La versione 0.2.0 legge SAO_4. Per conservare la compatibilità con quella versione usa una posizione diversa quando salvi in SAO_5, SAO_6, SAO_7 o SAO_8. Il caricamento conserva la lingua attiva e non richiede il file di scenario originario. La selezione corrente dell'interfaccia torna al Parlamento dopo il caricamento.
 
 Effetti sonori PCM originali. Il tasto S o il pulsante in Archivio scrive `audio.txt`. Il volume si imposta all'avvio, ad esempio `CINTEL_VOLUME=35 ./cintel`. L'intervallo è 0–100 e il valore normale è 70. Zero disattiva l'audio per la sessione. In assenza di periferica la simulazione resta giocabile.
 
@@ -143,6 +143,37 @@ Seleziona un centro sulla carta e premi **P**. Scegli un nome e apri **Legami**.
 
 Premi sul nome di una fonte per entrare nella sua scheda anche fuori dal distretto. **Profilo** mostra i dati individuali. **Indietro** nella scheda Legami, Esc o il tasto destro ripercorrono le fonti una alla volta, ripristinando ogni volta persona, centro e pagina. Dalla scheda iniziale Esc torna al profilo. La **X** chiude il pannello e lascia selezionato sulla carta il distretto corrente. Il cambio di lingua con **L** conserva il percorso. Aprire altre finestre o tornare alla carta lo azzera.
 
+### Prevedere il prossimo ascolto
+
+Nel laboratorio con Legami personali apri **Legami → Ascolto** con il mouse o con Tab e Invio. Il gioco simula su una copia la ricezione dei rapporti all’inizio di domani. Il pannello è disponibile anche durante la visita a una fonte, fino al penultimo giorno del calendario.
+
+- **Posizione oggi** indica dove si trova ora la fonte. La data accanto a una stima è quella di ricezione. Per conoscere il luogo d’invio attiva Provenienza all’inizio della partita.
+- **Domani** distingue un rapporto nuovo, uno riutilizzato con la data originaria, uno scaduto e l’assenza di notizie. I due ultimi casi danno peso zero.
+- **Peso grezzo** si ottiene sottraendo dalla stima della fonte quella del destinatario e moltiplicando la differenza per la fiducia aggiornata e per i giorni di validità residui, da tre a uno. La fiducia esprime un rapporto personale. Non garantisce l’esattezza delle stime.
+- Per ricavare il **segnale di opinione** dividi la somma dei due pesi per 700, scarta i decimali verso zero e applica il limite di ±8. **Rientro, contatti** indica in punti percentuali la sola correzione dei contatti. I contributi dei conviventi sono separati.
+
+Con `legami.cfg`, seme 1994 e 60 giorni senza ordini, seleziona Los Verado e apri il profilo di Fabio Cruz. La sua stima personale è 24%. Per il giorno 62 Miguel contribuisce (34 − 24) × 74 × 3 = 2.220 e Julia (36 − 24) × 63 × 2 = 1.512. Il segnale vale +5 e la correzione di rientro −6 punti percentuali.
+
+**Legami**, Esc o il tasto destro tornano alla stessa persona senza perdere le visite precedenti. **L** traduce la schermata. **F5** salva la partita attiva e **F9** la carica tornando alla carta. Alla riapertura il laboratorio calcola di nuovo la previsione.
+
+### Leggere la provenienza dei rapporti
+
+In **Nuova → Laboratorio sandbox** abilita **Legami personali**, poi **Provenienza** con un clic o con Tab e Invio. L’opzione è indipendente da Nuclei e Presidi. Si disattiva quando spegni i legami, scegli Campagna o ripristini i valori iniziali.
+
+Apri **P → Legami → Ascolto → Provenienza**. Per ciascuna fonte trovi l’ultimo rapporto già ricevuto. Il luogo di invio e quello del destinatario si riferiscono all’inizio dell’ascolto, prima degli spostamenti di quella giornata. La scheda indica separatamente le posizioni attuali. Alla scadenza il rapporto perde il suo peso e i distretti registrati restano visibili. Prima della prima ricezione i trattini indicano dati mancanti.
+
+La familiarità cresce di un punto per ogni rapporto ricevuto nello stesso distretto e cala di uno se i due si trovano in distretti diversi. Resta entro ±4 e non cambia quando un rapporto viene riutilizzato. Per il solo segnale di opinione somma alla fiducia il triplo della familiarità, limitando il risultato tra 5 e 95. Questa **fiducia effettiva** sostituisce la fiducia nel calcolo del peso grezzo. La formula del rientro rimane invariata.
+
+**Ascolto**, Esc o il tasto destro tornano alla previsione di domani. **L** traduce la scheda. **F5** salva la partita e **F9** la ricarica tornando alla carta. Con `provenienza.cfg`, seme 1994 e 60 giorni senza ordini, Fabio Cruz si trova a Los Verado. Al giorno 61 le fiducie effettive sono 60 e 51. Per il giorno 62 la previsione indica 61 e 51, con pesi +1.830 e +1.224 e segnale +4.
+
+### Seguire la traccia di un rapporto
+
+In **Provenienza** apri **Traccia**. Seleziona **Vicino** o **Collega** con un clic o con le frecce sinistra e destra. Premi **Esc** per tornare a Provenienza sullo stesso soggetto. **L** cambia lingua. F5 e F9 conservano le consuete funzioni di salvataggio e caricamento.
+
+La fonte percepisce il consenso il giorno precedente la ricezione. La stima può essere riutilizzata per altri due giorni. La scheda distingue il rapporto scaduto dal rapporto assente e segnala l’eventuale peso nullo. Senza ricezione restano visibili solo le posizioni odierne. Numeri uguali sulla carta e nella tabella indicano lo stesso distretto. Le posizioni registrate all’invio e alla ricezione precedono gli spostamenti di quel giorno. La carta non ricostruisce i tragitti né verifica l’accuratezza delle stime.
+
+Per ripetere la prova avvia `./cintel --scenario scenari/provenienza.cfg --seed 1994` e lascia trascorrere due giorni senza ordini. A Carrillos apri **P** e seleziona Ariel Dominguez, pagina 3 riga 9. Segui **Legami → Ascolto → Provenienza → Traccia**. Il vicino Andres Serra ha inviato da Carrillos la stima del 65% percepita il giorno 1. Ariel l’ha ricevuta il giorno 2 a Carrillos e la riutilizza il giorno 3, quando Andres si trova già a Tapajos. Seleziona il collega Jorge Lima per vedere un rapporto nuovo del 51% con tutte le posizioni a Carrillos.
+
 ### Consultare i percorsi individuali
 
 Con i legami personali attivi apri **Persone** con **P** e seleziona **Percorsi** nel profilo, con il mouse o con Tab e Invio. Il registro segue gli sfollamenti dei civili. Se selezioni un’unità compare una spiegazione del limite. **Profilo**, Esc e il tasto destro tornano al profilo corrente conservando sia la pagina sia le visite alle fonti. La lingua si può cambiare anche durante la lettura con **L**.
@@ -153,20 +184,21 @@ Con i legami personali attivi apri **Persone** con **P** e seleziona **Percorsi*
 
 ## Scenari e prove sperimentali
 
-Gli otto file inclusi permettono di giocare la campagna e confrontare varianti del laboratorio.
+I nove file inclusi permettono di giocare la campagna e confrontare varianti del laboratorio.
 
 | Scenario | Uso |
 |---|---|
 | `sao.cfg` | Campagna iniziale |
 | `crisi.cfg` | Crisi nel laboratorio classico |
 | `legami.cfg` | Stessa crisi, con `contacts=1` |
+| `provenienza.cfg` | Come `legami.cfg` con `provenance=1` |
 | `nuclei-controllo.cfg` | Legami e nuclei in Osserva, `households=1` |
 | `nuclei.cfg` | Legami e nuclei in Influenza, `households=2` |
 | `presidi.cfg` | Come `nuclei.cfg` con `coordination=1` |
 | `controllo.cfg` | Carrillos con servizi iniziali a 75 |
 | `ospedale.cfg` | Carrillos con servizi iniziali a 15 |
 
-La chiave `households` vale 0 se omessa. I valori 1 e 2 richiedono `sandbox=1` e `contacts=1`. La chiave `contacts` accetta 0 oppure 1. Se assente, vale 0. Per attivarla, nello stesso file indica `sandbox=1`. Il programma convalida il file prima di applicare `--sandbox`, quindi rifiuta una configurazione incoerente anche con quell'opzione. Indica un solo `--scenario` per esecuzione. Per confrontare due modelli mantieni uguali seme, durata e parametri e usa file di output distinti.
+La chiave `provenance` accetta 0 oppure 1. Se omessa vale 0. Per attivarla servono `sandbox=1` e `contacts=1`. La chiave `households` vale 0 se omessa. I valori 1 e 2 richiedono `sandbox=1` e `contacts=1`. La chiave `contacts` accetta 0 oppure 1. Se assente, vale 0. Per attivarla, nello stesso file indica `sandbox=1`. Il programma convalida il file prima di applicare `--sandbox`, quindi rifiuta una configurazione incoerente anche con quell'opzione. Indica un solo `--scenario` per esecuzione. Per confrontare due modelli mantieni uguali seme, durata e parametri e usa file di output distinti.
 
 Dal pacchetto usa i comandi qui sotto. Nei sorgenti sostituisci `./cintel` con `./build/cintel`.
 
@@ -189,6 +221,27 @@ Dal pacchetto usa i comandi qui sotto. Nei sorgenti sostituisci `./cintel` con `
 - `--csv FILE` esporta la cronologia della sessione calcolata. Con `--compare N` esporta un esito aggregato per ciascuna delle quattro politiche, per N semi consecutivi a partire dal seme dello scenario o da `--seed`. Da 1 a 10.000 semi. Senza durata il confronto usa 30 giorni. Le prove più estese richiedono tempo.
 - `--separations N` esporta quattro righe per seme in `separazioni.csv` o nel file scelto con `--csv`. Accetta da 1 a 10.000 semi consecutivi e da 0 a 3.650 giorni, con 30 giorni predefiniti. A durata zero iniziali e finali coincidono, gli eventi e i giorni-nucleo sono zero e la quota non è definita. Richiede `households=1` o `households=2`. Non si combina con `--compare`, `--policy`, `--place`, `--gallery`, `--snapshot` o `--self-test`. Il CSV ordinario conserva le colonne esistenti.
 - In gioco **Confronta politiche** parte da quattro copie del mondo corrente e usa orizzonti di 7, 30 o 90 giorni. Come nel CSV di confronto, il picco degli sfollati, la prima data del massimo e i giorni-persona escludono il giorno iniziale. Il calendario degli eventi esogeni è condiviso. L'ordine delle missioni può differenziare l'estrazione degli esiti.
+
+<a id="replica-notizie"></a>
+
+### Familiarità e opinione / Familiarity and opinion
+
+**Italiano** · Per ripetere lo [studio sulle notizie](NOTIZIE.md), esegui i comandi seguenti dalla radice dei sorgenti su Linux. Servono un compilatore C++20 e `cmp`. Due programmi misurano separatamente gli stessi mondi simulati. Ciascuno confronta [Legami](../scenari/legami.cfg) e [Provenienza](../scenari/provenienza.cfg) per i semi da 34001 a 34032, senza ordini dal giorno 1 al giorno 91. I file di uscita contengono le somme intere prima dell’arrotondamento.
+
+**English** · To repeat the [study of reports](NOTIZIE.md), run these commands from the source root on Linux. You need a C++20 compiler and `cmp`. Two programs measure the same simulated worlds independently. Each compares [Ties](../scenari/legami.cfg) and [Origins](../scenari/provenienza.cfg) for seeds 34001 through 34032, without issuing orders from day 1 to day 91. Both files contain integer totals before rounding.
+
+```sh
+mkdir -p build/notizie/design build/notizie/qa
+c++ -std=c++20 -O2 -Isim tests/sim_notizie.cpp sim/sim.cpp sim/io.cpp -o build/notizie/sim_notizie
+c++ -std=c++20 -O2 -Isim tests/qa_notizie.cpp sim/sim.cpp sim/io.cpp -o build/notizie/qa_notizie
+./build/notizie/sim_notizie build/notizie/design
+./build/notizie/qa_notizie build/notizie/qa
+cmp build/notizie/design/notizie.csv build/notizie/qa/notizie.csv
+```
+
+**Italiano** · Ogni CSV contiene l’intestazione e 64 righe, due per seme. Se `cmp` termina in silenzio con codice 0, i file coincidono byte per byte. Per calcolare lo scarto medio in ciascun mondo dividi `scarto_opinione` per `giornate_civili` (117.000). Per ogni seme sottrai la media di Legami da quella di Provenienza. Un valore negativo indica un minore scarto medio nel modello con familiarità.
+
+**English** · Each CSV contains a header and 64 rows, two per seed. When `cmp` exits silently with code 0 the files are byte-for-byte identical. To calculate the mean gap in one world divide `scarto_opinione` by `giornate_civili` (117,000). For each seed subtract the Ties mean from the Origins mean. A negative difference indicates a smaller mean gap in the model with familiarity.
 
 ## Compilazione dai sorgenti
 
@@ -221,7 +274,7 @@ La build con libreria locale cerca SDL nella propria directory tramite `$ORIGIN`
 CINTEL_VOLUME=0 ./build/cintel --data build/prova-muta --self-test
 ```
 
-Le catture sono BMP indicizzati 960 × 540. La galleria standard genera 14 viste. Con `--scenario scenari/legami.cfg` si aggiungono `15-legami.bmp` e `16-percorsi.bmp`. Entrambe mostrano Fabio Cruz al giorno 61 a Los Verado dopo 60 giorni senza ordini. La partenza da Santa Helena al giorno 21 porta il totale provvisorio a 41 giorni-persona. Gli scenari dei nuclei aggiungono `17-nucleo.bmp`, `18-separazioni.bmp` e `19-previsione.bmp` alle 16 schermate. Il primo scatto segue Fabio nel distretto effettivo. Il secondo mostra il confronto di 30 giorni dal giorno 1. Il terzo mostra la previsione del giorno 2 per Juan Ferro, quinto profilo di Santa Helena con il seme 1994. Con `presidi.cfg` la stessa schermata mostra le penalità e i punteggi netti. Con Presidi e nuclei attivi la galleria raggiunge 21 schermate. In `20-continuita.bmp` la proiezione per Nueva Laguana parte dal giorno 1, prima di assegnare ordini. In `21-lettura.bmp` si vede il giorno 11 della stessa partita, colonna +10, con servizi a 50 e nessuna unità dei due ruoli presente. In `legami.cfg` Fabio rientra a Santa Helena al giorno 63 con 42 giorni-persona complessivi. La prova verifica la navigazione fra le due fonti e il ritorno alla pagina iniziale senza far avanzare il generatore casuale. Controlla anche il selettore con mouse e tastiera, l’annullamento, il reset, il passaggio alla campagna e la ripresa in un’altra lingua dopo 35 giorni simulati. `--gallery` percorre le viste applicative con gli stessi comandi della prova `--self-test`. Il collaudo usa una sottocartella `test-ui/` separata dai salvataggi del giocatore. Prova le aree cliccabili dei 26 centri sui quattro livelli, un incarico, la ricarica in altra lingua, i pannelli, gli esiti e la tastiera. Esegui le prove di navigazione con la partita iniziale, senza avanzamenti da riga di comando e con fondi sufficienti per l'osservazione. I quattro test CTest comprendono l’interfaccia nelle due lingue, la simulazione generale e la verifica numerica di Fabio Cruz (`sim_legami`). Le asserzioni dei test restano attive anche in Release.
+Le catture sono BMP indicizzati 960 × 540. La galleria standard genera 14 viste. Con `--scenario scenari/legami.cfg` si aggiungono `15-legami.bmp` e `16-percorsi.bmp`. Entrambe mostrano Fabio Cruz al giorno 61 a Los Verado dopo 60 giorni senza ordini. La partenza da Santa Helena al giorno 21 porta il totale provvisorio a 41 giorni-persona. Con i soli legami si aggiunge anche `17-ascolto.bmp`, la ricezione prevista per Fabio al giorno 62. Con `provenienza.cfg` si arriva a 19 immagini. In `18-provenienza.bmp` si leggono i rapporti di Fabio al giorno 61. Per `19-traccia.bmp` la prova riparte dal giorno 1 e mostra il vicino di Ariel al giorno 3. Gli scenari dei nuclei aggiungono `17-nucleo.bmp`, `18-separazioni.bmp` e `19-previsione.bmp` alle 16 schermate. Il primo scatto segue Fabio nel distretto effettivo. Il secondo mostra il confronto di 30 giorni dal giorno 1. Il terzo mostra la previsione del giorno 2 per Juan Ferro, quinto profilo di Santa Helena con il seme 1994. Con `presidi.cfg` la stessa schermata mostra le penalità e i punteggi netti. Con Presidi e nuclei attivi la galleria raggiunge 21 schermate. In `20-continuita.bmp` la proiezione per Nueva Laguana parte dal giorno 1, prima di assegnare ordini. In `21-lettura.bmp` si vede il giorno 11 della stessa partita, colonna +10, con servizi a 50 e nessuna unità dei due ruoli presente. In `legami.cfg` Fabio rientra a Santa Helena al giorno 63 con 42 giorni-persona complessivi. La prova verifica la navigazione fra le due fonti e il ritorno alla pagina iniziale senza far avanzare il generatore casuale. Controlla anche il selettore con mouse e tastiera, l’annullamento, il reset, il passaggio alla campagna e la ripresa in un’altra lingua dopo 35 giorni simulati. `--gallery` percorre le viste applicative con gli stessi comandi della prova `--self-test`. Il collaudo usa una sottocartella `test-ui/` separata dai salvataggi del giocatore. Prova le aree cliccabili dei 26 centri sui quattro livelli, un incarico, la ricarica in altra lingua, i pannelli, gli esiti e la tastiera. Esegui le prove di navigazione con la partita iniziale, senza avanzamenti da riga di comando e con fondi sufficienti per l'osservazione. I quattro test CTest comprendono l’interfaccia nelle due lingue, la simulazione generale e la verifica numerica di Fabio Cruz (`sim_legami`). Le asserzioni dei test restano attive anche in Release.
 
 Per aggiungere una voce dell'interfaccia usa `UI::t` con testo italiano e inglese negli stessi punti di disegno. Mantieni i caratteri accentati in UTF-8 nell'intervallo latino occidentale. I profili e le azioni dipendono dagli identificativi del modello. Ogni dispaccio ed esito conserva le due traduzioni. Dopo aver modificato il testo genera entrambe le gallerie e verifica i pannelli più densi.
 

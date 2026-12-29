@@ -100,3 +100,13 @@ python3 tools/verifica_simboli.py
 Lo script legge le maschere del codice sorgente, la carta e la palette. Crea la cartella `build/prova-simboli` e vi salva `colore.png` e `monocromia.png`. La prova funziona anche senza compilare il gioco.
 
 In scala di grigio, con la luma approssimata dai pesi 0,299, 0,587 e 0,114, il profilo vale 13 e il riempimento da 163 a 192 su 255. La verifica riguarda i simboli a scala intera. Il collaudo di etichette, cornici di selezione e altri elementi sovrapposti va effettuato sulla schermata completa del motore.
+
+## Traccia / Trace
+
+**Italiano** · [Esempio di Ariel al giorno 3](TRACCIA-IT.png). Confronta i numeri accanto ai luoghi. Il numero **1** indica Carrillos all’invio, alla ricezione e per Ariel oggi. Il numero **2** indica Tapajos, dove si trova oggi Andres. La carta mostra un solo simbolo per distretto. Il 65% è la stima di Andres. Il tragitto intermedio resta ignoto.
+
+Un punto interrogativo (**?**) indica un luogo sconosciuto. Se manca un rapporto, la stima è un trattino. Se è scaduto, la stima rimane visibile con peso nullo. Con **Sinistra/Destra** cambi fonte. Per tornare alla scheda precedente scegli **Provenienza** in basso a sinistra o premi **Esc**.
+
+**English** · [Ariel on day 3](TRACCIA-EN.png). Match the numbers beside the place names. **1** marks Carrillos at dispatch and reception, and Ariel’s location today. **2** marks Tapajos, where Andres is today. Each district has a single marker. The 65% estimate is Andres’s own. The route between recorded locations is unknown.
+
+A question mark (**?**) marks an unknown location. A dash replaces the estimate when no report has arrived. An expired estimate remains visible with zero weight. Use **Left/Right** to switch sources. Choose **Origins** at the bottom left or press **Esc** to return.

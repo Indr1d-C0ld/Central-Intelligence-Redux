@@ -1,4 +1,4 @@
-# Modello nativo SAO_3, SAO_5, SAO_6 e SAO_7
+# Modello nativo SAO_3, SAO_5, SAO_6, SAO_7 e SAO_8
 
 Il contratto C++20 è in [sim.hpp](../sim/sim.hpp). Le transizioni si trovano in [sim.cpp](../sim/sim.cpp), il formato di persistenza e l'esportazione in [io.cpp](../sim/io.cpp). La libreria non richiede SDL. La tabella di progetto in [DESIGN.md](DESIGN.md) documenta azioni, esiti e bilanciamento.
 
@@ -29,6 +29,7 @@ Duplicare [sao.cfg](../scenari/sao.cfg) oppure [crisi.cfg](../scenari/crisi.cfg)
 | seed | 0–4294967295 | 1994 | Inizializzazione della popolazione, degli shock e degli ordini |
 | sandbox | 0–1 | 0 | 1 attiva il laboratorio senza scadenza |
 | contacts | 0–1 | 0 | Attiva i legami personali solo se sandbox vale 1 |
+| provenance | 0–1 | 0 | Memoria del luogo di scambio. Richiede sandbox=1 e contacts=1 |
 | households | 0–2 | 0 | 1 osserva, 2 applica la correzione. Entrambi richiedono sandbox=1 e contacts=1 |
 | coordination | 0–1 | 0 | Attiva Presidi con sandbox=1. Indipendente da legami e nuclei |
 | difficulty | 1–3 | 2 | 1 difficile, 2 media, 3 facile |
@@ -131,7 +132,7 @@ L'aggregazione alternativa si ispira ai riscontri del codice DOS. Le sedi indivi
 
 ## Archivi e localizzazione
 
-La campagna e il laboratorio classico continuano a scrivere SAO_3. Senza Presidi, con legami attivi e nuclei disattivati il laboratorio scrive SAO_5, anche senza episodi. Con i nuclei senza Presidi scrive SAO_6. Legge anche SAO_4. La versione identifica la variante. Dopo gli effetti pendenti la sezione comune a SAO_4 e SAO_5 contiene il numero atteso di persone e il numero di contatti per persona, fissato a due. Seguono le due correzioni individuali e i valori dei contatti. Il caricatore controlla dimensioni, indici, domicilio e lavoro condivisi, assenza di collegamenti a se stessi e duplicati, date e intervalli. Eventuali errori lasciano intatta la partita. È possibile riprendere anche senza il file esterno dello scenario. Le versioni del programma precedenti alla variante non leggono SAO_4.
+La campagna e il laboratorio classico continuano a scrivere SAO_3. Senza Presidi né Provenienza, con legami attivi e nuclei disattivati il laboratorio scrive SAO_5, anche senza episodi. Con i nuclei senza Presidi né Provenienza scrive SAO_6. Provenienza usa sempre SAO_8. Legge anche SAO_4. La versione identifica la variante. Dopo gli effetti pendenti la sezione comune a SAO_4 e SAO_5 contiene il numero atteso di persone e il numero di contatti per persona, fissato a due. Seguono le due correzioni individuali e i valori dei contatti. Il caricatore controlla dimensioni, indici, domicilio e lavoro condivisi, assenza di collegamenti a se stessi e duplicati, date e intervalli. Eventuali errori lasciano intatta la partita. È possibile riprendere anche senza il file esterno dello scenario. Le versioni del programma precedenti alla variante non leggono SAO_4.
 
 SAO_5 aggiunge dopo l'intera rete il giorno `journalStart` di copertura continua, 1 per una partita nuova. Nell'ordine delle persone seguono una riga `earlierEvacuations numero` e da zero a quattro righe `departed origin shelter returned`. Il flag vale 1 solo quando una quinta partenza ha sostituito un episodio. Gli indici dei distretti vanno da 0 a 25. Una fuga parte da un centro collegato al rifugio e il rifugio deve differire da casa. La durata è `returned - departed`, oppure `giorno attuale + 1 - departed` per l'ultimo episodio ancora aperto con `returned = 0`.
 
@@ -199,6 +200,28 @@ g++ -std=c++20 -Wall -Wextra -Wpedantic -Isim tests/sim_legami.cpp sim/sim.cpp s
 A Los Verado avanza di 60 giorni senza ordini. Al giorno 61 premi P, seleziona Fabio Cruz alla seconda riga della prima pagina e apri Legami. Seleziona un nome per seguire la fonte. Indietro, Esc o clic destro ripristinano la persona e la pagina precedenti. Profilo mostra di nuovo la scheda individuale. Una stima assente è ignota. Una stima scaduta rimane consultabile e smette di contribuire al segnale.
 
 Il test verifica percezioni del giorno 60, ricezione il 61 e correzioni +8 e −10. Ricostruisce anche l'estrazione giornaliera di rientro senza modificare lo stato del gioco. Il giorno 61 la probabilità assistita scende dal 38% al 28% ed esce 28. Fabio resta in rifugio fino al giorno 62 incluso. Il giorno 63 la soglia è 30 ed esce 5. Cercalo a Santa Helena, prima riga della pagina 2. In [DESIGN.md](DESIGN.md#due-segnali-di-segno-opposto-per-fabio-cruz) trovi l'interpretazione e i limiti del confronto.
+
+## Ascolto
+
+Nel laboratorio con Legami personali, seguire [la prova di Fabio](#seguire-fabio-cruz). Al giorno 61 aprire Ascolto da Legami. Si possono usare mouse o Tab e Invio. Legami o Esc ripristina la scheda delle fonti. La lingua si cambia con L. F5 conserva la partita corrente. Dopo F9, riaprire la previsione per calcolarla sul mondo caricato.
+
+`World::forecastListening(int id) const` restituisce una `ci::ListeningForecast`. L'identificatore è l'indice stabile della persona in `World::people`, distinto dalla posizione nella lista dei presenti. Per Fabio vale 21. In campagna, senza legami, con indice o contatto fuori intervallo o senza un giorno successivo valido, `available` è falso. Dal giorno 999.999 si può ancora prevedere il giorno 1.000.000.
+
+L'ascolto precede le missioni, gli spostamenti e l'aggiornamento dei distretti. La funzione copia il mondo e porta avanti di un giorno il calendario della copia. Richiama la stessa routine `listen` della partita, limitando la ricezione al solo soggetto. Le fonti forniscono i dati della sera precedente. L'ordine di valutazione dei destinatari non modifica queste informazioni. La routine conserva nel risultato le due notizie e i contributi effettivi prima della divisione. Il calcolo lascia invariati il mondo, il generatore casuale e il formato degli archivi.
+
+| Campo | Interpretazione |
+|---|---|
+| `day` | Giorno di ricezione previsto, G + 1 |
+| `contacts[k]` | Stato dopo l'ascolto, vicino per k = 0 e collega per k = 1 |
+| `weights[k]` | Contributo firmato del rapporto al segnale di opinione, prima della divisione |
+| `influence` | Somma dei contributi divisa per 700, troncata verso zero e limitata fra −8 e +8 |
+| `returnBias` | Correzione del rientro dei soli contatti fra −10 e +10 punti percentuali. Esclude il contributo dei conviventi |
+
+Con `lastDay = 0` il rapporto è assente, anche se il valore numerico iniziale è zero. Una stima ricevuta pari a 0% è invece valida. Negli altri casi l'età è `day − lastDay`. Età zero indica un nuovo rapporto. A uno o due giorni resta attivo il rapporto precedente con la data di ricezione originaria. Da tre giorni è scaduto. Rapporti assenti e scaduti hanno peso zero. Anche una notizia attiva può avere peso zero se la stima concorda con quella del destinatario.
+
+Per un rapporto attivo vale `(report − opinione di oggi) × fiducia dopo l'ascolto × (3 − età)`. Con Provenienza si usa la fiducia effettiva descritta più avanti. In assenza di una nuova notizia, nei giorni multipli di sette la fiducia si sposta di un punto verso 45. Un rapporto riutilizzato può quindi avere una fiducia diversa da quella del giorno in cui è arrivato.
+
+Per il [caso del giorno 62](DESIGN.md#il-prossimo-ascolto) il test `checkListening` in [sim_tests.cpp](../tests/sim_tests.cpp) confronta la proiezione con un avanzamento reale per tutte le 1.360 persone. Verifica anche i limiti di data, gli stati dei rapporti, i contributi individuali e la ripresa in inglese di partite SAO_5, SAO_6 e SAO_7. Dopo un passo, contatti, segnale e correzione del rientro si possono confrontare direttamente con i campi del destinatario. La sua opinione finale e le posizioni delle fonti possono essere già cambiate.
 
 ## Leggere il nucleo di una persona
 
@@ -288,7 +311,7 @@ Le [prove della simulazione](../tests/sim_tests.cpp) includono l'esempio di Juan
 
 In laboratorio `coordination=1` modifica solo polizia e guarnigioni. Dopo le missioni, prima dei movimenti, si contano le presenze per distretto e ruolo. Per ogni candidato, partenza inclusa, si calcola il netto come `punteggio − 4 × min(altri, 3) − 8 × ritorno`. Si esclude sempre il soggetto. Ritorno vale uno se il candidato è la posizione di ieri e questa differisce da quella attuale. Se la tensione raggiunge 85 oppure i servizi scendono a 25 o meno, entrambe le detrazioni si annullano nel solo candidato interessato. Il confronto progressivo richiede oltre cinque punti di vantaggio. Tiro e rientro diretto alla base rimangono invariati.
 
-Con Presidi si salva sempre SAO_7. Dopo le 26 righe locali compare una riga `1 contacts households`. Le combinazioni ammesse degli ultimi due valori sono 0 0, 1 0, 1 1 e 1 2. Le sezioni dei legami e dei nuclei sono presenti solo se attive. Le posizioni già registrate bastano per ricostruire il calcolo. Senza Presidi i formati precedenti rimangono identici.
+Con Presidi e Provenienza disattivata si salva in SAO_7. Dopo le 26 righe locali compare una riga `1 contacts households`. Le combinazioni ammesse degli ultimi due valori sono 0 0, 1 0, 1 1 e 1 2. Le sezioni dei legami e dei nuclei sono presenti solo se attive. Le posizioni già registrate bastano per ricostruire il calcolo. Senza Presidi né Provenienza i formati precedenti rimangono identici.
 
 ## Continuità dei servizi
 
@@ -369,3 +392,55 @@ In `mondi.csv` assenze, servizi bassi e loro intersezione sono le somme dei 26 c
 Per il seme 33001, al trentesimo avanzamento la somma di `assenze30` dei 26 centri vale 287 nel controllo e 178 con Presidi. La differenza fra le quote in punti percentuali è `100 × (178 − 287) / 780`, cioè −13,97. Per il periodo di 90 avanzamenti il denominatore per mondo è 2.340.
 
 Per ciascuna durata conservare le 32 differenze appaiate senza arrotondare. Ordinare i valori e fare la media del sedicesimo e del diciassettesimo per la mediana. Confrontare poi le [indicazioni di lettura](DESIGN.md#verifica-di-presidi-su-32-coppie) e il [resoconto completo](ESPERIMENTO.md).
+
+## Provenienza dei rapporti
+
+```sh
+./build/cintel --scenario scenari/provenienza.cfg --seed 1994 --place 9
+```
+
+[provenienza.cfg](../scenari/provenienza.cfg) aggiunge solo `provenance=1` a [legami.cfg](../scenari/legami.cfg). Il valore predefinito è 0. La variante attiva richiede `sandbox=1` e `contacts=1`. Ammette tutte e sei le combinazioni tra `households=0, 1, 2` e `coordination=0, 1`. Al giorno 61 senza ordini, premere P a Los Verado e scegliere Fabio Cruz, seconda riga della prima pagina. Aprire Legami, Ascolto e Provenienza. Ascolto o Esc torna alla previsione sulla stessa persona.
+
+Al ricevimento di una nuova notizia, `Contact::origin` e `recipient` memorizzano gli indici dei distretti della fonte e del destinatario all'inizio della giornata. Per quel singolo contatto, `familiarity` varia di +1 se erano nello stesso centro e di −1 altrimenti, entro [−4, +4]. In assenza di una nuova notizia i tre campi restano immutati, anche dopo la scadenza.
+
+La fiducia effettiva è `clamp(trust + 3 × familiarity, 5, 95)`, calcolata sui valori aggiornati. Si usa solo per i pesi del segnale di opinione, compreso il riuso. In Ascolto, oggi e domani riportano la fiducia effettiva nella variante, con un trattino in assenza di rapporti. La soglia di ricezione e la correzione di rientro continuano a usare la fiducia ordinaria. Non si aggiungono estrazioni casuali.
+
+### Archivi SAO_8
+
+Gli archivi SAO_8 richiedono Provenienza attiva. Dopo le 26 righe locali compare una riga di quattro interi `1 coordination 1 households`. Il primo indica Provenienza e il terzo i legami. Ogni contatto ha sette campi `person trust report lastDay origin recipient familiarity`. Seguono il registro di sfollamento e, se attiva, la sezione dei nuclei.
+
+Prima di qualsiasi notizia, e nei formati da SAO_2 a SAO_7, i tre nuovi campi valgono −1, −1 e 0. Non si ricostruiscono luoghi di scambio da vecchi archivi. Dopo una ricezione i due indici devono essere compresi fra 0 e 25. Si verificano anche i limiti di familiarità compatibili con la data e con la direzione dell'ultimo aggiornamento. Per un rapporto ricevuto oggi i luoghi devono coincidere con le due posizioni `previous`. I rapporti più vecchi non consentono questo ultimo riscontro. Un errore lascia intatta la partita attiva.
+
+Le versioni precedenti non leggono SAO_8. Con Provenienza spenta restano invariati modello e formati. La prova `checkProvenance` in [sim_tests.cpp](../tests/sim_tests.cpp) verifica la persistenza alla scadenza, i pesi, le sei combinazioni, la ripresa in inglese e il rifiuto di archivi incoerenti.
+
+## Traccia di un rapporto
+
+Dalla radice del progetto avviare la partita con il comando seguente.
+
+```sh
+./build/cintel --scenario scenari/provenienza.cfg --seed 1994 --place 1
+```
+
+1. Al giorno 1 controllare il consenso civile a Carrillos con **I** e annotare 48%. Tornare alla carta e avanzare di due giorni senza ordini.
+2. Al giorno 3 premere **P**. Nella terza pagina scegliere Ariel Dominguez alla riga 9. Aprire **Legami → Ascolto → Provenienza → Traccia**. Il primo contatto è il vicino Andres Serra.
+3. Confrontare la stima del 65% con il valore annotato al giorno della percezione. Cercare Carrillos fra i luoghi storici e Tapajos alla voce **Fonte oggi**. Le posizioni registrate allo scambio restano quelle del giorno 1 alla sera e del giorno 2 prima degli spostamenti.
+4. Usare Sinistra o Destra, oppure fare clic su **Collega**. Le quattro righe per Jorge Lima hanno lo stesso numero sulla carta. I numeri distinguono i luoghi in questa vista e possono cambiare scegliendo l'altra fonte. I nomi delle località sono ripetuti in legenda.
+5. Con **Provenienza** o Esc tornare alla scheda dello stesso soggetto. Avanzare dalla carta al giorno 4 senza ordini. Ariel ora è a pagina 3, riga 11. Riaprire Traccia. Il rapporto del vicino è stato sostituito da un 68% proveniente da Tapajos. Andres oggi è a Carrillos.
+
+Il cambio di lingua con **L** conserva i dati. Per provare la ripresa, usare F5 al giorno 3 e F9 dopo il cambio di lingua. Riaprire la scheda dalla carta. I dati del rapporto sono già presenti in SAO_8 e la consultazione non aggiorna l'archivio.
+
+### Contratto di lettura
+
+`World::traceReport(int id, int k) const` restituisce una `ci::ReportTrace`. Per Ariel l'indice stabile è 100. Il contatto 0 è il vicino, il contatto 1 il collega. La funzione legge i campi del mondo corrente senza farlo avanzare. Alla fine del calendario si possono ancora leggere i dati dell'ultimo rapporto.
+
+| Campo | Valore |
+|---|---|
+| `available` | Vero se sono attivi laboratorio, legami e Provenienza e il contatto è consultabile. Può essere vero anche senza alcun rapporto ricevuto |
+| `observed`, `received` | Giorno della percezione e della ricezione. Il primo precede di un giorno il secondo. Valgono entrambi zero se manca la notizia |
+| `age`, `remaining` | Età dalla ricezione e giorni residui incluso oggi. Senza ricezione valgono −1 e 0 |
+| `origin`, `recipient` | Distretto della fonte all'invio e del ricevente all'ascolto, entrambi −1 se ignoti |
+| `sourceNow`, `recipientNow` | Posizioni odierne, consultabili anche prima della prima ricezione |
+
+La stima si legge dal campo `Contact::report` soltanto se `received` è positivo. Lo zero percento ricevuto è un valore valido. Una notizia nuova ha tre giorni residui, poi due e uno durante il riuso. Da tre giorni di età il rapporto scade. La stima e i luoghi restano consultabili, ma il peso nel segnale è zero. La dicitura Attivo indica la validità temporale. Anche un rapporto attivo può dare un contributo nullo se la stima coincide con l'opinione usata nel calcolo.
+
+La prova `checkTrace` in [sim_tests.cpp](../tests/sim_tests.cpp) registra separatamente le posizioni dei 1.360 abitanti per dodici giorni e le confronta con le due tracce di ogni persona. Controlla il [caso di Ariel](DESIGN.md#ariel-dominguez-a-carrillos), l'assenza di ricezioni, il riuso, la scadenza, i limiti del calendario, gli indici invalidi, l'identità binaria dell'archivio prima e dopo la lettura e la ripresa in inglese.

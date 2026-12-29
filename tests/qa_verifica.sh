@@ -54,6 +54,17 @@ qa/continuita | tee qa/esiti/continuita.txt
 # CI-22C. Il campione riservato è distinto dalle prove di sviluppo.
 "${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_campione.cpp qa/build/libmodello.a -o qa/campione
 qa/campione qa/esiti/campione | tee qa/esiti/campione.txt
+# CI-24C. Frequenze quotidiane per fonte e previsioni individuali.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_ascolto.cpp qa/build/libmodello.a -o qa/ascolto
+qa/ascolto qa/prove/ci24c | tee qa/esiti/ascolto.txt
+cp qa/prove/ci24c/ascolto.csv qa/esiti/ascolto.csv
+# CI-25C. Memorie ricostruite sulle posizioni della sera precedente.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_provenienza.cpp qa/build/libmodello.a -o qa/provenienza
+qa/provenienza | tee qa/esiti/provenienza.txt
+# CI-27C. Il campione delle notizie usa due scenari accoppiati per seme.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_notizie.cpp qa/build/libmodello.a -o qa/notizie
+qa/notizie qa/prove/ci27c | tee qa/esiti/notizie.txt
+cp qa/prove/ci27c/notizie.csv qa/esiti/notizie.csv
 export SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy CINTEL_VOLUME=70
 {
     qa/indipendente

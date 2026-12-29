@@ -4,6 +4,16 @@
 
 ## Italiano
 
+### v0.5.0 · 29 dicembre 2026
+
+[Scarica v0.5.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.5.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf) illustra le novità alle pagine 25–28.
+
+- **[Notizie in 32 coppie di partite](docs/NOTIZIE.md).** Dare più peso alle fonti familiari riduce lo scarto fra opinione civile e consenso locale in 27 coppie su 32. La riduzione mediana è di 0,015 punti, sotto la soglia di 0,10 stabilita prima della prova. Due programmi riproducono gli stessi risultati. La [guida](manuali/edizione/Sao-Madrigal-IT.pdf) spiega come leggere il confronto a pagina 28.
+- **[Traccia](docs/TRACCIA-IT.png).** In [provenienza.cfg](scenari/provenienza.cfg), lascia passare due giorni senza ordini e cerca Ariel Dominguez a Carrillos. In **Legami → Ascolto → Provenienza → Traccia**, segui il rapporto del vicino sulla carta. Andres è a Tapajos, ma il suo 65% riguarda la percezione che aveva a Carrillos due giorni prima. Con le frecce orizzontali puoi passare al collega. La [guida](manuali/edizione/Sao-Madrigal-IT.pdf) spiega come confrontare le date a pagina 27.
+- **[Provenienza](docs/PROVENIENZA-IT.png).** Attiva Legami personali e Provenienza nel laboratorio oppure apri [provenienza.cfg](scenari/provenienza.cfg). In **Persone → Legami → Ascolto → Provenienza** puoi leggere dove si trovavano le due persone all'ultimo scambio, anche se nel frattempo si sono spostate. La familiarità modifica il peso della stima nell'opinione del destinatario. Trovi la prova di Fabio a pagina 26 della [guida](manuali/edizione/Sao-Madrigal-IT.pdf).
+- Solo Provenienza salva in SAO_8, anche con Nuclei o Presidi attivi. Per tornare a un'edizione precedente conserva i salvataggi in posizioni separate.
+- **[Ascolto](docs/ASCOLTO-IT.png).** Nel laboratorio con Legami personali, apri **Persone → Legami → Ascolto** per vedere quali stime influiranno sul segnale di opinione di domani. Al giorno 61 di [legami.cfg](scenari/legami.cfg), Fabio Cruz a Los Verado riceverà da Miguel una nuova stima del 34%. Quella di Julia, ricevuta il giorno 61, resta valida al 36%. Avanza di un giorno e confronta la previsione con la scheda Legami. La [guida](manuali/edizione/Sao-Madrigal-IT.pdf) spiega il calcolo a pagina 25.
+
 ### v0.4.0 · 29 dicembre 2026
 
 [Scarica v0.4.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.4.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf) illustra le novità alle pagine 21–24.
@@ -39,6 +49,16 @@ La campagna di Sao Madrigal e il laboratorio condividono una simulazione a giorn
 - **Verifiche.** La prova [Fabio Cruz](tests/sim_legami.cpp) segue una decisione di rientro nella stessa situazione descritta nella [guida italiana](manuali/edizione/Sao-Madrigal-IT.pdf). Il [protocollo del modello](docs/SIMULAZIONE.md) descrive i limiti degli esperimenti.
 
 ## English
+
+### v0.5.0 · 29 December 2026
+
+[Download v0.5.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.5.0) for Windows, Debian 13 or generic Linux x86-64. The [player’s guide](manuali/edizione/Sao-Madrigal-EN.pdf) covers the new features on pages 25–28.
+
+- **[News across 32 pairs of games](docs/NOTIZIE.md).** Giving familiar sources more weight narrows the gap between civilian opinion and local support in 27 of 32 pairs. The median drop is 0.015 points, below the 0.10 threshold set before the test. Two programs reproduce the same results. Page 28 of the [guide](manuali/edizione/Sao-Madrigal-EN.pdf) explains how to read the comparison.
+- **[Trace](docs/TRACCIA-EN.png).** In [provenienza.cfg](scenari/provenienza.cfg), advance two days without giving orders and find Ariel Dominguez in Carrillos. Open **Ties → Listening → Origins → Trace** to follow his neighbour’s report on the map. Andres is in Tapajos today, but his 65% estimate reflects his impression in Carrillos two days earlier. Use Left and Right to switch to Ariel’s co-worker. Page 27 of the [guide](manuali/edizione/Sao-Madrigal-EN.pdf) explains the dates.
+- **[Origins](docs/PROVENIENZA-EN.png).** Enable Personal ties and Origins in the sandbox or start [provenienza.cfg](scenari/provenienza.cfg). Open **People → Ties → Listening → Origins** to see where each person was when the last report arrived, even after they have moved. Familiarity changes the weight of the estimate in the recipient’s opinion signal. Page 26 of the [guide](manuali/edizione/Sao-Madrigal-EN.pdf) follows Fabio’s example.
+- Only Origins uses SAO_8, including games with Households or Deployment enabled. Keep earlier saves in separate slots if you plan to play an older version.
+- **[Listening](docs/ASCOLTO-EN.png).** In the sandbox with Personal ties enabled, open **People → Ties → Listening** to see how reports will affect tomorrow’s opinion signal. On day 61 of [legami.cfg](scenari/legami.cfg), find Fabio Cruz in Los Verado. Miguel will send a new estimate of 34% while Julia’s 36% estimate from day 61 will still count. Advance one day and compare the forecast with Ties. Page 25 of the [guide](manuali/edizione/Sao-Madrigal-EN.pdf) explains the calculation.
 
 ### v0.4.0 · 29 December 2026
 

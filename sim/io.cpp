@@ -16,6 +16,8 @@ namespace fs = std::filesystem;
 bool valid(const Config &c, bool complete = true) {
     if (c.households < 0 || c.households > 2 || (complete && c.households && !c.contacts))
         return false;
+    if (complete && c.provenance && !c.contacts)
+        return false;
     if (complete && (c.contacts || c.coordination) && !c.sandbox)
         return false;
     for (auto &d : c.local)
@@ -113,8 +115,13 @@ template <class Archive, class W> void records(Archive &f, W &w) {
 template <class Archive, class W> void contactFields(Archive &f, W &w) {
     for (auto &p : w.people) {
         f.line(p.influence, p.returnBias);
-        for (auto &link : p.contacts)
-            f.line(link.person, link.trust, link.report, link.lastDay);
+        for (auto &link : p.contacts) {
+            if (w.config.provenance)
+                f.line(link.person, link.trust, link.report, link.lastDay,
+                       link.origin, link.recipient, link.familiarity);
+            else
+                f.line(link.person, link.trust, link.report, link.lastDay);
+        }
     }
 }
 // La sezione SAO_5 segue l'intera rete SAO_4. Il numero di persone è
@@ -247,6 +254,24 @@ bool saneContacts(const World &w) {
             const auto &target = w.people[link.person];
             if (k == 0 ? target.home != p.home : target.work != p.work)
                 return false;
+            if (!w.config.provenance || !link.lastDay) {
+                if (link.origin != -1 || link.recipient != -1 || link.familiarity != 0)
+                    return false;
+                continue;
+            }
+            if (link.origin < 0 || link.origin >= 26 || link.recipient < 0 || link.recipient >= 26 ||
+                link.familiarity < -4 || link.familiarity > 4)
+                return false;
+            // Il primo rapporto possibile arriva il giorno 2. Ogni ricezione
+            // cambia l'accumulatore di un passo nel verso dell'ultimo scambio.
+            const int direction = link.origin == link.recipient ? 1 : -1;
+            const int signedValue = link.familiarity * direction;
+            if ((link.lastDay == 2 && signedValue != 1) ||
+                signedValue > link.lastDay - 1 || signedValue < -3 || signedValue < 3 - link.lastDay)
+                return false;
+            // Solo per una ricezione odierna sono ancora note entrambe le posizioni.
+            if (link.lastDay == w.day && (link.origin != target.previous || link.recipient != p.previous))
+                return false;
         }
     }
     return true;
@@ -373,6 +398,8 @@ bool readConfig(const string &path, Config &config, string &error) {
             c.sandbox = n;
         else if (key == "contacts" && n <= 1)
             c.contacts = n;
+        else if (key == "provenance" && n <= 1)
+            c.provenance = n != 0;
         else if (key == "coordination" && n <= 1)
             c.coordination = n != 0;
         else if (key == "households" && n <= 2)
@@ -401,6 +428,9 @@ bool readConfig(const string &path, Config &config, string &error) {
     if (c.households && (!c.contacts || !c.sandbox))
         return fail("I nuclei richiedono laboratorio e legami personali",
                     "Households require the sandbox and personal ties");
+    if (c.provenance && (!c.sandbox || !c.contacts))
+        return fail("Provenienza richiede laboratorio e legami personali",
+                    "Origins requires the sandbox and personal ties");
     if (c.coordination && !c.sandbox)
         return fail("I presidi richiedono il laboratorio", "Deployment requires the sandbox");
     if (c.contacts && !c.sandbox)
@@ -416,7 +446,9 @@ bool World::save(const string &path) const {
     configFields(f, config);
     // SAO_7 dichiara indipendentemente i tre modelli. Le posizioni
     // district e previous sono già conservate nei campi di ciascuna persona.
-    if (config.coordination)
+    if (config.provenance)
+        f.line(config.provenance, config.coordination, config.contacts, config.households);
+    else if (config.coordination)
         f.line(config.coordination, config.contacts, config.households);
     else if (config.households)
         f.line(config.households);
@@ -432,7 +464,7 @@ bool World::save(const string &path) const {
                 f.line(p.household, p.householdBias);
     }
     auto data = f.stream.str();
-    const char *version = config.coordination ? "SAO_7 " : config.households ? "SAO_6 "
+    const char *version = config.provenance ? "SAO_8 " : config.coordination ? "SAO_7 " : config.households ? "SAO_6 "
                            : config.contacts ? "SAO_5 " : "SAO_3 ";
     return writeFile(path, version + std::to_string(check(data)) + "\n" + data);
 }
@@ -448,14 +480,18 @@ bool World::load(const string &path) {
             return false;
         string data((std::istreambuf_iterator<char>(file)), {});
         if (file.bad() || magic.size() < 7 || !magic.starts_with("SAO_") ||
-            magic[4] < '2' || magic[4] > '7' || magic[5] != ' ' ||
+            magic[4] < '2' || magic[4] > '8' || magic[5] != ' ' ||
             magic.substr(6) != std::to_string(check(data)))
             return false;
         const int version = magic[4] - '0';
         Reader f(data);
         Config c;
         configFields(f, c, version >= 3);
-        if (version == 7) {
+        if (version == 8) {
+            f.line(c.provenance, c.coordination, c.contacts, c.households);
+            if (!c.provenance)
+                return false;
+        } else if (version == 7) {
             f.line(c.coordination, c.contacts, c.households);
             if (!c.coordination)
                 return false;

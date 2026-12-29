@@ -71,7 +71,7 @@ Per le prove estese servono anche `python3` e `pkg-config`. Lo [script di collau
 
 **Tastiera e accessibilità.** Tab e Maiusc+Tab scorrono i comandi. Invio attiva la selezione. I pannelli fermano il tempo. I dispacci restano leggibili senza audio. Il pulsante IT/EN o il tasto L traduce anche lo storico e conserva la preferenza. L'italiano è la lingua iniziale.
 
-**Salvataggi.** Scegli una delle tre posizioni in Archivio. F5 sovrascrive quella attiva. Salva prima di chiudere o iniziare una nuova partita. L'archivio mostra la cartella dei dati, modificabile con `--data DIR`. La campagna e il laboratorio classico usano SAO_3 per conservare scenario, ordini pendenti e stato casuale. Con i legami attivi e Nuclei Off si usa SAO_5, che conserva anche contatti, fiducia, notizie e percorsi individuali. Osserva e Influenza usano SAO_6 per conservare anche i nuclei e il loro ultimo segnale. Con Presidi attivi il formato è sempre SAO_7. Il gioco legge tutti i formati da SAO_2 a SAO_7. Per tenere una copia compatibile con la versione 0.2.0, salva la partita importata da SAO_4 in un’altra posizione. I salvataggi DOS sono incompatibili.
+**Salvataggi.** Scegli una delle tre posizioni in Archivio. F5 sovrascrive quella attiva. Salva prima di chiudere o iniziare una nuova partita. L'archivio mostra la cartella dei dati, modificabile con `--data DIR`. La campagna e il laboratorio classico usano SAO_3 per conservare scenario, ordini pendenti e stato casuale. Con i legami attivi e Nuclei Off si usa SAO_5, che conserva anche contatti, fiducia, notizie e percorsi individuali. Osserva e Influenza usano SAO_6 per conservare anche i nuclei e il loro ultimo segnale. Presidi usa SAO_7. Attivando Provenienza si passa a SAO_8, anche con Presidi o Nuclei attivi. Il gioco legge tutti i formati da SAO_2 a SAO_8. La versione 0.4.0 legge fino a SAO_7. Per tenere una copia compatibile con la versione 0.2.0, salva la partita importata da SAO_4 in un’altra posizione. I salvataggi DOS sono incompatibili.
 
 ### Laboratorio
 
@@ -79,7 +79,7 @@ Scegli **Nuova → Laboratorio sandbox** per osservare l'isola senza scadenza, c
 
 **Legami personali.** Nella nuova partita puoi attivare questa opzione con un clic o con Tab e Invio. Il modello classico è quello iniziale. Con i legami attivi ogni abitante e ogni unità ha due contatti stabili, un vicino e un collega. I loro resoconti imperfetti e la fiducia nelle fonti possono cambiare le opinioni e la decisione di tornare a casa dopo uno sfollamento. La carta indica il modello attivo. **Valori iniziali** e **Campagna** disattivano i legami. Esc annulla le modifiche.
 
-Ci sono otto scenari. `sao.cfg` avvia la campagna. `crisi.cfg` e `legami.cfg` differiscono soltanto per i legami personali. `controllo.cfg` e `ospedale.cfg` isolano l'effetto dei servizi a Carrillos. Per esplorare la variante a legami attivi esegui `./build/cintel --scenario scenari/legami.cfg`. Nei file personalizzati `contacts=1` richiede `sandbox=1`.
+Ci sono nove scenari. `sao.cfg` avvia la campagna. `crisi.cfg` e `legami.cfg` differiscono soltanto per i legami personali. `controllo.cfg` e `ospedale.cfg` isolano l'effetto dei servizi a Carrillos. Per esplorare la variante a legami attivi esegui `./build/cintel --scenario scenari/legami.cfg`. Nei file personalizzati `contacts=1` richiede `sandbox=1`.
 
 **Nuclei.** Attiva **Legami personali** per vedere il selettore. Con un clic o Tab e Invio passa da **Off** a **Osserva**, poi a **Influenza** e di nuovo a **Off**. I nuclei sono gruppi sintetici di due, tre o quattro civili che abitano nello stesso distretto. Il gioco non attribuisce rapporti di parentela.
 
@@ -132,6 +132,30 @@ Leggi il [resoconto completo dello studio sui Presidi](docs/ESPERIMENTO.md) per 
 ![La scheda di Fabio Cruz a Los Verado mostra i rapporti di Miguel Lemos e Julia Sosa e la fiducia in ciascuna fonte.](docs/LEGAMI-IT.png)
 
 Seleziona il nome di una fonte per seguirne i legami anche in un altro distretto. **Profilo** mostra i suoi dati. **Indietro**, Esc o il tasto destro ti riportano alla persona e alla pagina di provenienza. Un rapporto scade tre giorni dopo la ricezione. Puoi ancora leggerlo, ma smette di contribuire al segnale di opinione.
+
+**Che cosa sentirà Fabio domani?** Al giorno 61 apri **Legami → Ascolto**. Il laboratorio simula la ricezione del giorno 62 su una copia. Miguel invia una nuova stima del 34%. Di Julia resta in uso il 36% ricevuto il giorno 61. La somma dei pesi vale +3.732 e il segnale di opinione vale +5. I contatti riducono di 6 punti percentuali la probabilità di rientro, se il rientro è possibile.
+
+![Ascolto di Fabio Cruz. La data di ricezione distingue il nuovo rapporto di Miguel da quello riutilizzato di Julia.](docs/ASCOLTO-IT.png)
+
+Le fonti riferiscono le proprie percezioni. La fiducia di Fabio non misura la precisione delle stime. I distretti mostrati sono quelli attuali. **Legami** o Esc riapre la scheda di partenza.
+
+**Da dove arrivano i rapporti?** Ripeti la prova con [provenienza.cfg](scenari/provenienza.cfg) e il seme 1994. Dopo 60 giorni senza ordini scegli Los Verado e apri **P → Fabio Cruz → Legami → Ascolto → Provenienza**. La scheda mostra gli ultimi rapporti già ricevuti al giorno 61. Entrambe le fonti erano a Santa Helena e Fabio era a Los Verado. La familiarità è −4 per entrambe. Per il segnale di opinione, la fiducia in Miguel passa da 72 a 60 e quella in Julia da 63 a 51.
+
+![Provenienza al giorno 61. La scheda distingue il distretto di ciascuna fonte all’invio da quello attuale.](docs/PROVENIENZA-IT.png)
+
+**Ascolto** o Esc riapre la previsione del giorno 62. Il segnale previsto è +4. La vicinanza ricordata modifica il peso dato alle notizie, senza garantirne la precisione. Puoi attivare **Provenienza** in **Nuova → Laboratorio sandbox** dopo aver abilitato **Legami personali**.
+
+**La fonte si è spostata?** Riavvia `provenienza.cfg` con il seme 1994 e avanza di due giorni senza ordini. A Carrillos premi **P**, cerca **Ariel Dominguez** nella terza pagina alla nona riga e scegli **Legami → Ascolto → Provenienza → Traccia**. Il vicino Andres Serra stimava il consenso al 65% il giorno 1. Il rapporto ricevuto il giorno 2 a Carrillos resta in uso il giorno 3. Ora Andres si trova a Tapajos.
+
+![Traccia al giorno 3. Il numero 1 indica Carrillos, il 2 Tapajos.](docs/TRACCIA-IT.png)
+
+Premi **Destra** per passare al collega Jorge Lima. Le quattro posizioni coincidono a Carrillos. **Esc** riapre Provenienza. La carta mostra i luoghi registrati. I tragitti intermedi restano ignoti.
+
+**Quanto conta la familiarità?** Lo [studio su familiarità e opinione](docs/NOTIZIE.md) confronta **Legami** e **Provenienza** in 32 coppie di partite. Per 90 giorni misura quanto l’opinione di ciascuno dei 1.300 civili si discosta dal consenso del distretto in cui si trova. Segui i [comandi di replica](docs/AVVIO.md#replica-notizie) per produrre i file, poi verifica che coincidano.
+
+```sh
+cmp build/notizie/design/notizie.csv build/notizie/qa/notizie.csv
+```
 
 **Quanto dura lo sfollamento?** Da **Profilo → Percorsi** puoi seguire gli ultimi quattro episodi di ogni civile. Fabio parte da Santa Helena il giorno 21. Al giorno 61 ha trascorso 41 giorni a Los Verado. Fai avanzare il gioco di due giorni senza ordini e cercalo a Santa Helena, nella seconda pagina di **Persone**. Rientra al giorno 63 dopo 42 giorni fuori casa. Il conteggio esclude il giorno del rientro.
 
@@ -233,7 +257,7 @@ Extended testing also requires `python3` and `pkg-config`. The [test script](tes
 
 **Keyboard and accessibility.** Tab and Shift+Tab cycle through controls. Enter activates the selection. Panels pause the clock. Dispatches remain readable with sound off. IT/EN or L translates past reports and saves your language preference. The default language is Italian.
 
-**Saving.** Select one of three slots in Files. F5 overwrites the active slot. Save before quitting or starting a new game. Files shows the data directory. Override it with `--data DIR`. The campaign and classic sandbox use SAO_3 to preserve the scenario, pending orders and random state. With personal ties enabled and Households Off, SAO_5 also stores contacts, trust, past reports and individual journeys. Observe and Influence use SAO_6 to preserve households and their latest signal. Deployment always uses SAO_7 when enabled. The game reads all formats from SAO_2 through SAO_7. To keep a copy compatible with version 0.2.0, save an imported SAO_4 game in a different slot. DOS saves are incompatible.
+**Saving.** Select one of three slots in Files. F5 overwrites the active slot. Save before quitting or starting a new game. Files shows the data directory. Override it with `--data DIR`. The campaign and classic sandbox use SAO_3 to preserve the scenario, pending orders and random state. With personal ties enabled and Households Off, SAO_5 also stores contacts, trust, past reports and individual journeys. Observe and Influence use SAO_6 to preserve households and their latest signal. Deployment uses SAO_7. Enabling Origins switches to SAO_8, even with Deployment or Households active. The game reads all formats from SAO_2 through SAO_8. Version 0.4.0 reads up to SAO_7. To keep a copy compatible with version 0.2.0, save an imported SAO_4 game in a different slot. DOS saves are incompatible.
 
 ### Sandbox
 
@@ -241,7 +265,7 @@ Select **New → Sandbox laboratory** to observe the island with exact local dat
 
 **Personal ties.** Click this option in New Game or use Tab and Enter. Classic mode is the default. With ties enabled, each resident and unit has two persistent contacts, a neighbour and a co-worker. Their imperfect reports and the trust placed in each source can shape opinions and decisions to return home after displacement. The map shows the active model. **Defaults** and **Campaign** turn ties off. Esc discards changes.
 
-There are eight scenarios. `sao.cfg` starts the campaign. `crisi.cfg` and `legami.cfg` differ only in personal ties. `controllo.cfg` and `ospedale.cfg` isolate the effect of services in Carrillos. Run `./build/cintel --scenario scenari/legami.cfg` to explore personal ties. In custom files, `contacts=1` requires `sandbox=1`.
+There are nine scenarios. `sao.cfg` starts the campaign. `crisi.cfg` and `legami.cfg` differ only in personal ties. `controllo.cfg` and `ospedale.cfg` isolate the effect of services in Carrillos. Run `./build/cintel --scenario scenari/legami.cfg` to explore personal ties. In custom files, `contacts=1` requires `sandbox=1`.
 
 **Households.** Enable **Personal ties** to reveal the selector. Click it or use Tab and Enter to cycle from **Off** to **Observe**, **Influence** and back to **Off**. Each simulated household groups two to four civilians with the same home district. The model assumes no family relationship.
 
@@ -294,6 +318,30 @@ Read the [full Deployment study](docs/ESPERIMENTO.md) for the methods, results a
 ![Fabio Cruz in Los Verado sees reports from Miguel Lemos and Julia Sosa along with his trust in each source.](docs/LEGAMI-EN.png)
 
 Select a source's name to follow their ties, even in another district. **Profile** shows their details. **Back**, Esc or a right-click returns you to the previous person and page. Three days after receipt a report expires. It remains visible and stops contributing to the opinion signal.
+
+**What will Fabio hear tomorrow?** On day 61 open **Ties → Listening**. The sandbox simulates the next update on a copy of the game. On day 62 Miguel sends a new estimate of 34%. Fabio still uses Julia’s 36% estimate received on day 61. The weights sum to +3,732 and the opinion signal is +5. Contacts reduce the chance of returning home by 6 percentage points when a return is possible.
+
+![Fabio Cruz’s Listening panel. The dates distinguish Miguel’s new report from Julia’s earlier message.](docs/ASCOLTO-EN.png)
+
+Sources report their perceptions. Fabio’s trust does not measure accuracy. Districts show each source’s current location. Choose **Ties** or press Esc to return.
+
+**Where did the reports come from?** Repeat the test with [provenienza.cfg](scenari/provenienza.cfg) and seed 1994. After 60 days without orders select Los Verado and open **P → Fabio Cruz → Ties → Listening → Origins**. The panel shows the latest reports received by day 61. Both sources were in Santa Helena while Fabio was in Los Verado. Familiarity is −4 for both. When calculating the opinion signal, trust in Miguel is adjusted from 72 to 60 and trust in Julia from 63 to 51.
+
+![Origins on day 61. The panel distinguishes each source’s location at dispatch from their current district.](docs/PROVENIENZA-EN.png)
+
+Choose **Listening** or press Esc to return to the forecast for day 62. The projected signal is +4. Remembered proximity affects how much weight reports carry without guaranteeing accuracy. Turn on **Origins** in **New → Sandbox laboratory** after enabling **Personal ties**.
+
+**Has the source moved?** Restart `provenienza.cfg` with seed 1994 and advance two days without orders. In Carrillos press **P**, find **Ariel Dominguez** on page three, row nine and choose **Ties → Listening → Origins → Trace**. Ariel’s neighbour Andres Serra estimated support at 65% on day 1. His report, received in Carrillos on day 2, is still in use on day 3. Andres is now in Tapajos.
+
+![Trace on day 3. Marker 1 shows Carrillos and marker 2 shows Tapajos.](docs/TRACCIA-EN.png)
+
+Press **Right** to switch to co-worker Jorge Lima. All four locations coincide in Carrillos. **Esc** returns to Origins. The map shows recorded locations. Routes between them remain unknown.
+
+**How much does familiarity matter?** The [study of familiarity and opinion](docs/NOTIZIE.md) compares **Ties** and **Origins** across 32 pairs of games. For 90 days it measures the gap between individual opinion and support in the current district for each of 1,300 civilians. Use the [replication commands](docs/AVVIO.md#replica-notizie) to produce the files, then check whether they match.
+
+```sh
+cmp build/notizie/design/notizie.csv build/notizie/qa/notizie.csv
+```
 
 **How long does displacement last?** Choose **Profile → Journeys** to view each civilian’s last four episodes. Fabio leaves Santa Helena on day 21. By day 61 he has spent 41 days in Los Verado. Advance two more days without orders and find him on the second page of **People** in Santa Helena. He returns on day 63 after 42 days away. The count excludes the day of return.
 

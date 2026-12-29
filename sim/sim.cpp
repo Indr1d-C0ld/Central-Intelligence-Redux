@@ -251,7 +251,7 @@ std::vector<int> householdSignals(const std::vector<Person> &people, bool replay
 
 // Le fonti descrivono ciò che hanno percepito alla chiusura del giorno precedente.
 // Nessuno può ricevere e ritrasmettere la stessa notizia in una singola giornata.
-void listen(World &world) {
+void listen(World &world, int subject = -1, ListeningForecast *forecast = nullptr) {
     struct Witness {
         int district, loyalty, opinion, fear, need;
         bool displaced;
@@ -260,7 +260,11 @@ void listen(World &world) {
     previous.reserve(world.people.size());
     for (const auto &p : world.people)
         previous.push_back({p.district, p.loyalty, p.opinion, p.fear, p.need, p.displacedDays > 0});
-    for (int i = 0; i < int(previous.size()); ++i) {
+    // Nella previsione basta il soggetto scelto. Tutti leggono dalla stessa
+    // istantanea e nessun ricevente dipende dai risultati degli altri.
+    const int first = forecast ? subject : 0;
+    const int end = forecast ? subject + 1 : int(previous.size());
+    for (int i = first; i < end; ++i) {
         auto &p = world.people[i];
         const auto &self = previous[i];
         int influence = 0, returnBias = 0;
@@ -275,6 +279,11 @@ void listen(World &world) {
                 int error = (int((hash >> 8) % 41) - 20) * area.rumors / 100;
                 link.report = pct((source.opinion * 2 + source.loyalty) / 3 + error);
                 link.lastDay = world.day;
+                if (world.config.provenance) {
+                    link.origin = source.district;
+                    link.recipient = self.district;
+                    link.familiarity = clamp(link.familiarity + (nearby ? 1 : -1), -4, 4);
+                }
                 // Un confronto diretto è più informativo del semplice accordo a distanza.
                 int gap = std::abs(link.report - self.opinion);
                 int change = gap < 12 ? (nearby ? 2 : 1) : gap > 24 ? (nearby ? -3 : -1) : 0;
@@ -287,8 +296,16 @@ void listen(World &world) {
                 link.trust = step(link.trust, 45, 1);
             }
             const int age = world.day - link.lastDay;
-            if (link.lastDay && age < 3)
-                influence += (link.report - self.opinion) * link.trust * (3 - age);
+            if (link.lastDay && age < 3) {
+                // La familiarità modifica il solo segnale, anche nei due giorni di riuso.
+                const int trust = world.config.provenance
+                                      ? clamp(link.trust + 3 * link.familiarity, 5, 95)
+                                      : link.trust;
+                const int weight = (link.report - self.opinion) * trust * (3 - age);
+                influence += weight;
+                if (forecast)
+                    forecast->weights[k] = weight;
+            }
         }
         p.influence = clamp(influence / 700, -8, 8);
         p.returnBias = clamp(returnBias, -10, 10);
@@ -361,6 +378,9 @@ bool World::validHouseholds() const {
 World::World(Config c)
     : config(c), day(1), legitimacy(64), transitions(0), oppositionRules(false), english(language),
       rng(c.seed), crisisDays(0), stableDays(0), mandate(-1) {
+    if (config.provenance && (!config.sandbox || !config.contacts))
+        throw std::invalid_argument(english ? "Origins requires the sandbox and personal ties"
+                                            : "Provenienza richiede laboratorio e legami personali");
     if (config.coordination && !config.sandbox)
         throw std::invalid_argument(english ? "Deployment requires the sandbox"
                                             : "I presidi richiedono il laboratorio");
@@ -1270,6 +1290,58 @@ void World::advanceDay(int subject, UnitForecast *forecast) {
 void World::advance(int days) {
     while (days-- > 0 && day < 1000000)
         advanceDay();
+}
+ReportTrace World::traceReport(int id, int k) const {
+    ReportTrace result;
+    if (!config.sandbox || !config.contacts || !config.provenance || day < 1 || day > 1000000 ||
+        id < 0 || id >= int(people.size()) || k < 0 || k >= 2)
+        return result;
+    const auto &self = people[id];
+    const auto &link = self.contacts[k];
+    if (link.person < 0 || link.person >= int(people.size()) || link.person == id ||
+        link.lastDay < 0 || link.lastDay == 1 || link.lastDay > day)
+        return result;
+    const auto &source = people[link.person];
+    auto known = [](int place) { return place >= 0 && place < N; };
+    if (!known(self.district) || !known(source.district) ||
+        (link.lastDay && (!known(link.origin) || !known(link.recipient))))
+        return result;
+    result.available = true;
+    result.sourceNow = source.district;
+    result.recipientNow = self.district;
+    if (link.lastDay) {
+        // La percezione precede la ricezione di un giorno. Le posizioni
+        // storiche restano quelle registrate, anche a rapporto scaduto.
+        result.observed = link.lastDay - 1;
+        result.received = link.lastDay;
+        result.age = day - link.lastDay;
+        result.remaining = std::max(0, 3 - result.age);
+        result.origin = link.origin;
+        result.recipient = link.recipient;
+    }
+    return result;
+}
+ListeningForecast World::forecastListening(int id) const {
+    ListeningForecast result;
+    if (!config.sandbox || !config.contacts || day < 1 || day >= 1000000 ||
+        id < 0 || id >= int(people.size()))
+        return result;
+    for (const auto &link : people[id].contacts)
+        if (link.person < 0 || link.person >= int(people.size()))
+            return result;
+
+    // Ascolto apre la giornata, prima di ordini e spostamenti. La copia
+    // si arresta qui senza interpretare l'opinione finale o il rientro.
+    World branch = *this;
+    ++branch.day;
+    listen(branch, id, &result);
+    const auto &p = branch.people[id];
+    result.available = true;
+    result.day = branch.day;
+    result.contacts = p.contacts;
+    result.influence = p.influence;
+    result.returnBias = p.returnBias;
+    return result;
 }
 UnitForecast World::forecastUnit(int id) const {
     UnitForecast result;

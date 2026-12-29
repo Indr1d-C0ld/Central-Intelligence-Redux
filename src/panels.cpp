@@ -108,6 +108,15 @@ void UI::agents() {
 }
 void UI::people() {
     // Conserva l'intera selezione del profilo mentre si legge la tabella.
+    if (showListening && showTies && canListen() && listening.available) {
+        if (showTrace && showOrigins && world.config.provenance)
+            tracePanel();
+        else if (showOrigins && world.config.provenance)
+            originsPanel();
+        else
+            listeningPanel();
+        return;
+    }
     if (showForecast && forecast.available) {
         forecastPanel();
         return;
@@ -553,12 +562,271 @@ void UI::ties() {
              t("Il rientro dipende anche dalle condizioni locali.",
                "Return also depends on local conditions."),
              muted, 0);
-    button(446, 420, 187, 27, t("Profilo", "Profile"), [this] { showTies = false; }, "profile", 1);
+    const bool three = !visits.empty() && canListen();
+    button(446, 420, three ? 122 : 187, 27, t("Profilo", "Profile"),
+           [this] { showTies = false; }, "profile", 1);
+    if (canListen())
+        button(three ? 575 : 640, 420, three ? 124 : 187, 27, t("Ascolto", "Listening"), [this] {
+            // Si calcola solo all'apertura. La traduzione non richiede una nuova copia.
+            listening = world.forecastListening(subject);
+            showListening = listening.available;
+        }, "listening", 2);
     if (!visits.empty())
-        button(640, 420, 187, 27, t("Indietro", "Back"), [this] { backToPerson(); }, "back", 2);
-    else
-        center(734, 430, t("Seleziona un nome >", "Select a name >"), muted, 0);
+        button(three ? 706 : 640, 420, three ? 121 : 187, 27, t("Indietro", "Back"),
+               [this] { backToPerson(); }, "back", 2);
 }
+
+// Anche una fonte il cui rapporto è scaduto mantiene memoria del contatto.
+// Senza alcun rapporto manca la base per mostrare la fiducia corretta.
+static string effectiveTrust(const ci::Contact &contact) {
+    return contact.lastDay ? to_string(clamp(contact.trust + 3 * contact.familiarity, 5, 95)) : "-";
+}
+
+// La data di ricezione appartiene al rapporto. Il luogo mostrato è quello
+// della fonte nel mondo di oggi, anche se il rapporto è più vecchio.
+void UI::listeningPanel() {
+    const auto &p = world.people.at(subject);
+    const auto &f = listening;
+    const auto sign = [](int v) { return (v >= 0 ? "+" : "") + to_string(v); };
+    const auto date = [&](int n) { return t("G", "D") + to_string(n); };
+    const auto report = [&](const ci::Contact &c) {
+        return c.lastDay ? pc(c.report) + "   /   " + date(c.lastDay) : t("Nessuno", "None");
+    };
+    dialog(900, 460, t("ASCOLTO   /   ", "LISTENING   /   ") + p.name);
+    text(50, 93, t("Previsione   ", "Forecast   ") + date(f.day), gold, 2);
+    right(910, 93, t("Stima personale del consenso civile oggi   ", "Personal estimate of civilian support today   ") +
+                       pc(p.opinion), ivory, 2);
+    for (int k = 0; k < 2; ++k) {
+        const auto &old = p.contacts[k];
+        const auto &next = f.contacts[k];
+        const auto &source = world.people.at(old.person);
+        const bool fresh = next.lastDay == f.day;
+        const bool expired = next.lastDay && f.day - next.lastDay >= 3;
+        const int x = 50 + k * 435, edge = x + 413;
+        rect(x, 120, 425, 191, 2);
+        rect(x, 120, 425, 34, 1);
+        for (int i = 0; i < 24 * 24; ++i)
+            if (const auto ink = ci::legameIcona[k][i])
+                dot(x + 8 + i % 24, 125 + i / 24, ink);
+        text(x + 42, 133, k ? t("COLLEGA", "CO-WORKER") : t("VICINO", "NEIGHBOUR"),
+             k ? gold : cyan, 0);
+        right(edge, 132, source.name, ivory, 2);
+        auto item = [&](int y, const string &key, const string &value, int color) {
+            text(x + 12, y, key, muted);
+            right(edge, y, value, color);
+        };
+        item(166, t("Posizione oggi   ", "Location today   ") + date(world.day), name(source.district), ivory);
+        item(190, t("Ultima ricezione", "Last report received"), report(old), ivory);
+        const string status = fresh ? t("Nuovo rapporto", "New report")
+                            : !next.lastDay ? t("Nessun rapporto", "No report")
+                            : expired ? t("Scaduto", "Expired") : t("Riutilizzato", "Reused");
+        item(214, t("Domani   ", "Tomorrow   ") + date(f.day), status,
+             fresh ? green : expired ? red : next.lastDay ? cyan : muted);
+        item(238, t("Stima in uso / ricezione", "Active estimate / received"),
+             expired || !next.lastDay ? "-" : report(next), ivory);
+        if (world.config.provenance)
+            item(262, t("Fiducia effettiva oggi > domani", "Effective trust today > tomorrow"),
+                 effectiveTrust(old) + "  >  " + effectiveTrust(next), cyan);
+        else
+            item(262, t("Fiducia oggi > domani", "Trust today > tomorrow"),
+                 to_string(old.trust) + "  >  " + to_string(next.trust), cyan);
+        text(x + 12, 286, t("Peso grezzo", "Raw weight"), ivory);
+        right(edge, 286, sign(f.weights[k]), gold, 2);
+    }
+    rect(50, 321, 860, 42, 1);
+    text(62, 337, t("Somma", "Sum"), muted);
+    right(245, 336, sign(f.weights[0] + f.weights[1]), ivory, 2);
+    text(276, 337, t("Segnale di opinione", "Opinion signal"), muted);
+    right(505, 336, sign(f.influence), gold, 2);
+    text(536, 337, t("Rientro, contatti", "Return, contacts"), muted);
+    right(898, 336, sign(f.returnBias) + t(" punti percentuali", " percentage points"), gold, 2);
+    text(51, 378, t("Il segnale è la somma dei pesi divisa per 700, troncata verso zero e limitata da -8 a +8.",
+                    "Divide the sum of weights by 700, truncate towards zero and limit the signal to -8 through +8."), ivory);
+    text(51, 400, t("I rapporti esprimono percezioni personali. La fiducia nella fonte non ne misura la precisione.",
+                    "Reports express personal perceptions. Trust in a source does not measure accuracy."), cyan);
+    text(51, 421, t("I luoghi sono quelli di oggi. Le date dei rapporti indicano quando il destinatario li riceve.",
+                    "Locations refer to today. Report dates show when the recipient receives each message."), muted);
+    button(50, 450, 218, 29, t("Legami", "Ties"), [this] { showListening = false; }, "ties", 1);
+    if (world.config.provenance)
+        button(280, 450, 218, 29, t("Provenienza", "Origins"),
+               [this] { showOrigins = true; }, "origins", 2);
+    right(905, 461, t("Laboratorio   /   Proiezione su una copia", "Sandbox   /   Simulated on a copy"), muted, 0);
+}
+// A differenza della previsione di Ascolto, questa è una lettura delle
+// memorie già salvate. Non si ricostruiscono luoghi a partire dalla residenza.
+void UI::originsPanel() {
+    const auto &p = world.people.at(subject);
+    const auto date = [&](int n) { return t("G", "D") + to_string(n); };
+    dialog(900, 460, t("PROVENIENZA   /   ", "ORIGINS   /   ") + p.name);
+    text(50, 93, t("Rapporti ricevuti fino a oggi   ", "Reports received through today   ") +
+                     date(world.day), gold, 2);
+    right(910, 93, t("Destinatario oggi   ", "Recipient today   ") + name(p.district), ivory);
+    for (int k = 0; k < 2; ++k) {
+        const auto &c = p.contacts[k];
+        const auto &source = world.people.at(c.person);
+        const int x = 50 + k * 435, edge = x + 413;
+        const bool known = c.lastDay > 0;
+        const bool expired = known && world.day - c.lastDay >= 3;
+        const string none = "-";
+        rect(x, 120, 425, 258, 2);
+        rect(x, 120, 425, 34, 1);
+        for (int i = 0; i < 24 * 24; ++i)
+            if (const auto ink = ci::legameIcona[k][i])
+                dot(x + 8 + i % 24, 125 + i / 24, ink);
+        text(x + 42, 133, k ? t("COLLEGA", "CO-WORKER") : t("VICINO", "NEIGHBOUR"),
+             k ? gold : cyan, 0);
+        right(edge, 132, source.name, ivory, 2);
+        auto item = [&](int y, const string &key, const string &value, int color = ivory) {
+            text(x + 12, y, key, muted);
+            right(edge, y, value, color);
+        };
+        item(163, t("Fonte oggi", "Source today"), name(source.district));
+        rect(x + 12, 182, 401, 1, 7);
+        item(191, t("Ultima ricezione", "Last report received"),
+             known ? date(c.lastDay) + "   /   " + pc(c.report) : t("Nessun rapporto", "No report"), cyan);
+        item(210, t("Stato del rapporto", "Report status"),
+             !known ? none : expired ? t("Scaduto", "Expired") : t("Attivo", "Active"),
+             !known ? muted : expired ? red : green);
+        item(229, t("Fonte all'invio", "Source at dispatch"), known ? name(c.origin) : none);
+        item(248, t("Destinatario all'ascolto", "Recipient at reception"), known ? name(c.recipient) : none);
+        item(267, t("Stesso distretto allora", "Same district then"),
+             !known ? none : c.origin == c.recipient ? t("Sì", "Yes") : "No");
+        rect(x + 12, 288, 401, 1, 7);
+        item(308, t("Familiarità", "Familiarity"),
+             known ? (c.familiarity >= 0 ? "+" : "") + to_string(c.familiarity) : none, cyan);
+        item(332, t("Fiducia", "Trust"), to_string(c.trust));
+        text(x + 12, 356, t("Fiducia effettiva", "Effective trust"), ivory);
+        right(edge, 356, effectiveTrust(c), gold, 2);
+    }
+    text(51, 389, t("All'arrivo di un rapporto la familiarità cambia di +1 se vicini o -1 se lontani, da -4 a +4.",
+                    "Each report changes familiarity by +1 in the same district or -1 elsewhere, from -4 to +4."), ivory);
+    text(51, 409, t("Fiducia effettiva = fiducia + 3 x familiarità, limitata da 5 a 95. Vale solo per l'opinione.",
+                    "Effective trust = trust + 3 x familiarity, limited to 5 through 95. Only the opinion signal uses it."), cyan);
+    text(51, 429, t("Un rapporto scaduto perde il suo peso. La vicinanza non garantisce l'esattezza della stima.",
+                    "An expired report has zero weight. Proximity does not guarantee an accurate estimate."), muted);
+    button(50, 450, 218, 29, t("Ascolto", "Listening"),
+           [this] { showOrigins = false; }, "listening", 1);
+    button(280, 450, 218, 29, t("Traccia", "Trace"), [this] {
+        traceContact = 0;
+        showTrace = true;
+    }, "trace", 2);
+    right(905, 461, t("Torna alla previsione   ", "Back to the forecast for   ") + date(listening.day),
+          muted, 0);
+}
+
+// Una sola posizione per distretto. Il numero collega i dati alla carta,
+// senza inferire gli spostamenti intermedi né il luogo descritto dalla stima.
+void UI::tracePanel() {
+    const auto &p = world.people.at(subject);
+    const auto trace = world.traceReport(subject, traceContact);
+    const auto date = [&](int n) { return n ? t("G", "D") + to_string(n) : "-"; };
+    dialog(930, 488, t("TRACCIA   /   ", "TRACE   /   ") + p.name +
+                        t("      Oggi   ", "      Today   ") + date(world.day));
+    button(35, 457, 218, 34, t("Provenienza", "Origins"), [this] { showTrace = false; }, "origins", 1);
+    if (!trace.available) {
+        text(51, 132, t("Dati non disponibili", "No data available"), muted);
+        return;
+    }
+    for (int k = 0; k < 2; ++k) {
+        const auto &source = world.people.at(p.contacts[k].person);
+        const auto role = k ? t("Collega", "Co-worker") : t("Vicino", "Neighbour");
+        button(35 + k * 449, 74, 441, 33, role + "   /   " + source.name,
+               [this, k] { traceContact = k; }, "trace" + to_string(k), traceContact == k ? 2 : 0, 2);
+    }
+    constexpr int ox = 36, oy = 119, w = 480, h = 282;
+    frame(ox - 1, oy - 1, w + 2, h + 2, 7);
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x)
+            dot(ox + x, oy + y, atlas[(y * CH / h) * CW + x * CW / w]);
+    const int places[] = {trace.origin, trace.recipient, trace.sourceNow, trace.recipientNow};
+    struct Site {
+        int id, x, y;
+    };
+    std::vector<Site> sites;
+    std::array<int, 26> index{};
+    for (int d : places) {
+        if (d < 0 || index[d])
+            continue;
+        const auto &area = world.districts[d];
+        sites.push_back({d, ox + area.x * w / 1000, oy + area.y * h / 1000});
+        index[d] = int(sites.size());
+    }
+    const int ink[] = {0, gold, cyan, green, ivory};
+    auto badge = [&](int x, int y, int id, int radius) {
+        const int n = index[id];
+        rect(x - radius, y - radius, 2 * radius + 1, 2 * radius + 1, 0);
+        --radius;
+        rect(x - radius, y - radius, 2 * radius + 1, 2 * radius + 1, ink[n]);
+        center(x, y - (radius < 6 ? 3 : 4), to_string(n), 1, radius < 6 ? 0 : 1);
+    };
+    // I due centri più vicini distano undici pixel nella miniatura. I
+    // simboli si restringono attorno al centro esatto, mai traslati.
+    std::vector<Box> boxes;
+    for (const auto &site : sites) {
+        int radius = 9;
+        for (const auto &other : sites)
+            if (other.id != site.id)
+                radius = std::min(radius, (std::max(std::abs(site.x - other.x),
+                                                     std::abs(site.y - other.y)) - 1) / 2);
+        badge(site.x, site.y, site.id, radius);
+        boxes.push_back({site.x - radius, site.y - radius, 2 * radius + 1, 2 * radius + 1});
+    }
+    // Se i nomi non trovano spazio, la legenda conserva tutti i riferimenti.
+    for (const auto &site : sites) {
+        const string label = name(site.id);
+        int size = width(label, 0) + 10;
+        for (auto [dx, dy] : {std::pair{12, -7}, {-size - 12, -7}, {-size / 2, 12}, {-size / 2, -27}}) {
+            const int x = site.x + dx, y = site.y + dy;
+            if (x < ox || x + size > ox + w || y < oy || y + 15 > oy + h)
+                continue;
+            if (std::any_of(boxes.begin(), boxes.end(), [&](const Box &b) {
+                    return x < b.x + b.w + 1 && x + size + 1 > b.x && y < b.y + b.h + 1 && y + 16 > b.y;
+                }))
+                continue;
+            boxes.push_back({x, y, size, 15});
+            rect(x, y, size, 15, 1);
+            text(x + 5, y + 4, label, ink[index[site.id]], 0);
+            break;
+        }
+    }
+    const bool known = trace.received > 0;
+    const auto &link = p.contacts[traceContact];
+    rect(528, 119, 397, 111, 2);
+    text(541, 132, t("Stima del consenso civile", "Estimated civilian support"), ivory, 2);
+    right(910, 130, known ? pc(link.report) : "-", gold, 3);
+    text(541, 158, t("Percezione", "Perceived"), muted);
+    right(712, 158, date(trace.observed), ivory);
+    text(735, 158, t("Ricezione", "Received"), muted);
+    right(910, 158, date(trace.received), ivory);
+    text(541, 181, t("Età in giorni", "Age in days"), muted);
+    right(712, 181, known ? to_string(trace.age) : "-", ivory);
+    text(735, 181, t("Giorni residui", "Days left"), muted);
+    right(910, 181, known ? to_string(trace.remaining) : "-", ivory);
+    const string status = !known ? t("Nessun rapporto   /   Peso nullo", "No report   /   Zero weight")
+                          : !trace.remaining ? t("Scaduto   /   Peso nullo", "Expired   /   Zero weight")
+                          : trace.age ? t("Attivo   /   Riutilizzato", "Active   /   Reused")
+                                      : t("Attivo   /   Nuovo rapporto", "Active   /   New report");
+    text(541, 206, status, trace.remaining ? green : gold, 2);
+    const string labels[] = {t("Fonte all'invio", "Source at dispatch"),
+                             t("Destinatario all'ascolto", "Recipient at reception"),
+                             t("Fonte oggi", "Source today"), t("Destinatario oggi", "Recipient today")};
+    for (int i = 0; i < 4; ++i) {
+        const int y = 237 + 41 * i, d = places[i];
+        rect(528, y, 397, 39, i < 2 ? 1 : 2);
+        if (d >= 0)
+            badge(546, y + 19, d, 9);
+        else
+            center(546, y + 15, "?", muted);
+        text(565, y + 15, labels[i], muted);
+        right(910, y + 15, d < 0 ? t("Ignoto", "Unknown") : name(d), ivory);
+    }
+    text(36, 414, t("Lo stesso numero indica lo stesso distretto. I tragitti intermedi sono ignoti.",
+                    "Matching numbers mark the same district. Routes between recorded locations are unknown."), ivory);
+    text(36, 435, t("La stima è una percezione della fonte. La carta mostra solo le posizioni registrate.",
+                    "The estimate reflects the source's perception. The map shows recorded locations only."), cyan);
+    right(920, 469, t("Sinistra / Destra   Cambia fonte", "Left / Right   Switch source"), muted);
+}
+
 void UI::log() {
     dialog(840, 434, t("REGISTRO DEI DISPACCI", "DISPATCH LOG"));
     int n = int(world.log.size());
@@ -585,7 +853,7 @@ void UI::setupForm() {
         [this] {
             setup.sandbox = false;
             setup.coordination = false;
-            setup.contacts = false;
+            setup.contacts = setup.provenance = false;
             setup.households = 0;
         },
         "campaign", setup.sandbox ? 0 : 1);
@@ -633,8 +901,10 @@ void UI::setupForm() {
             118, 333, setup.contacts ? 173 : 342, 27, label + (setup.contacts ? " " : "     ") + state,
             [this] {
                 setup.contacts = !setup.contacts;
-                if (!setup.contacts)
+                if (!setup.contacts) {
                     setup.households = 0;
+                    setup.provenance = false;
+                }
             },
             "contacts", setup.contacts ? 1 : 0, setup.contacts ? 0 : 1);
         if (setup.contacts) {
@@ -656,9 +926,15 @@ void UI::setupForm() {
                "Local scenario active. Defaults clears it."),
              gold, 0);
     rect(117, 383, 725, 1, 6);
-    text(117, 396,
-         t("Attenzione. La partita non salvata verrà sostituita.", "Warning. Unsaved progress will be lost."),
-         red);
+    if (setup.sandbox && setup.contacts) {
+        text(117, 398, t("Perderai i dati non salvati.", "Unsaved progress will be lost."), red);
+        button(386, 390, 217, 27,
+               t("Provenienza   ", "Origins   ") + (setup.provenance ? t("Sì", "Yes") : "No"),
+               [this] { setup.provenance = !setup.provenance; }, "provenance", setup.provenance ? 1 : 0);
+    } else
+        text(117, 396,
+             t("Attenzione. La partita non salvata verrà sostituita.", "Warning. Unsaved progress will be lost."),
+             red);
     if (setup.sandbox)
         button(610, 390, 223, 27,
                t("Presidi   ", "Deployment   ") + (setup.coordination ? t("Sì", "Yes") : "No"),
@@ -679,8 +955,10 @@ void UI::setupForm() {
                 setup.coordination = false;
                 setup.contacts = false;
             }
-            if (!setup.contacts)
+            if (!setup.contacts) {
                 setup.households = 0;
+                setup.provenance = false;
+            }
             world = World(setup);
             agent = dist = action = layer = 0;
             openPage(Page::Brief);

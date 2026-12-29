@@ -192,6 +192,23 @@ Entrambe le stime superano la percezione iniziale della giornata di Fabio, 20. I
 
 Il rientro richiede un valore strettamente inferiore alla soglia. A parità di situazione ed estrazione, il giorno 61 togliere la correzione avrebbe permesso il rientro. Il giorno 63 entrambe le soglie lo permettono. Il secondo esito quindi non dimostra che la rete abbia provocato il ritorno. Il confronto isola una decisione, mentre disattivare i legami dall'inizio cambia anche le condizioni precedenti. Il [test ripetibile](SIMULAZIONE.md#seguire-fabio-cruz) controlla questi passaggi.
 
+### Il prossimo ascolto
+
+Alla fine del giorno 61 Fabio si trova ancora a Los Verado. Aprendo Ascolto il giocatore può distinguere una notizia nuova da un ricordo ancora in uso. Nel gioco le fonti leggono il mondo di oggi e il destinatario riceve domani. Il luogo mostrato accanto al nome è la posizione di oggi. La data di una vecchia notizia registra la ricezione, senza conservare la posizione passata della fonte.
+
+Fabio stima il consenso al 24%. Entrambe le fonti si trovano oggi a Santa Helena, dove il consenso civile del distretto è 23%. Con [legami.cfg](../scenari/legami.cfg), seme 1994 e nessun ordine, per il giorno 62 si ottiene questa previsione.
+
+| Fonte | Ricezione al giorno 62 | Fiducia di Fabio | Peso grezzo |
+|---|---|---:|---:|
+| Miguel Lemos | Nuovo rapporto al 34%, sostituisce quello al 35% | 73 → 74 | (34 − 24) × 74 × 3 = 2.220 |
+| Julia Sosa | Si riutilizza il 36% ricevuto il giorno 61 | 63 → 63 | (36 − 24) × 63 × 2 = 1.512 |
+
+Il nuovo messaggio di Miguel riflette la sua percezione di 36, la lealtà di 26 e le voci. Lo scarto fra 34 e l'opinione di Fabio è di 10 punti. Questo accordo relativo aumenta la fiducia anche se la stima dista 11 punti dal consenso del distretto. La fiducia esprime quanto il destinatario dà credito a una fonte. Il modello non la calibra rispetto al valore effettivo del consenso.
+
+La somma dei pesi vale 3.732. Dividendo per 700 e troncando verso zero si ottiene +5. Il segnale corregge il valore verso cui l'opinione si muove. In questo caso Los Verado pesa due volte, casa e lavoro a Santa Helena una volta ciascuno. La media intera vale (2 × 13 + 23 + 23) / 4 = 18. La distorsione locale del passo è zero. Con la correzione di +5 il bersaglio diventa 23. Avanzando al giorno 62 senza ordini si vede quindi che la stima di Fabio scende da 24 a 23, pur in presenza di un segnale positivo.
+
+Per il rientro contano le nuove notizie dal distretto di casa. La notizia riutilizzata di Julia incide sull'opinione, mentre solo il nuovo rapporto di Miguel contribuisce alla correzione di −6 punti percentuali. Fabio rimane a Los Verado per un altro giorno. La previsione si ferma prima della scelta di spostamento. Le regole di [Ascolto](SIMULAZIONE.md#ascolto) precisano quali valori si possono verificare dopo l'avanzamento.
+
 ## Memoria dei percorsi
 
 Nel laboratorio con Legami personali il pannello Percorsi registra per ogni civile gli ultimi quattro sfollamenti, dal più antico al più recente. Il centro di partenza è la posizione effettiva immediatamente prima della fuga. Chi è al lavoro può partire da un distretto diverso dal domicilio. Il registro conserva l'informazione anche dopo il ritorno. La lettura non influenza le decisioni, i rapporti o il generatore casuale.
@@ -338,3 +355,37 @@ I giorni-persona di sfollamento diminuiscono di 630 nel totale, con una riduzion
 Presidi rimane un'opzione sperimentale, disattivata per impostazione predefinita. Il criterio sulle assenze è soddisfatto in queste partite. I due indicatori civili richiedono una valutazione separata e non mostrano un miglioramento uniforme. Cambiando i costi della variante occorrerà selezionare un nuovo campione prima della prova.
 
 Per le distribuzioni complete vedere [Esperimento](ESPERIMENTO.md). I comandi per ripetere la verifica e le definizioni delle colonne sono nella [procedura di replica](SIMULAZIONE.md#replica-su-32-coppie-di-partite).
+
+## Provenienza dei rapporti
+
+La variante sperimentale chiede come cambierebbe il segnale di opinione se una persona attribuisse più peso a chi incontra nello stesso distretto. La familiarità riassume gli ultimi scambi con una memoria limitata. Un rapporto da vicino aumenta il valore di uno, uno a distanza lo riduce di uno. La memoria si ferma a ±4. Una lunga pausa non lo azzera. La prossimità geografica è un'ipotesi sul destinatario. Non misura precisione, legame affettivo o frequenza reale di contatti diretti.
+
+Con [provenienza.cfg](../scenari/provenienza.cfg), seme 1994, al giorno 61 senza ordini, Fabio è a Los Verado. Nel suo ultimo scambio con ciascuna fonte, avvenuto quel giorno prima degli spostamenti, Miguel e Julia erano a Santa Helena. I distretti odierni coincidono per caso con i due luoghi registrati. La scheda conserva solo l'ultimo rapporto di ciascuna fonte.
+
+| Fonte | Stima ricevuta | Fiducia di Fabio | Familiarità | Fiducia effettiva |
+|---|---:|---:|---:|---:|
+| Miguel Lemos | 34% | 72 | −4 | 60 |
+| Julia Sosa | 36% | 63 | −4 | 51 |
+
+Tornando ad Ascolto si esamina il giorno 62. Miguel invia un altro 34% e la sua fiducia ordinaria sale a 73. Il peso usa 61 e vale (34 − 24) × 61 × 3 = 1.830. Julia conserva il rapporto del giorno 61 e contribuisce (36 − 24) × 51 × 2 = 1.224. Il segnale complessivo è +4 e la correzione di rientro −6 punti percentuali.
+
+Nel [caso senza Provenienza](#il-prossimo-ascolto) il segnale vale +5. I due scenari sono partiti dal giorno 1. Le percezioni possono già essere diverse e modificare indirettamente anche la fiducia ordinaria. Il confronto non isola l'effetto di un singolo messaggio. Per regole, combinazioni con Nuclei e Presidi e compatibilità di SAO_8 vedere la [procedura di replica](SIMULAZIONE.md#provenienza-dei-rapporti).
+
+## Traccia di un rapporto
+
+Un abitante può ricordare una notizia anche dopo che la fonte si è trasferita. Per capire che cosa descriva il rapporto occorre tenere distinti il luogo in cui la fonte ha formato la sua percezione, il luogo della ricezione e le posizioni odierne. Il modello registra l'ultimo scambio di ogni contatto e la posizione corrente delle persone. La scheda non ricostruisce tappe intermedie.
+
+### Ariel Dominguez a Carrillos
+
+Nel [laboratorio con Provenienza](../scenari/provenienza.cfg), seme 1994 e nessun ordine, Ariel ha come vicino Andres Serra e come collega Jorge Lima. Al giorno 1 si può controllare il consenso civile con **I** a Carrillos. È il 48%. La stima che Andres comunica ad Ariel per quella stessa giornata è il 65%. Lo scarto è di 17 punti percentuali. La posizione della fonte è registrata con precisione nel modello, mentre la notizia esprime una valutazione individuale influenzata anche dalla lealtà e dalle voci.
+
+| Giorno della consultazione | Fonte e ultima stima | Percezione | Ricezione | Fonte oggi | Destinatario oggi |
+|---|---|---|---|---|---|
+| 2 | Andres Serra, 65% | Giorno 1, Carrillos | Giorno 2, Carrillos | Tapajos | Carrillos |
+| 3 | Andres Serra, 65% | Giorno 1, Carrillos | Giorno 2, Carrillos | Tapajos | Carrillos |
+| 3 | Jorge Lima, 51% | Giorno 2, Carrillos | Giorno 3, Carrillos | Carrillos | Carrillos |
+| 4 | Andres Serra, 68% | Giorno 3, Tapajos | Giorno 4, Carrillos | Carrillos | Carrillos |
+
+Il giorno 3 il rapporto del vicino è ancora in uso. L'età è un giorno e i giorni residui sono due, contando anche oggi. Il giorno 4 arriva un nuovo rapporto che lo sostituisce. Andres è già tornato a Carrillos e la nuova notizia proviene da Tapajos. Attribuire la stima al distretto in cui si trova oggi Andres darebbe il luogo sbagliato in entrambe le consultazioni.
+
+La tabella confronta più aperture della scheda in giorni diversi. La partita non conserva una cronologia completa dei messaggi. Se due posizioni coincidono, la carta mostra un solo punto per quel distretto. La coincidenza non dimostra che le persone si siano incontrate fisicamente o che siano rimaste lì tutto il giorno. La [prova ripetibile](SIMULAZIONE.md#traccia-di-un-rapporto) permette di confrontare le date, il contenuto e le quattro posizioni.
