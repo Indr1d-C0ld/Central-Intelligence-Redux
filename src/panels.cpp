@@ -1038,7 +1038,7 @@ void UI::setupForm() {
         117, 104, 360, 29, t("Campagna", "Campaign"),
         [this] {
             setup.sandbox = false;
-            setup.coordination = false;
+            setup.coordination = setup.review = false;
             setup.contacts = setup.provenance = setup.mutual = setup.hostLoad = setup.hosting = setup.shifts = false;
             setup.households = 0;
         },
@@ -1048,7 +1048,12 @@ void UI::setupForm() {
         "sandbox", setup.sandbox ? 1 : 0);
     paragraph(
         117, 148, 705,
-        setup.hostLoad
+        setup.review
+            ? t("Rinvio. Un patto in crisi resta in vigore per altre tre chiusure.\n"
+                "Il consiglio lo revoca se la tensione supera 82 o il consenso scende sotto il 24%.",
+                "Review. A pact in crisis stays in force for three more days.\n"
+                "The council revokes it if tension exceeds 82 or support falls below 24%.")
+        : setup.hostLoad
             ? t("Carico del nucleo. Ogni giorno con ospite +2, senza ospite -1. Limiti da 0 a 10.\n"
                 "Da 4 si bloccano le nuove offerte. I soggiorni idonei continuano.",
                 "Household load. Each day with a guest adds 2, each day without one removes 1. Range 0 to 10.\n"
@@ -1175,11 +1180,14 @@ void UI::setupForm() {
             setup.sandbox = lab;
         },
         "defaults");
+    if (setup.sandbox)
+        button(369, 428, 175, 32, t("Rinvio   ", "Review   ") + (setup.review ? t("Sì", "Yes") : "No"),
+               [this] { setup.review = !setup.review; }, "review", setup.review ? 1 : 0);
     button(
-        369, 428, 473, 32, t("Inizia partita", "Start game"),
+        setup.sandbox ? 556 : 369, 428, setup.sandbox ? 286 : 473, 32, t("Inizia partita", "Start game"),
         [this] {
             if (!setup.sandbox) {
-                setup.coordination = false;
+                setup.coordination = setup.review = false;
                 setup.contacts = false;
             }
             if (!setup.contacts) {
@@ -1287,6 +1295,11 @@ void UI::governmentPanel() {
     text(49, 419, t("Priorità   /   Palazzo, voto, crisi. La decisione precede gli eventuali azzeramenti.",
                     "Priority   /   Palace, election, crisis. The decision comes before any resets."), muted);
     button(49, 455, 220, 30, t("Dossier", "Briefing"), [this] { showGovernment = false; }, "gback", 1);
+    if (world.config.sandbox && world.day < 1000000)
+        button(281, 455, 178, 30, t("Consigli", "Councils"), [this] {
+            councils = world.councilOutlook();
+            showCouncils = councils.available;
+        }, "councils", 2);
     right(911, 464, t("Copia con missioni in corso, senza nuovi ordini.", "Copy with pending missions and no new orders."), cyan);
 }
 
@@ -1503,6 +1516,18 @@ void UI::brief() {
     }
     if (showHandovers) {
         handoversPanel();
+        return;
+    }
+    if (showDuration) {
+        durationPanel();
+        return;
+    }
+    if (showReview) {
+        reviewPanel();
+        return;
+    }
+    if (showCouncils) {
+        councilsPanel();
         return;
     }
     if (showGovernment) {
@@ -2716,4 +2741,169 @@ void UI::supportPanel() {
     button(210, 455, 126, 30, t("< Sera", "< Evening"), [this] { browseSupport(-1); }, "supportPrev");
     button(342, 455, 132, 30, t("Totali", "Totals"), [this] { supportDay = 0; }, "supportTotals", !supportDay);
     button(480, 455, 126, 30, t("Sera >", "Evening >"), [this] { browseSupport(1); }, "supportNext");
+}
+
+// Il conteggio dei patti precede la seduta. Entrambe le previsioni restano
+// disponibili senza eseguire di nuovo le missioni a ogni ridisegno.
+void UI::councilsPanel() {
+    const auto &c = councils;
+    dialog(900, 486, t("CONSIGLI   /   G", "COUNCILS   /   D") + to_string(world.day) +
+           t("  >  G", "  >  D") + to_string(c.day));
+    copy(49, 80, 278, 70, views[c.district]);
+    text(348, 83, name(c.district), gold, 2);
+    text(348, 109, c.joined ? t("Adesione spontanea", "Voluntary accession") :
+         t("Nessuna adesione", "No accession"), c.joined ? green : ivory, 2);
+    text(348, 136, t("Fiducia prima e dopo la seduta   ", "Trust before and after the meeting   ") +
+         to_string(c.trustBefore) + "  >  " + to_string(c.trustAfter), cyan);
+    text(49, 177, t("REQUISITI ALLA SEDUTA", "MEETING REQUIREMENTS"), gold);
+    text(485, 177, t("PATTI NELL'INTERVALLO", "PACTS OVER THE PERIOD"), gold);
+    auto rule = [&](int y, const string &label, string value, bool ok) {
+        rect(49, y, 424, 42, 2);
+        text(62, y + 14, label, ivory);
+        right(390, y + 14, value, cyan);
+        right(460, y + 14, ok ? t("Sì", "Yes") : "No", ok ? green : red);
+    };
+    rule(200, t("Patto assente", "No existing pact"), "", !c.pact);
+    rule(248, t("Consenso civile >=62%", "Civil support >=62%"), pc(c.support), c.support >= 62);
+    rule(296, t("Servizi >28", "Services >28"), to_string(c.services), c.services > 28);
+    rule(344, t("Tensione <72", "Tension <72"), to_string(c.tension), c.tension < 72);
+    auto count = [&](int i, const string &label, int n) {
+        int y = 200 + 27 * i;
+        rect(485, y, 424, 24, 2);
+        text(498, y + 6, label, ivory);
+        right(896, y + 6, to_string(n), i < 4 ? muted : cyan);
+    };
+    count(0, t("Oggi", "Today"), c.initialPacts);
+    count(1, t("Missioni   /   acquisiti", "Missions   /   gained"), c.missionGains);
+    count(2, t("Missioni   /   persi", "Missions   /   lost"), c.missionLosses);
+    count(3, t("Revoche locali", "Local revocations"), c.revoked);
+    count(4, t("Alla verifica nazionale", "At national decision"), c.decisionPacts);
+    count(5, t("Adesione alla seduta", "Accession at meeting"), c.joined);
+    count(6, t("A fine giornata", "End of day"), c.finalPacts);
+    text(49, 405, t("Servono tutti e quattro i requisiti. Il governo conta i patti prima della seduta.",
+                    "All four conditions are required. The government counts pacts before the meeting."), ivory);
+    text(49, 427, t("Copia con missioni in corso, senza nuovi ordini.", "Copy with pending missions and no new orders."), muted);
+    button(49, 455, 180, 30, t("Governo", "Government"), [this] { showCouncils = false; }, "councilsBack", 1);
+    if (world.config.review)
+        button(241, 455, 172, 30, t("Rinvio", "Review"), [this] {
+            reviews.clear();
+            // Ordine di scadenza, poi ordine dei centri. A parità di data
+            // il cambio di lingua non modifica la pagina selezionata.
+            for (int n = 1; n <= 3; ++n)
+                for (int i = 0; i < int(world.districts.size()); ++i)
+                    if (world.districts[i].reviewDays == n)
+                        reviews.push_back(i);
+            reviewPage = 0;
+            showReview = true;
+        }, "reviewList", 2);
+    right(909, 464, t("Governo mostra domani, Consigli la prossima seduta.",
+                      "Government shows tomorrow, Councils the next meeting."), cyan);
+}
+
+// Il registro superiore è lo stato di oggi. I contatori in basso
+// appartengono alla copia che raggiunge la prossima seduta.
+void UI::reviewPanel() {
+    const auto &c = councils;
+    dialog(900, 486, t("RINVIO   /   G", "REVIEW   /   D") + to_string(world.day));
+    text(49, 80, t("PATTI IN ESAME OGGI   /   ", "PACTS UNDER REVIEW TODAY   /   ") +
+         to_string(reviews.size()), gold, 2);
+    right(909, 82, t("Il patto resta valido durante il rinvio.", "A pact remains in force during review."), ivory);
+    text(62, 111, t("Centro", "District"), muted);
+    text(274, 111, t("Riesame", "Due"), muted);
+    right(472, 111, t("Tensione", "Tension"), muted);
+    right(595, 111, t("Consenso", "Support"), muted);
+    text(630, 111, t("Cause attuali", "Current causes"), muted);
+    if (reviews.empty())
+        text(62, 151, t("Nessun patto in esame.", "No pact is under review."), ivory);
+    for (int j = 0; j < 5; ++j) {
+        int n = reviewPage * 5 + j;
+        if (n >= int(reviews.size()))
+            break;
+        const int i = reviews[n], y = 131 + 28 * j;
+        const auto &d = world.districts[i];
+        const bool tense = d.tension > 82, low = d.support < 24;
+        rect(49, y, 860, 25, 2);
+        text(62, y + 7, name(i), ivory);
+        text(274, y + 7, t("G", "D") + to_string(world.day + d.reviewDays), cyan);
+        right(472, y + 7, to_string(d.tension), tense ? gold : ivory);
+        right(595, y + 7, pc(d.support), low ? gold : ivory);
+        text(630, y + 7, tense && low ? t("Entrambe", "Both") : tense ? t("Tensione alta", "High tension") :
+             low ? t("Consenso basso", "Low support") : t("Nessuna", "None"), tense || low ? gold : green);
+    }
+    text(49, 279, t("Al terzo giorno basta tensione >82 o consenso <24% per la revoca.",
+                    "On the third day, tension >82 or support <24% is enough for revocation."), ivory);
+    text(49, 300, t("Una missione può sciogliere subito il patto. Senza cause al riesame, il patto è confermato.",
+                    "A mission can end a pact immediately. If neither cause remains at review, the pact stands."), muted);
+    text(49, 334, t("PREVISIONE FINO ALLA SEDUTA   /   G", "FORECAST THROUGH MEETING   /   D") +
+         to_string(c.day) + "   /   " + name(c.district), gold);
+    auto count = [&](int i, const string &label, int n) {
+        int x = 49 + i * 217;
+        rect(x, 355, 209, 46, 2);
+        text(x + 10, 362, label, muted);
+        text(x + 10, 381, to_string(n), cyan, 2);
+    };
+    count(0, t("Nuovi rinvii", "New reviews"), c.opened);
+    count(1, t("Conferme", "Pacts upheld"), c.upheld);
+    count(2, t("Revoche locali", "Local revocations"), c.revoked);
+    count(3, t("In esame alla fine", "Pending at end"), c.pending);
+    text(49, 418, t("Le prime tre colonne coprono tutto il periodo. La quarta mostra la chiusura della seduta.",
+                    "The first three columns cover the whole period. The last shows the end of the meeting day."), muted);
+    button(49, 455, 180, 30, t("Consigli", "Councils"), [this] { showReview = false; }, "reviewBack", 1);
+    // Un rinvio già aperto non consente di ricostruire la regola
+    // alternativa partendo da oggi. Restano consultabili tutte le scadenze.
+    if (!reviews.empty()) {
+        text(247, 456, t("Durata non disponibile", "Duration unavailable"), gold, 0);
+        text(247, 471, t("Attendi la fine dei riesami.", "Wait for all reviews to end."), ivory, 0);
+    } else if (world.day < 1000000 && world.config.review && world.config.sandbox) {
+        button(241, 455, 172, 30, t("Durata", "Duration"), [this] {
+            duration = world.reviewOutlook();
+            showDuration = duration.available;
+        }, "duration", 2);
+    }
+    if (reviews.size() > 5) {
+        if (reviewPage)
+            button(495, 455, 149, 30, t("< Precedente", "< Previous"), [this] { --reviewPage; }, "reviewPrev");
+        center(700, 466, to_string(reviewPage + 1) + " / " + to_string((reviews.size() + 4) / 5), ivory);
+        if ((reviewPage + 1) * 5 < int(reviews.size()))
+            button(757, 455, 152, 30, t("Successiva >", "Next >"), [this] { ++reviewPage; }, "reviewNext");
+    }
+}
+
+// Solo lettura. Le due copie partono dalla stessa chiusura. I valori
+// memorizzati non vengono ricalcolati al cambio di lingua.
+void UI::durationPanel() {
+    const auto &a = duration.branches[0], &b = duration.branches[1];
+    const auto day = [&](int n) { return t("G", "D") + to_string(n); };
+    dialog(900, 486, t("DURATA   /   ", "DURATION   /   ") + day(world.day + 1) + "  >  " +
+           day(world.day + duration.days));
+    text(49, 80, t("Due copie da ", "Two copies from ") + day(world.day) +
+         t(" con le stesse missioni in corso, senza nuovi ordini.", " with the same pending missions and no new orders."), ivory);
+    rect(49, 107, 860, 28, 1);
+    text(62, 116, t("INTERO PERIODO", "WHOLE PERIOD"), gold);
+    right(547, 116, t("Revoca immediata", "Immediate revocation"), ivory);
+    right(710, 116, t("Rinvio", "Review"), cyan);
+    right(896, 116, t("Differenza", "Difference"), gold);
+    auto row = [&](int y, const string &label, int x, int z) {
+        rect(49, y, 860, 21, 2);
+        text(62, y + 6, label, ivory);
+        right(547, y + 6, to_string(x), ivory);
+        right(710, y + 6, to_string(z), cyan);
+        right(896, y + 6, (z > x ? "+" : "") + to_string(z - x), x == z ? muted : gold);
+    };
+    row(138, t("Giornate di patto", "Pact-days"), a.pactDays, b.pactDays);
+    row(162, t("   di cui in attesa", "   of which under review"), a.waitingDays, b.waitingDays);
+    row(186, t("Rinvii aperti", "Reviews opened"), a.opened, b.opened);
+    row(210, t("Patti confermati", "Pacts upheld"), a.upheld, b.upheld);
+    row(234, t("Revoche locali", "Local revocations"), a.revoked, b.revoked);
+    row(258, t("Passaggi di governo", "Changes of government"), a.transitions, b.transitions);
+    row(282, t("Sere con governo civile", "Evenings under civilian rule"), a.civilianDays, b.civilianDays);
+    text(62, 314, t("ULTIMA CHIUSURA   /   ", "FINAL EVENING   /   ") + day(world.day + duration.days), gold);
+    row(333, t("Patti attivi", "Active pacts"), a.pacts, b.pacts);
+    row(357, t("   di cui in esame", "   of which under review"), a.pending, b.pending);
+    row(381, t("Fiducia", "Trust"), a.trust, b.trust);
+    text(49, 420, t("Ogni sera conta una giornata per patto attivo, anche in attesa. Le revoche escludono le missioni.",
+                    "Each active pact counts once per evening, including those under review. Revocations exclude missions."), ivory);
+    button(49, 455, 180, 30, t("Rinvio", "Review"), [this] { showDuration = false; }, "durationBack", 1);
+    right(909, 464, t("Differenza   /   Rinvio meno revoca immediata",
+                      "Difference   /   Review minus immediate revocation"), cyan);
 }

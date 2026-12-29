@@ -107,6 +107,8 @@ for lingua in ("it", "en"):
     passaggi = turni / "25-passaggi.bmp"
     risposta = turni / "26-risposta.bmp"
     movimenti = turni / "27-movimenti.bmp"
+    consigli = turni / "33-consigli.bmp"
+    consigli.unlink(missing_ok=True)
     movimenti.unlink(missing_ok=True)
     risposta.unlink(missing_ok=True)
     passaggi.unlink(missing_ok=True)
@@ -114,12 +116,40 @@ for lingua in ("it", "en"):
     confronto.unlink(missing_ok=True)
     quadro.unlink(missing_ok=True)
     programma(lingua, Path("scenari/turni.cfg"), "--gallery", turni)
-    assert {f.name for f in turni.glob("*.bmp")} == {f.name for f in cartella.glob("*.bmp")} | {quadro.name, confronto.name, governo.name, passaggi.name, risposta.name, movimenti.name}
-    assert len(list(turni.glob('*.bmp'))) == 27 and movimenti.read_bytes() != risposta.read_bytes()
+    assert {f.name for f in turni.glob("*.bmp")} == {f.name for f in cartella.glob("*.bmp")} | {quadro.name, confronto.name, governo.name, passaggi.name, risposta.name, movimenti.name, consigli.name}
+    assert len(list(turni.glob('*.bmp'))) == 28 and consigli.read_bytes() != governo.read_bytes()
+    assert movimenti.read_bytes() != risposta.read_bytes()
     for immagine in turni.glob("*.bmp"):
         assert struct.unpack_from("<iiHHI", immagine.read_bytes(), 18)==(960,540,1,8,0)
     for n, errore in enumerate(("shifts=1", "sandbox=1\nshifts=1", "sandbox=1\ncontacts=1\nshifts=2")):
         path = dati / f"turni-errore-{n}.cfg"
+        path.write_text(errore+"\n")
+        programma(lingua, path, "--days", 1, valido=False)
+    # Rinvio aggiunge due fotogrammi alla sequenza di Turni.
+    rinvio = dati / lingua / "rinvio"
+    scenario = Path("scenari/rinvio.cfg")
+    assert chiavi(scenario) == sorted(chiavi(Path("scenari/turni.cfg")) + ["review=1"])
+    for n in (1, 2, 3):
+        (dati / lingua / "test-ui" / f"partita{n}.sav").unlink(missing_ok=True)
+    (rinvio / "34-rinvio.bmp").unlink(missing_ok=True)
+    (rinvio / "35-durata.bmp").unlink(missing_ok=True)
+    programma(lingua, scenario, "--gallery", rinvio)
+    assert {f.name for f in rinvio.glob("*.bmp")} == {f.name for f in turni.glob("*.bmp")} | {"34-rinvio.bmp", "35-durata.bmp"}
+    assert len(list(rinvio.glob("*.bmp"))) == 30
+    assert (rinvio / "35-durata.bmp").read_bytes() != (rinvio / "34-rinvio.bmp").read_bytes()
+    assert (rinvio / "34-rinvio.bmp").read_bytes() != (rinvio / "33-consigli.bmp").read_bytes()
+    for immagine in rinvio.glob("*.bmp"):
+        assert struct.unpack_from("<iiHHI", immagine.read_bytes(), 18) == (960,540,1,8,0)
+    for n, seme, giorno in ((1,1994,82), (2,1994,36), (3,2001,63)):
+        archivio = dati / lingua / "test-ui" / f"partita{n}.sav"
+        dati_slot = archivio.read_bytes().splitlines()
+        assert dati_slot[0].startswith(b"SAO_13 ")
+        assert int(dati_slot[1].split()[0]) == seme and int(dati_slot[29].split()[0]) == giorno
+        assert list(map(int, dati_slot[28].split())) == [1,0,0,1,0,1,0,1,0]
+        if n == 3:
+            assert list(map(int, dati_slot[-26:])) == [0]*16 + [3] + [0]*9
+    for n, errore in enumerate(("review=1", "sandbox=0\nreview=1", "sandbox=1\nreview=2")):
+        path = dati / f"rinvio-errore-{n}.cfg"
         path.write_text(errore+"\n")
         programma(lingua, path, "--days", 1, valido=False)
 assert hashlib.sha256((esiti/"provenienza.csv").read_bytes()).hexdigest() == (
@@ -197,7 +227,7 @@ for lingua in ("it","en"):
         assert visita.read_bytes()==confronto.read_bytes(), (nome, lingua, "Separazioni")
         visita = Path("qa/prove/ci19c") / f"{nome}-{lingua}.bmp"
         assert visita.read_bytes()==previsione.read_bytes(), (nome, lingua, "Previsione")
-print("Gallerie 14/17/21/19/21/27/22/24 | Giornata, Traccia, Provenienza, Ascolto, Nucleo, Separazioni, Previsione, Continuità e Lettura identiche alle visite indipendenti.")
+print("Gallerie 14/17/21/19/21/28/22/24/30 | Giornata, Traccia, Provenienza, Ascolto, Nucleo, Separazioni, Previsione, Continuità e Lettura identiche alle visite indipendenti.")
 
 # CI-45C. Ospitalità si aggiunge alla galleria dei Nuclei.
 assert chiavi(Path("scenari/ospitalita.cfg")) == sorted(chiavi(Path("scenari/nuclei.cfg")) + ["hosting=1"])

@@ -1,4 +1,4 @@
-# Modello nativo SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10, SAO_11 e SAO_12
+# Modello nativo SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10, SAO_11, SAO_12 e SAO_13
 
 Il contratto C++20 è in [sim.hpp](../sim/sim.hpp). Le transizioni si trovano in [sim.cpp](../sim/sim.cpp), il formato di persistenza e l'esportazione in [io.cpp](../sim/io.cpp). La libreria non richiede SDL. La tabella di progetto in [DESIGN.md](DESIGN.md) documenta azioni, esiti e bilanciamento.
 
@@ -29,6 +29,7 @@ Duplicare [sao.cfg](../scenari/sao.cfg) oppure [crisi.cfg](../scenari/crisi.cfg)
 | seed | 0–4294967295 | 1994 | Inizializzazione della popolazione, degli shock e degli ordini |
 | sandbox | 0–1 | 0 | 1 attiva il laboratorio senza scadenza |
 | contacts | 0–1 | 0 | Attiva i legami personali solo se sandbox vale 1 |
+| review | 0–1 | 0 | Rinvio delle revoche locali. Richiede solo sandbox=1 |
 | host_load | 0–1 | 0 | Carico, richiede hosting=1 |
 | hosting | 0–1 | 0 | Ospitalità. Richiede sandbox=1, contacts=1 e households=1 oppure 2 |
 | shifts | 0–1 | 0 | Turni di assistenza. Richiede sandbox=1 e contacts=1 |
@@ -136,7 +137,7 @@ L'aggregazione alternativa si ispira ai riscontri del codice DOS. Le sedi indivi
 
 ## Archivi e localizzazione
 
-Carico ha precedenza su tutte le opzioni e usa SAO_12. Senza Carico, Ospitalità usa SAO_11. In sua assenza Turni usa SAO_10. Senza entrambi, Mutuo aiuto usa SAO_9. I formati seguenti si applicano quando le quattro opzioni sono spente. La campagna e il laboratorio classico continuano a scrivere SAO_3. Senza Presidi né Provenienza, con legami attivi e nuclei disattivati il laboratorio scrive SAO_5, anche senza episodi. Con i nuclei senza Presidi né Provenienza scrive SAO_6. Provenienza usa sempre SAO_8. Legge anche SAO_4. La versione identifica la variante. Dopo gli effetti pendenti la sezione comune a SAO_4 e SAO_5 contiene il numero atteso di persone e il numero di contatti per persona, fissato a due. Seguono le due correzioni individuali e i valori dei contatti. Il caricatore controlla dimensioni, indici, domicilio e lavoro condivisi, assenza di collegamenti a se stessi e duplicati, date e intervalli. Eventuali errori lasciano intatta la partita. È possibile riprendere anche senza il file esterno dello scenario. Le versioni del programma precedenti alla variante non leggono SAO_4.
+Rinvio ha precedenza su tutte le opzioni e usa SAO_13. In sua assenza Carico usa SAO_12. Senza Carico, Ospitalità usa SAO_11. In sua assenza Turni usa SAO_10. Senza entrambi, Mutuo aiuto usa SAO_9. I formati seguenti si applicano quando le cinque opzioni sono spente. La campagna e il laboratorio classico continuano a scrivere SAO_3. Senza Presidi né Provenienza, con legami attivi e nuclei disattivati il laboratorio scrive SAO_5, anche senza episodi. Con i nuclei senza Presidi né Provenienza scrive SAO_6. Provenienza usa sempre SAO_8. Legge anche SAO_4. La versione identifica la variante. Dopo gli effetti pendenti la sezione comune a SAO_4 e SAO_5 contiene il numero atteso di persone e il numero di contatti per persona, fissato a due. Seguono le due correzioni individuali e i valori dei contatti. Il caricatore controlla dimensioni, indici, domicilio e lavoro condivisi, assenza di collegamenti a se stessi e duplicati, date e intervalli. Eventuali errori lasciano intatta la partita. È possibile riprendere anche senza il file esterno dello scenario. Le versioni del programma precedenti alla variante non leggono SAO_4.
 
 SAO_5 aggiunge dopo l'intera rete il giorno `journalStart` di copertura continua, 1 per una partita nuova. Nell'ordine delle persone seguono una riga `earlierEvacuations numero` e da zero a quattro righe `departed origin shelter returned`. Il flag vale 1 solo quando una quinta partenza ha sostituito un episodio. Gli indici dei distretti vanno da 0 a 25. Una fuga parte da un centro collegato al rifugio e il rifugio deve differire da casa. La durata è `returned - departed`, oppure `giorno attuale + 1 - departed` per l'ultimo episodio ancora aperto con `returned = 0`.
 
@@ -715,7 +716,7 @@ La fase [hosting](../sim/sim.cpp) segue gli spostamenti e l'aggiornamento dei bi
 
 ### Archivi SAO_11
 
-Con Ospitalità attiva e Carico disattivato la riga delle opzioni dopo i 26 centri è `1 shifts mutual provenance coordination 1 households`. Le sezioni delle altre opzioni attive rimangono nel loro ordine. In coda [io.cpp](../sim/io.cpp) conserva per ogni persona cinque interi.
+Con Ospitalità attiva senza Carico né Rinvio la riga delle opzioni dopo i 26 centri è `1 shifts mutual provenance coordination 1 households`. Le sezioni delle altre opzioni attive rimangono nel loro ordine. In coda [io.cpp](../sim/io.cpp) conserva per ogni persona cinque interi.
 
 | Campo | Valore |
 |---|---|
@@ -729,7 +730,7 @@ Salvataggio e caricamento verificano reciprocità e durata, segni opposti, idone
 
 ### Hosting
 
-The sandbox option requires personal ties and households in Observe or Influence mode. After movement and before Mutual aid, eligible existing pairs continue for at most three days. A household may offer one place through a civilian at home with need ≤55 who is not displaced. Eligible displaced guests have need ≥45. New pairs match the lowest host need to the highest guest need in the district, breaking ties by lower index. Both rest for two daily closes after a stay. Hosting without Load selects SAO_11 as the save format, including current pairs, need changes, rest and cumulative person-days. Older formats retain their previous rules.
+The sandbox option requires personal ties and households in Observe or Influence mode. After movement and before Mutual aid, eligible existing pairs continue for at most three days. A household may offer one place through a civilian at home with need ≤55 who is not displaced. Eligible displaced guests have need ≥45. New pairs match the lowest host need to the highest guest need in the district, breaking ties by lower index. Both rest for two daily closes after a stay. Hosting without Load or Review selects SAO_11 as the save format, including current pairs, need changes, rest and cumulative person-days. Older formats retain their previous rules.
 
 ## Soccorsi agli sfollati
 
@@ -818,9 +819,9 @@ Il valore resta fra 0 e 10. Un nuovo soggiorno parte al massimo da 3 e dura al m
 
 ### Archivi SAO_12
 
-Solo con Carico attivo [io.cpp](../sim/io.cpp) scrive la riga `1 1 shifts mutual provenance coordination 1 households` dopo i centri. Alla sezione di Ospitalità segue una riga `hostLoad hostChoice` per persona. I campi sono zero fuori dal capofila e il primo giorno. Le verifiche considerano durata, limiti raggiungibili, coppie ed esiti. La sola fotografia finale non ricostruisce tutte le decisioni passate. [checkHostLoad](../tests/sim_tests.cpp) copre ripresa, scelte, soglie e incoerenze. Senza Carico i formati precedenti rimangono invariati.
+Con Carico attivo senza Rinvio [io.cpp](../sim/io.cpp) scrive la riga `1 1 shifts mutual provenance coordination 1 households` dopo i centri. Alla sezione di Ospitalità segue una riga `hostLoad hostChoice` per persona. I campi sono zero fuori dal capofila e il primo giorno. Le verifiche considerano durata, limiti raggiungibili, coppie ed esiti. La sola fotografia finale non ricostruisce tutte le decisioni passate. [checkHostLoad](../tests/sim_tests.cpp) copre ripresa, scelte, soglie e incoerenze. Senza Carico i formati precedenti rimangono invariati.
 
-**Load.** Only this option writes SAO_12. Each household lead stores the latest choice and closing load. Yesterday’s load of at least four prevents new offers. Renewals still use the ordinary three-day cap. Hosting adds two points and recovery removes one down to zero. The reachable peak is nine on a scale of zero to ten.
+**Load.** With Load enabled and Review off, saves use SAO_12. Each household lead stores the latest choice and closing load. Yesterday’s load of at least four prevents new offers. Renewals still use the ordinary three-day cap. Hosting adds two points and recovery removes one down to zero. The reachable peak is nine on a scale of zero to ten.
 
 ## Sostegno
 
@@ -836,3 +837,77 @@ Per la [replica di Iguala](DESIGN.md#sostegno) usare il comando della sezione Ca
 Non cambia il formato SAO_12. [checkLoadOutlook](../tests/sim_tests.cpp) ricalcola le chiusure dei 26 centri da partite effettive usando i partner per verificare la copertura. Controlla il primo giorno, l’ultima data, l’ordine pendente, il bilancio insufficiente, la ricarica bilingue e l’identità binaria dell’archivio prima e dopo la consultazione.
 
 **Support.** Only available with Load. Day zero is the current snapshot and is excluded from totals. Both branches retain existing missions. The second adds an ordinary Relief order if possible. Each evening uses household homes and the current locations of displaced people. Divide total need by displaced person-days for a mean when the denominator is positive. Preparing the order leaves the live game unchanged until confirmation.
+
+## Consigli
+
+Nel laboratorio [World::councilOutlook()](../sim/sim.cpp) copia lo stato completo e avanza senza altri ordini fino a `day + 10 − day % 10`. Si osservano da uno a dieci aggiornamenti, inclusa la sera della seduta. Al giorno 999.999 è visibile la seduta del milionesimo giorno. In campagna, al termine del calendario o con data non valida la struttura ha `available = false`, distretto −1 e valori numerici a zero.
+
+1. `initialPacts` è il totale di partenza. Ogni giorno la previsione confronta i 26 patti prima e dopo la fase missioni, compresi gli effetti differiti. `missionGains` e `missionLosses` contano rispettivamente i passaggi 0 → 1 e 1 → 0. Un acquisto annullato nella stessa fase nello stesso centro non cambia i due contatori.
+2. `revoked` conta separatamente le revoche durante l’aggiornamento sociale. Per un patto in vigore serve tensione sopra 82 oppure consenso sotto 24, insieme al valore locale di crisi inferiore a 9 su 100. La revoca sottrae due punti di fiducia entro i limiti della scala. Con [Rinvio](#rinvio) la revoca è subordinata al riesame.
+3. Il giorno della seduta la fotografia nazionale segue eventuali tagli alla scadenza commerciale. Il centro è determinato dal canale 411 del seme e della data, modulo 26. Il modello registra patto e indicatori locali prima dell’adesione. La verifica usa `decisionPacts = initialPacts + missionGains − missionLosses − revoked`.
+4. Se tutti i requisiti sono soddisfatti, `joined` vale uno e la fiducia cresce di un punto fino al limite di 100. `trustBefore` e `trustAfter` delimitano solo questo passaggio. Altri eventi della sera possono modificare ancora la fiducia, inclusa la penalità ogni quindici giorni se la fotografia nazionale conta zero patti. La decisione del governo usa quella fotografia e la fiducia aggiornata. Alla chiusura `finalPacts = decisionPacts + joined`.
+
+Per la [replica](DESIGN.md#una-seduta-a-matto-hanmos) partire dalla radice con una build locale.
+
+```sh
+./build/cintel --scenario scenari/turni.cfg --seed 1994 --place 0
+```
+
+[checkCouncil](../tests/sim_tests.cpp) verifica le 96 sedute, il confronto con Governo alla vigilia, i valori di soglia, il limite della fiducia, un contratto in scadenza, una smentita, un patto in missione, la ripresa bilingue e il salvataggio identico prima e dopo la lettura. I dati della previsione sono temporanei. Cronologia e formato del salvataggio rimangono invariati.
+
+**Councils.** This sandbox forecast copies the current state and runs to the next strictly future multiple of ten. Mission gains and losses count net changes per district per daily mission phase. Local revocations are recorded separately. The national pact count is taken after trade expiry and before accession. Trust is sampled immediately before and after accession and can change again before the day ends. The close includes the new pact.
+
+## Rinvio
+
+`review=1` richiede soltanto `sandbox=1`. È compatibile con le altre opzioni e predefinito a zero. Il file [rinvio.cfg](../scenari/rinvio.cfg) conserva il seme 1994. Per riprodurre [le due decisioni](DESIGN.md#due-esiti-nel-seme-2001) cambiare il seme all’avvio.
+
+```sh
+./build/cintel --scenario scenari/rinvio.cfg --seed 2001 --place 0
+```
+
+Dopo 62 avanzamenti senza ordini aprire D → Governo → Consigli → Rinvio. Al giorno 63 il rinvio di Sierra Compos è già in corso. Consigli prevede quindi zero nuovi rinvii e una revoca entro il giorno 70. Al giorno 87 la stessa procedura prevede una conferma entro il 90 a Nueva Laguana.
+
+### Calendario e contatori
+
+1. Dopo gli aiuti locali, un centro con patto e tensione sopra 82 oppure consenso sotto 24 entra in riesame se il valore locale sul canale 51 è minore di 9 su 100. Il contatore `District::reviewDays` parte da 3. Con l’opzione spenta resta la revoca immediata.
+2. Le tre chiusure successive portano il contatore a 2, 1, 0. Solo alla terza si verificano gli indicatori, dopo gli aiuti locali. È sufficiente una qualunque delle due cause, anche diversa da quella iniziale, per revocare con la normale penalità di due punti di fiducia. Tensione 82 e consenso 24 consentono la conferma. Non si aggiungono estrazioni casuali.
+3. Una smentita che fa cadere il patto nella fase missioni azzera subito il contatore. Il caso figura tra le perdite per missione. Il riesame non ha più luogo.
+4. Nella [previsione](#consigli), `opened` e `upheld` contano rispettivamente le aperture e le conferme da domani fino alla seduta inclusa. `revoked` conta le revoche locali effettive. `pending` conta i patti ancora in esame alla chiusura della seduta. Nel seme 1995 il rinvio aperto al giorno 89 a Estanchias Goucho resta in corso al 90 e si conclude al 92.
+
+### Archivi SAO_13
+
+Solo con Rinvio attivo [io.cpp](../sim/io.cpp) scrive la riga `1 hostLoad hosting shifts mutual provenance coordination contacts households` dopo i parametri locali. Alle sezioni delle opzioni attive seguono 26 righe con i giorni residui in ordine di centro. Un valore positivo richiede un patto, un intervallo 1–3 e una data di apertura coerente con il calendario e il valore locale deterministico. Alla chiusura iniziale del rinvio deve persistere una delle due cause. Nelle sere successive gli indicatori possono già essersi ripresi. L’archivio non conserva tutte le condizioni locali passate.
+
+[checkReview](../tests/sim_tests.cpp) prova la configurazione minima e quella combinata, il caricamento di SAO_3 e SAO_12, gli archivi incoerenti, la ripresa bilingue al giorno 63, la cancellazione per missione, i limiti 82/83 e 23/24 e l’identità della partita al giorno 90 dopo ricarica. Il formato delle campagne e dei laboratori senza Rinvio resta quello precedente.
+
+**Review.** With `review=1` in the sandbox, the ordinary local revocation trigger starts a countdown at 3. On the third subsequent evening, either tension above 82 or support below 24 ends the pact. Otherwise it stands without a reward. Losing the pact during the mission phase cancels the review immediately. SAO_13 stores the remaining days for each district. Forecast counts distinguish new reviews, pacts upheld, actual revocations and reviews still open at the next meeting.
+
+## Durata
+
+`World::reviewOutlook() const` è definita in [sim.cpp](../sim/sim.cpp). Il confronto è riservato al laboratorio con `review=1`. Serve almeno una sera futura e nessun distretto con `reviewDays` positivo. Fuori da queste condizioni la struttura ha `available = false` e campi a zero.
+
+Si copiano il mondo corrente, lo stato casuale e gli ordini pendenti. Il ramo 0 disattiva il rinvio solo sulla copia, il ramo 1 conserva la regola attiva. Non vengono aggiunti ordini. Nessun ramo cambia il passato. I patti di partenza incorporano quindi gli effetti delle decisioni già concluse. Il confronto non equivale a far ripartire il mondo dal primo giorno con un’altra configurazione.
+
+Ogni ramo osserva le prossime `min(10, 1000000 − giorno)` chiusure, escludendo oggi.
+
+| Campo di ReviewBranch | Intervallo e significato |
+|---|---|
+| pactDays | Somma serale dei patti attivi nell’isola. Due patti per cinque sere contano dieci giornate |
+| waitingDays | Parte delle giornate di patto con riesame in corso. Contare una volta per centro e sera, senza sommare le scadenze residue |
+| opened, upheld, revoked | Avvii, conferme e revoche locali nell’intervallo. Si usano i contatori di Consigli durante l’aggiornamento sociale |
+| transitions, civilianDays | Differenza tra contatore finale e iniziale dei passaggi, e numero di sere concluse con governo civile |
+| pending, pacts, trust | Numero dei patti ancora in esame, totale dei patti attivi e fiducia all’ultima chiusura |
+
+Una smentita in missione può interrompere un rinvio senza causare né conferma né revoca locale. La differenza fra aperture e conferme non rappresenta, da sola, le revoche. Per lo stesso motivo si misura direttamente quanti patti attendono ancora una decisione.
+
+### Replica
+
+```sh
+./build/cintel --scenario scenari/rinvio.cfg --seed 2001 --place 0
+```
+
+Dopo 61 giorni senza ordini aprire D → Governo → Consigli → Rinvio → Durata. Rinvio o Esc torna al pannello precedente. Per il secondo esempio proseguire nella stessa partita per altri 24 giorni fino al giorno 86. [Lettura dei risultati](DESIGN.md#due-partenze-dallo-stesso-mondo).
+
+[checkReviewOutlook](../tests/sim_tests.cpp) controlla i semi 1994–2001 dello scenario Rinvio senza ordini. Usa le partenze 1, 11, 21 fino a 111, aggiungendo 62 e 86. Il seme 1995 al giorno 91 e il seme 1998 al giorno 86 hanno un riesame in corso. Per le 110 coppie disponibili la prova confronta la previsione con gli stati giornalieri di due copie avanzate con l’interfaccia ordinaria. Altri casi verificano archivio invariato, ricarica bilingue, calendario finale, smentita e soglia del consenso. La previsione non aggiunge campi al formato SAO_13.
+
+**Duration.** The two copies retain pending orders. Branch 0 switches to immediate revocation from now on, branch 1 keeps Review active. An ongoing review prevents comparison. The next ten closes exclude today and stop at the calendar limit. Sum active pacts and the subset still waiting, count local events separately from mission losses, and read pending reviews, pacts and trust at the final close. Government changes are measured over the interval.

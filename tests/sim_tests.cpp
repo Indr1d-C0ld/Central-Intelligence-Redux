@@ -870,6 +870,358 @@ void checkHandovers(const fs::path &dir) {
         assert(r[3].day == (i >= 30 ? date + 30 : 0));
     }
 }
+void checkReviewOutlook(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    assert(World().reviewOutlook() == ReviewOutlook{});
+    assert(readConfig("scenari/turni.cfg", cfg, err));
+    assert(World(cfg).reviewOutlook() == ReviewOutlook{});
+    assert(readConfig("scenari/rinvio.cfg", cfg, err));
+    cfg.seed = 2001;
+    World start(cfg);
+    start.advance(61);
+    const auto path = (dir / "review-outlook").string();
+    assert(start.save(path));
+    const auto before = read(path);
+    auto q = start.reviewOutlook();
+    assert(q.available && q.days == 10);
+    assert((q.branches[0] == ReviewBranch{10, 0, 0, 0, 1, 0, 1, 25, 1, 3}));
+    assert((q.branches[1] == ReviewBranch{13, 3, 1, 0, 1, 0, 1, 25, 1, 3}));
+    assert(start.save(path) && read(path) == before);
+    World other;
+    other.setEnglish(!start.english);
+    assert(other.load(path) && other.reviewOutlook() == q);
+    other.setEnglish(start.english);
+    assert(other.save(path) && read(path) == before);
+    for (int k = 3; k > 0; --k) {
+        other.advance();
+        assert(other.districts[16].reviewDays == k && other.reviewOutlook() == ReviewOutlook{});
+    }
+    other.advance();
+    assert(other.day == 66 && other.reviewOutlook().available);
+    other.advance(20);
+    q = other.reviewOutlook();
+    assert((q.branches[0] == ReviewBranch{0, 0, 0, 0, 1, 0, 0, 21, 0, 0}));
+    assert((q.branches[1] == ReviewBranch{10, 3, 1, 1, 0, 0, 1, 25, 0, 0}));
+    for (int day : {0, 1000000}) {
+        other.day = day;
+        assert(other.reviewOutlook() == ReviewOutlook{});
+    }
+    for (int n : {1, 9, 10, 11}) {
+        other.day = 1000000 - n;
+        auto last = other.reviewOutlook();
+        assert(last.available && last.days == std::min(n, 10));
+        auto direct = other;
+        direct.advance(last.days);
+        assert(direct.stats().pacts == last.branches[1].pacts && direct.trust == last.branches[1].trust);
+    }
+
+    // Al giorno 64 una smentita interrompe l'attesa dopo una sola sera.
+    // La perdita è causata dalla missione, non è una revoca del consiglio.
+    auto interrupted = start;
+    interrupted.pending.push_back({64, 16, -1, 1});
+    interrupted.districts[16].rumors = 100;
+    q = interrupted.reviewOutlook();
+    assert(q.branches[0].revoked == 1 && q.branches[0].trust == 18);
+    const auto &review = q.branches[1];
+    assert(review.opened == 1 && review.waitingDays == 1 && !review.upheld &&
+           !review.revoked && !review.pending && review.trust == 20);
+    assert(interrupted.pending.size() == 1);
+    // Soglia sul consenso alla prima sera. A 23 il rinvio si apre,
+    // a 24 la causa è già assente. Le prove 82/83 sono anche in checkReview.
+    for (int step : {0, 1}) {
+        auto x = start;
+        x.districts[16].tension = 20;
+        for (auto &p : x.people) {
+            p.loyalty = 22 + step;
+            p.initial = 95;
+        }
+        auto f = x.reviewOutlook();
+        x.advance();
+        assert(x.districts[16].support == 23 + step && x.districts[16].tension <= 82);
+        assert(f.branches[1].opened == 1 - step && f.branches[1].upheld == 1 - step);
+        assert(f.branches[0].revoked == 1 - step);
+    }
+
+    // Ricostruire i contatori da stati consecutivi, avanzando due partite
+    // con l'interfaccia ordinaria. Senza missioni, una perdita è locale.
+    int valid = 0, excluded = 0;
+    for (unsigned seed = 1994; seed <= 2001; ++seed) {
+        cfg.seed = seed;
+        World w(cfg);
+        for (int day : {1, 11, 21, 31, 41, 51, 61, 62, 71, 81, 86, 91, 101, 111}) {
+            w.advance(day - w.day);
+            const auto outlook = w.reviewOutlook();
+            if (std::any_of(w.districts.begin(), w.districts.end(), [](const auto &d) { return d.reviewDays; })) {
+                assert(outlook == ReviewOutlook{});
+                ++excluded;
+                continue;
+            }
+            ++valid;
+            assert(outlook.available && outlook.days == 10);
+            for (int i = 0; i < 2; ++i) {
+                World trial = w;
+                trial.config.review = i;
+                ReviewBranch expected;
+                for (int j = 0; j < 10; ++j) {
+                    const auto prior = trial.districts;
+                    trial.advance();
+                    expected.pending = expected.pacts = 0;
+                    for (int d = 0; d < 26; ++d) {
+                        const auto &now = trial.districts[d];
+                        expected.opened += now.reviewDays == 3;
+                        expected.upheld += prior[d].reviewDays == 1 && now.pact;
+                        expected.revoked += prior[d].pact && !now.pact;
+                        expected.pending += now.reviewDays != 0;
+                        expected.pacts += now.pact;
+                    }
+                    expected.pactDays += expected.pacts;
+                    expected.waitingDays += expected.pending;
+                    expected.civilianDays += trial.oppositionRules;
+                }
+                expected.trust = trial.trust;
+                expected.transitions = trial.transitions - w.transitions;
+                assert(outlook.branches[i] == expected);
+            }
+        }
+    }
+    assert(valid == 110 && excluded == 2);
+}
+
+void checkReview(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    assert(readConfig("scenari/rinvio.cfg", cfg, err) && cfg.review && cfg.sandbox && cfg.seed == 1994);
+    const auto path = (dir / "review").string(), copy = (dir / "review-copy").string();
+    for (auto line : {"sandbox=0\nreview=1", "review=2", "review=1\nreview=1"}) {
+        std::ofstream(path) << line << '\n';
+        assert(!readConfig(path, cfg, err) && cfg.review && cfg.sandbox);
+    }
+    Config invalid;
+    invalid.review = true;
+    bool refused = false;
+    try {
+        World unexpected(invalid);
+    } catch (const std::invalid_argument &) {
+        refused = true;
+    }
+    assert(refused);
+    // Nessuna dipendenza dai legami. Provare anche tutte le opzioni insieme.
+    for (bool full : {false, true}) {
+        Config c;
+        c.sandbox = c.review = true;
+        c.coordination = c.contacts = c.provenance = c.mutual = c.shifts = c.hosting = c.hostLoad = full;
+        c.households = full ? 2 : 0;
+        World trial(c), restored;
+        trial.advance(30);
+        assert(trial.save(path) && read(path).starts_with("SAO_13 "));
+        assert(restored.load(path) && restored.config.review && restored.config.hostLoad == full);
+        assert(restored.save(copy) && read(copy) == read(path));
+        c.review = false;
+        World legacy(c);
+        legacy.advance(30);
+        assert(legacy.save(path) && read(path).starts_with(full ? "SAO_12 " : "SAO_3 "));
+        assert(restored.load(path) && !restored.config.review && restored.save(copy) && read(copy) == read(path));
+    }
+    cfg.seed = 2001;
+    World w(cfg);
+    w.advance(61);
+    const auto upcoming = w.councilOutlook();
+    assert(upcoming.day == 70 && upcoming.opened == 1 && upcoming.revoked == 1 &&
+           !upcoming.upheld && !upcoming.pending);
+    w.advance();
+    assert(w.day == 63 && w.districts[16].reviewDays == 3 && w.districts[16].pact && w.trust == 41);
+    assert(!w.councilOutlook().opened && w.councilOutlook().revoked == 1);
+    assert(w.save(path));
+    const auto before = read(path);
+    World other;
+    other.setEnglish(!w.english);
+    assert(other.load(path) && other.config.review && other.districts[16].reviewDays == 3);
+    other.setEnglish(w.english);
+    assert(other.save(copy) && read(copy) == before);
+    // Un valore corrotto in coda, anche con controllo del file ricalcolato,
+    // non deve sostituire la partita corrente.
+    auto body = before.substr(before.find('\n') + 1);
+    body.replace(body.size() - 3, 1, "4");
+    unsigned hash = 2166136261u;
+    for (unsigned char ch : body)
+        hash = (hash ^ ch) * 16777619u;
+    std::ofstream(copy, std::ios::binary) << "SAO_13 " << hash << '\n' << body;
+    assert(!other.load(copy) && other.save(copy) && read(copy) == before);
+    for (int n : {-1, 4}) {
+        auto bad = w;
+        bad.districts[16].reviewDays = n;
+        assert(!bad.save(path));
+    }
+    auto bad = w;
+    bad.districts[16].pact = 0;
+    assert(!bad.save(path));
+    bad = w;
+    bad.config.review = false;
+    assert(!bad.save(path));
+    bad = w;
+    bad.districts[16].tension = 82;
+    assert(!bad.save(path));
+
+    // Una smentita in scadenza termina il patto senza attendere il riesame.
+    auto interrupted = w;
+    interrupted.pending.push_back({64, 16, -1, 1});
+    interrupted.districts[16].rumors = 100;
+    const auto cancel = interrupted.councilOutlook();
+    assert(cancel.missionLosses == 1 && !cancel.revoked && !cancel.upheld && !cancel.pending);
+    interrupted.advance();
+    assert(!interrupted.districts[16].pact && !interrupted.districts[16].reviewDays);
+
+    w.advance();
+    assert(w.districts[16].reviewDays == 2 && w.districts[16].pact);
+    w.advance();
+    assert(w.districts[16].reviewDays == 1 && w.districts[16].pact);
+    // Isolare i valori di confine dopo la fase sociale. Anche una causa
+    // diversa da quella di apertura può far revocare il patto.
+    for (int i = 0; i <= 1; ++i) {
+        auto x = w;
+        x.districts[16].tension = 79 + i;
+        x.advance();
+        assert(x.districts[16].tension == 82 + i && x.districts[16].pact == 1 - i);
+        x = w;
+        x.districts[16].tension = 25;
+        for (auto &p : x.people) {
+            p.loyalty = 22 + i;
+            p.initial = 95;
+        }
+        x.advance();
+        assert(x.districts[16].support == 23 + i && x.districts[16].pact == i);
+    }
+    w.advance();
+    assert(w.day == 66 && !w.districts[16].reviewDays && !w.districts[16].pact);
+    w.advance(21);
+    auto q = w.councilOutlook();
+    assert(w.districts[6].reviewDays == 3 && q.day == 90 && q.upheld == 1 && !q.revoked && !q.pending);
+    const int trust = w.trust;
+    w.advance(3);
+    assert(w.day == 90 && !w.districts[6].reviewDays && w.districts[6].pact && w.trust == trust);
+    other.advance(27);
+    assert(w.save(path) && other.save(copy) && read(path) == read(copy));
+
+    // Il conteggio finale può includere una decisione ancora aperta.
+    cfg.seed = 1995;
+    World carry(cfg);
+    carry.advance(87);
+    q = carry.councilOutlook();
+    assert(q.day == 90 && q.opened == 1 && q.pending == 1 && !q.revoked && !q.upheld);
+    carry.advance(2);
+    assert(carry.districts[24].reviewDays == 2 && carry.districts[24].pact);
+}
+
+void checkCouncil(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    assert(readConfig("scenari/turni.cfg", cfg, err));
+    assert(World().councilOutlook() == CouncilOutlook{});
+    World w(cfg);
+    assert(w.councilOutlook().day == 10);
+    w.advance(9);
+    assert(w.day == 10 && w.councilOutlook().day == 20);
+    w.advance(29);
+    const auto path = (dir / "council").string();
+    assert(w.save(path));
+    const auto before = read(path);
+    const auto g = w.governmentOutlook();
+    const auto r = w.councilOutlook();
+    assert((r == CouncilOutlook{true, false, true, 40, 13, 69, 61, 69, 0, 0, 0, 0, 0, 1, 35, 36}));
+    assert(g.pacts == r.decisionPacts && g.trust == r.trustAfter);
+    assert(w.councilOutlook() == r && w.save(path) && read(path) == before);
+    World other;
+    other.setEnglish(!w.english);
+    assert(other.load(path) && other.councilOutlook() == r);
+    other.setEnglish(w.english);
+    assert(other.save(path) && read(path) == before);
+
+    // Stati mirati sulla stessa seduta per isolare le soglie del modello.
+    for (int step : {0, 1}) {
+        auto x = w;
+        for (auto &p : x.people) {
+            p.loyalty = 59 + step;
+            p.initial = 95;
+        }
+        auto q = x.councilOutlook();
+        assert(q.support == 61 + step && q.joined == bool(step));
+        x = w;
+        x.districts[13].services = 13 + step;
+        q = x.councilOutlook();
+        assert(q.services == 28 + step && q.joined == bool(step));
+        x = w;
+        x.districts[13].tension = 69 + step;
+        q = x.councilOutlook();
+        assert(q.tension == 71 + step && q.joined == !step);
+    }
+    other = w;
+    other.districts[13].pact = 1;
+    auto q = other.councilOutlook();
+    assert(q.pact && !q.joined && q.support >= 62 && q.services > 28 && q.tension < 72);
+    other = w;
+    other.trust = 100;
+    q = other.councilOutlook();
+    assert(q.joined && q.trustBefore == 100 && q.trustAfter == 100);
+    other = w;
+    other.treaty = 1;
+    other.trade = 60;
+    q = other.councilOutlook();
+    other.advance();
+    assert(q.services == 53 && q.services == other.districts[13].services);
+
+    // Una smentita in scadenza fa cadere il patto. La nuova adesione
+    // nello stesso giorno ripristina il totale in un centro differente.
+    other = w;
+    other.districts[3].pact = 1;
+    other.districts[3].rumors = 100;
+    other.pending.push_back({40, 3, -1, 1});
+    q = other.councilOutlook();
+    assert(q.missionLosses == 1 && !q.revoked && q.joined && q.initialPacts == q.finalPacts);
+    other = World(cfg);
+    other.advance(30);
+    assert(other.order(0, 1, 1));
+    other.pending.back().strength = 0;
+    q = other.councilOutlook();
+    assert(q.missionGains == 1 && q.decisionPacts == 1 && q.joined && q.finalPacts == 2);
+    other.advance(9);
+    assert(other.stats().pacts == q.finalPacts);
+    for (int day : {0, 1000000}) {
+        other.day = day;
+        assert(other.councilOutlook() == CouncilOutlook{});
+    }
+    other.day = 999999;
+    assert(other.councilOutlook().day == 1000000);
+
+    // Confrontare 96 previsioni con le chiusure e la verifica nazionale
+    // consultata alla vigilia. Le cause di esclusione possono coesistere.
+    int joins = 0, revoked = 0, concurrent = 0;
+    for (unsigned seed = 1994; seed <= 2001; ++seed) {
+        cfg.seed = seed;
+        World trial(cfg);
+        for (int start = 1; start <= 111; start += 10) {
+            trial.advance(start - trial.day);
+            const auto outlook = trial.councilOutlook();
+            assert(outlook.available && outlook.day == start + 9 && outlook.initialPacts == trial.stats().pacts);
+            assert(!outlook.missionGains && !outlook.missionLosses);
+            assert(outlook.decisionPacts == outlook.initialPacts - outlook.revoked);
+            trial.advance(8);
+            assert(outlook.decisionPacts == trial.governmentOutlook().pacts);
+            trial.advance();
+            const auto &d = trial.districts.at(outlook.district);
+            assert(d.support == outlook.support && d.services == outlook.services && d.tension == outlook.tension);
+            const int reasons = outlook.pact + (d.support < 62) + (d.services <= 28) + (d.tension >= 72);
+            assert(outlook.joined == !reasons && d.pact == (outlook.pact || outlook.joined));
+            assert(outlook.trustAfter == std::min(100, outlook.trustBefore + outlook.joined));
+            assert(outlook.finalPacts == trial.stats().pacts && outlook.finalPacts == outlook.decisionPacts + outlook.joined);
+            joins += outlook.joined;
+            revoked += outlook.revoked;
+            concurrent += reasons >= 2;
+        }
+    }
+    assert(joins == 11 && revoked == 6 && concurrent == 47);
+}
+
 void checkGovernment(const fs::path &dir) {
     World campaign;
     assert(campaign.governmentOutlook() == GovernmentOutlook{});
@@ -2702,6 +3054,9 @@ int main(int argc, char **argv) {
     checkShifts(dir);
     checkShiftOutlook(dir);
     checkGovernment(dir);
+    checkCouncil(dir);
+    checkReview(dir);
+    checkReviewOutlook(dir);
     checkHandovers(dir);
     checkResponse(dir);
     checkFlows();

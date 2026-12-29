@@ -4,6 +4,16 @@
 
 ## Italiano
 
+### v0.11.0 · 29 dicembre 2026
+
+[Scarica v0.11.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.11.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf#page=49) illustra le novità alle pagine 49–52.
+
+- In **D → Governo → [Consigli](docs/CONSIGLI-IT.png)** puoi vedere quali patti contano per il governo e come voteranno i consigli locali alla prossima seduta.
+- Nel laboratorio [Rinvio](scenari/rinvio.cfg) un consiglio può riconsiderare una revoca dopo tre giorni. Il patto resta attivo durante l’attesa.
+- [Durata](docs/DURATA-IT.png) confronta dieci sere con e senza rinvio. Prova il seme 2001 al giorno 86, dopo 85 avanzamenti senza ordini.
+- Nello [studio su 32 coppie](docs/DURATA.md#italiano) le giornate di patto fuori attesa aumentano in cinque mondi e restano uguali negli altri 27. La mediana è zero. Nessuna delle due soglie è stata raggiunta.
+- Rinvio usa il formato SAO_13. La versione 0.10.0 legge fino a SAO_12. Conserva una posizione separata per riaprire le vecchie partite con quella versione.
+
 ### v0.10.0 · 29 dicembre 2026
 
 [Scarica v0.10.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.10.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf#page=45) illustra le novità alle pagine 45–48.
@@ -103,6 +113,16 @@ La campagna di Sao Madrigal e il laboratorio condividono una simulazione a giorn
 - **Verifiche.** La prova [Fabio Cruz](tests/sim_legami.cpp) segue una decisione di rientro nella stessa situazione descritta nella [guida italiana](manuali/edizione/Sao-Madrigal-IT.pdf). Il [protocollo del modello](docs/SIMULAZIONE.md) descrive i limiti degli esperimenti.
 
 ## English
+
+### v0.11.0 · 29 December 2026
+
+[Download v0.11.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.11.0) for Windows, Debian 13 or generic Linux x86-64. The [manual](manuali/edizione/Sao-Madrigal-EN.pdf#page=49) covers the new features on pages 49–52.
+
+- Open **D → Government → [Councils](docs/CONSIGLI-EN.png)** to see which pacts count towards the government tally and how local councils will vote at their next meeting.
+- In the [Review](scenari/rinvio.cfg) sandbox, a council can reconsider a revocation after three days. The pact stays in force during the wait.
+- [Duration](docs/DURATA-EN.png) compares ten evenings with and without review. Try seed 2001 on day 86 after advancing 85 days without orders.
+- In the [study of 32 paired runs](docs/DURATA.md#english), pact-days outside review increased in five worlds and stayed the same in the other 27. The median change was zero. Neither threshold was met.
+- Review uses SAO_13. Version 0.10.0 reads up to SAO_12. Keep a separate save slot to reopen older games in that version.
 
 ### v0.10.0 · 29 December 2026
 

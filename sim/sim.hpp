@@ -32,6 +32,7 @@ struct Config {
     bool provenance = false; // Provenienza, solo con legami personali
     bool mutual = false; // Mutuo aiuto
     bool hosting = false; // ospitalità volontaria, solo laboratorio con nuclei
+    bool review = false; // rinvio della revoca locale, solo in laboratorio
     bool hostLoad = false; // memoria del carico per nucleo, solo con ospitalità
     bool shifts = false; // turni di assistenza, solo laboratorio con legami
 };
@@ -42,6 +43,7 @@ struct District {
     int support, tension, services, supply, rumors, intel, damage; // 0..100, support = opposizione
     int population, displaced, curfew; // persone simulate presenti, sfollati presenti, giorni
     int strike, aid, guard, pact, bias;
+    int reviewDays = 0; // chiusure ancora da attendere prima del riesame
 };
 struct Contact {
     int person = -1; // indice in World::people
@@ -177,6 +179,25 @@ struct ResponseOutlook {
 struct Handover {
     std::array<Stats, 4> rows{}; // giorno −1, passaggio, +7, +30. Giorno zero se assente.
 };
+struct ReviewBranch {
+    int pactDays = 0, waitingDays = 0, opened = 0, upheld = 0, revoked = 0;
+    int pending = 0, pacts = 0, trust = 0, transitions = 0, civilianDays = 0;
+    bool operator==(const ReviewBranch &) const = default;
+};
+struct ReviewOutlook {
+    bool available = false;
+    int days = 0;
+    std::array<ReviewBranch, 2> branches{}; // revoca immediata, rinvio di tre giorni
+    bool operator==(const ReviewOutlook &) const = default;
+};
+struct CouncilOutlook {
+    bool available = false, pact = false, joined = false;
+    int day = 0, district = -1, support = 0, services = 0, tension = 0;
+    int initialPacts = 0, missionGains = 0, missionLosses = 0, revoked = 0;
+    int decisionPacts = 0, finalPacts = 0, trustBefore = 0, trustAfter = 0;
+    int opened = 0, upheld = 0, pending = 0; // rinvii e conferme nel periodo, aperti alla chiusura
+    bool operator==(const CouncilOutlook &) const = default;
+};
 struct GovernmentOutlook {
     bool available = false, civilian = false, palace = false, election = false, revolt = false;
     bool afterCivilian = false;
@@ -270,6 +291,8 @@ struct World {
     HostingOutlook hostingOutlook(int district) const; // gruppo degli sfollati presenti oggi
     ResponseOutlook responseOutlook(int district) const; // prossime sette chiusure su copie del laboratorio
     std::vector<Handover> handovers() const; // dal più recente, solo nella cronologia del laboratorio
+    ReviewOutlook reviewOutlook() const; // dieci sere, solo con Rinvio e nessun esame in corso
+    CouncilOutlook councilOutlook() const; // prossima seduta, solo laboratorio
     GovernmentOutlook governmentOutlook() const; // decisione di domani su copia, solo laboratorio
     ShiftOutlook shiftOutlook(int id) const; // turno di oggi, fino a sette chiusure future
     AidSummary aidSummary(int district) const;
@@ -290,6 +313,7 @@ struct World {
     std::vector<Effect> pending;
 
   private:
+    bool validReviews() const;
     bool validHosting() const;
     bool validHostLoad() const;
     bool validAid() const;
@@ -298,9 +322,9 @@ struct World {
     void event(int district, int severity, std::string it, std::string en);
     void missions();
     void advanceDay(int subject = -1, UnitForecast *forecast = nullptr, CivilForecast *civil = nullptr,
-                    GovernmentOutlook *decision = nullptr);
-    void society(int subject, UnitForecast *forecast, CivilForecast *civil);
-    void government(GovernmentOutlook *decision);
+                    GovernmentOutlook *decision = nullptr, CouncilOutlook *council = nullptr);
+    void society(int subject, UnitForecast *forecast, CivilForecast *civil, CouncilOutlook *council);
+    void government(GovernmentOutlook *decision, CouncilOutlook *council);
 };
 struct Displacement {
     int peak = 0, peakDay = 0, personDays = 0, days = 0;

@@ -65,9 +65,9 @@ foreach(i RANGE 0 2)
 endforeach()
 install(FILES scenari/carico.cfg scenari/ospitalita.cfg scenari/controllo.cfg scenari/crisi.cfg scenari/legami.cfg
               scenari/nuclei-controllo.cfg scenari/nuclei.cfg
-              scenari/turni.cfg scenari/mutuo.cfg scenari/provenienza.cfg scenari/presidi.cfg scenari/ospedale.cfg scenari/sao.cfg DESTINATION scenari)
+              scenari/turni.cfg scenari/rinvio.cfg scenari/mutuo.cfg scenari/provenienza.cfg scenari/presidi.cfg scenari/ospedale.cfg scenari/sao.cfg DESTINATION scenari)
 install(FILES docs/ESPERIMENTO.md DESTINATION docs OPTIONAL)
-install(FILES docs/SOSTEGNO.md docs/OSPITI.md docs/MEDIAZIONE.md docs/ASSISTENZA.md docs/SOLIDARIETA.md docs/NOTIZIE.md docs/AUDIO.md docs/AVVIO.md docs/DESIGN.md docs/GRAFICA.md
+install(FILES docs/DURATA.md docs/SOSTEGNO.md docs/OSPITI.md docs/MEDIAZIONE.md docs/ASSISTENZA.md docs/SOLIDARIETA.md docs/NOTIZIE.md docs/AUDIO.md docs/AVVIO.md docs/DESIGN.md docs/GRAFICA.md
               docs/SIMULAZIONE.md docs/CARTA.png docs/VEDUTE.png DESTINATION docs)
 foreach(lingua IT EN)
   install(FILES "docs/CONFRONTO-${lingua}.png" "docs/LEGAMI-${lingua}.png"
@@ -80,6 +80,9 @@ foreach(lingua IT EN)
   install(FILES "docs/MOVIMENTI-${lingua}.png" DESTINATION docs OPTIONAL)
   install(FILES "docs/RISPOSTA-${lingua}.png" DESTINATION docs OPTIONAL)
   install(FILES "docs/PASSAGGI-${lingua}.png" DESTINATION docs OPTIONAL)
+  install(FILES "docs/DURATA-${lingua}.png" DESTINATION docs OPTIONAL)
+  install(FILES "docs/RINVIO-${lingua}.png" DESTINATION docs OPTIONAL)
+  install(FILES "docs/CONSIGLI-${lingua}.png" DESTINATION docs OPTIONAL)
   install(FILES "docs/GOVERNO-${lingua}.png" DESTINATION docs OPTIONAL)
   install(FILES "docs/SOCCORSI-${lingua}.png" DESTINATION docs OPTIONAL)
   install(FILES "docs/TURNI-${lingua}.png" DESTINATION docs OPTIONAL)
@@ -95,7 +98,8 @@ install(FILES src/ui.hpp src/ui.cpp src/main.cpp src/panels.cpp src/pixel.hpp sr
               src/icone_legami.hpp src/simboli_carta.hpp DESTINATION src)
 install(FILES src/sound.cpp src/sound.hpp DESTINATION src OPTIONAL)
 install(FILES sim/sim.hpp sim/sim.cpp sim/io.cpp sim/luoghi.inc DESTINATION sim)
-install(FILES tests/sim_sostegno.cpp tests/qa_sostegno.cpp
+install(FILES tests/sim_durata.cpp tests/qa_durata.cpp
+              tests/sim_sostegno.cpp tests/qa_sostegno.cpp
               tests/qa_carico.cpp tests/sim_ospiti.cpp tests/qa_ospiti.cpp
               tests/sim_mediazione.cpp tests/qa_mediazione.cpp
               tests/sim_assistenza.cpp tests/qa_assistenza.cpp

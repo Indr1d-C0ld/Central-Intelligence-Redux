@@ -1,6 +1,6 @@
 # Central Intelligence Redux
 
-[Italiano](#italiano) · [English](#english) · [Manuale PDF di 48 pagine](manuali/edizione/Sao-Madrigal-IT.pdf) · [48-page English PDF manual](manuali/edizione/Sao-Madrigal-EN.pdf)
+[Italiano](#italiano) · [English](#english) · [Manuale PDF di 52 pagine](manuali/edizione/Sao-Madrigal-IT.pdf) · [52-page English PDF manual](manuali/edizione/Sao-Madrigal-EN.pdf)
 
 **Sao Madrigal** · Strategia politica e simulazione sociale / Political strategy and social simulation
 
@@ -71,7 +71,7 @@ Per le prove estese servono anche `python3` e `pkg-config`. Lo [script di collau
 
 **Tastiera e accessibilità.** Tab e Maiusc+Tab scorrono i comandi. Invio attiva la selezione. I pannelli fermano il tempo. I dispacci restano leggibili senza audio. Il pulsante IT/EN o il tasto L traduce anche lo storico e conserva la preferenza. L'italiano è la lingua iniziale.
 
-**Salvataggi.** Scegli una delle tre posizioni in Archivio. F5 sovrascrive quella attiva. Salva prima di chiudere o iniziare una nuova partita. L'archivio mostra la cartella dei dati, modificabile con `--data DIR`. La campagna e il laboratorio classico usano SAO_3 per conservare scenario, ordini pendenti e stato casuale. Con i legami attivi e Nuclei Off si usa SAO_5, che conserva anche contatti, fiducia, notizie e percorsi individuali. Osserva e Influenza usano SAO_6 per conservare anche i nuclei e il loro ultimo segnale. Presidi usa SAO_7. Attivando Provenienza si passa a SAO_8, anche con Presidi o Nuclei attivi. Mutuo aiuto usa SAO_9. Turni usa SAO_10 anche insieme a Mutuo aiuto. Ospitalità usa SAO_11 anche con Turni attivi. Carico usa SAO_12 e conserva il carico e l’esito di ogni nucleo. Il gioco legge tutti i formati da SAO_2 a SAO_12. La versione 0.9.0 legge fino a SAO_11. La versione 0.8.0 legge fino a SAO_10. La versione 0.6.0 legge fino a SAO_9. La versione 0.5.0 legge fino a SAO_8. La versione 0.4.0 legge fino a SAO_7. Per tenere una copia compatibile con la versione 0.2.0, salva la partita importata da SAO_4 in un’altra posizione. I salvataggi DOS sono incompatibili.
+**Salvataggi.** Scegli una delle tre posizioni in Archivio. F5 sovrascrive quella attiva. Salva prima di chiudere o iniziare una nuova partita. L'archivio mostra la cartella dei dati, modificabile con `--data DIR`. La campagna e il laboratorio classico usano SAO_3 per conservare scenario, ordini pendenti e stato casuale. Con i legami attivi e Nuclei Off si usa SAO_5, che conserva anche contatti, fiducia, notizie e percorsi individuali. Osserva e Influenza usano SAO_6 per conservare anche i nuclei e il loro ultimo segnale. Presidi usa SAO_7. Attivando Provenienza si passa a SAO_8, anche con Presidi o Nuclei attivi. Mutuo aiuto usa SAO_9. Turni usa SAO_10 anche insieme a Mutuo aiuto. Ospitalità usa SAO_11 anche con Turni attivi. Carico usa SAO_12 e conserva il carico e l’esito di ogni nucleo. Rinvio usa SAO_13 e conserva i giorni che mancano al riesame di ogni patto. Il gioco legge tutti i formati da SAO_2 a SAO_13. La versione 0.10.0 legge fino a SAO_12. La versione 0.9.0 legge fino a SAO_11. La versione 0.8.0 legge fino a SAO_10. La versione 0.6.0 legge fino a SAO_9. La versione 0.5.0 legge fino a SAO_8. La versione 0.4.0 legge fino a SAO_7. Per tenere una copia compatibile con la versione 0.2.0, salva la partita importata da SAO_4 in un’altra posizione. I salvataggi DOS sono incompatibili.
 
 ### Laboratorio
 
@@ -83,7 +83,29 @@ Scegli **Nuova → Laboratorio sandbox** per osservare l'isola senza scadenza, c
 
 Alla decisione la giunta ha il 34% di consenso e la legittimità è 28. La crisi dura da otto giorni. La parte civile ha il 66% di consenso e l’attesa è terminata, quindi il governo cambia anche con un solo patto. Alla chiusura la legittimità riparte da 58. Torna alla carta e avanza di un giorno per confrontare la previsione con il Registro. Vedi la [guida a pagina 37](manuali/edizione/Sao-Madrigal-IT.pdf#page=37).
 
-**Che cosa cambia dopo il passaggio?** Nello stesso scenario, arriva al giorno 82 senza ordini. Con **D → Passaggi** apri il ritorno della giunta al giorno 75. Scegli **Precedente** per confrontare le condizioni dell’isola prima e dopo il passaggio al governo civile del giorno 44.
+**Quando si forma un nuovo patto?** Riparti da [Turni](scenari/turni.cfg) con seme 1994 e avanza di 38 giorni senza ordini. Al giorno 39 scegli **D → Governo → Consigli**. Al giorno 40 il consiglio di Matto Hanmos può aderire spontaneamente. Non ha un patto e soddisfa tutti e tre i requisiti numerici.
+
+![Giorno 40 a Matto Hanmos. Consenso civile 69%, servizi 61, tensione 69.](docs/CONSIGLI-IT.png)
+
+Il governo conta i patti prima della seduta. Perciò alla verifica nazionale il totale è ancora zero. Dopo l’adesione la fiducia sale da 35 a 36 e la giornata si chiude con un patto. Premi **Esc** per tornare alla previsione di domani. Dal giorno 40 **Consigli** mostrerà la seduta del 50. Vedi [pagina 49](manuali/edizione/Sao-Madrigal-IT.pdf#page=49).
+
+**Un patto può sopravvivere a una crisi?** Attiva **Nuova → Laboratorio sandbox → Rinvio**. Per provare due esiti nella stessa partita, avvia [rinvio.cfg](scenari/rinvio.cfg) con seme 2001 e avanza di 62 giorni senza ordini. Scegli **D → Governo → Consigli → Rinvio**.
+
+![Sierra Compos al giorno 63. Il consiglio riesaminerà il patto al giorno 66.](docs/RINVIO-IT.png)
+
+A Sierra Compos la tensione sale da 83 a 89 e il giorno 66 il consiglio revoca il patto. Prosegui senza ordini fino al giorno 87. A Nueva Laguana la tensione è 92 ma scende a 72 entro il giorno 90. Con l’81% di consenso civile, il patto è confermato. Vedi [pagina 50](manuali/edizione/Sao-Madrigal-IT.pdf#page=50).
+
+**Il rinvio fa durare i patti?** Nello stesso [scenario](scenari/rinvio.cfg) con seme 2001 fermati al giorno 86, dopo 85 avanzamenti senza ordini. Scegli **D → Governo → Consigli → Rinvio → Durata**. Se un riesame è già in corso, attendi che si concluda prima di confrontare le regole.
+
+![Giorni 87–96. Con Rinvio si contano dieci giornate di patto, di cui tre in attesa.](docs/DURATA-IT.png)
+
+Le due copie mantengono le missioni in corso. Con revoca immediata il giorno 96 chiude senza patti e con fiducia 21. Con Rinvio resta un patto e la fiducia è 25. Prova anche dal giorno 62. Le tre giornate in più sono tutte in attesa e alla fine entrambe le copie hanno un patto. Vedi [pagina 51](manuali/edizione/Sao-Madrigal-IT.pdf#page=51).
+
+**Quanto resta oltre le tre sere di attesa?** Lo [studio su 32 coppie di partite](docs/DURATA.md) segue 120 sere consecutive senza ordini. Con Rinvio si contano 172 giornate di patto in più. Tolte le 71 in attesa, ne restano 101. Il guadagno si concentra in cinque coppie. Nelle altre 27 il conteggio fuori attesa è identico.
+
+Il criterio di gioco richiedeva almeno 16 aumenti e una mediana di almeno 10 giornate. Con cinque aumenti e mediana zero, l’obiettivo resta irraggiunto. Le due regole danno la stessa forma di governo ogni sera in tutte le coppie. Vedi [pagina 52](manuali/edizione/Sao-Madrigal-IT.pdf#page=52), il [conteggio](tests/sim_durata.cpp) e la [verifica indipendente](tests/qa_durata.cpp).
+
+**Che cosa cambia dopo il passaggio?** Riparti da [Turni](scenari/turni.cfg) con il seme 1994 e arriva al giorno 82 senza ordini. Con **D → Passaggi** apri il ritorno della giunta al giorno 75. Scegli **Precedente** per confrontare le condizioni dell’isola prima e dopo il passaggio al governo civile del giorno 44.
 
 ![Giorni 43, 44, 51 e 74. La tabella riporta governo, servizi, tensione, sfollati e legittimità.](docs/PASSAGGI-IT.png)
 
@@ -107,7 +129,7 @@ Senza nuovi ordini la previsione resta a otto. Con Mediazione o Soccorsi cominci
 
 **Legami personali.** Nella nuova partita puoi attivare questa opzione con un clic o con Tab e Invio. Il modello classico è quello iniziale. Con i legami attivi ogni abitante e ogni unità ha due contatti stabili, un vicino e un collega. I loro resoconti imperfetti e la fiducia nelle fonti possono cambiare le opinioni e la decisione di tornare a casa dopo uno sfollamento. La carta indica il modello attivo. **Valori iniziali** e **Campagna** disattivano i legami. Esc annulla le modifiche.
 
-Ci sono tredici scenari. `sao.cfg` avvia la campagna. `crisi.cfg` e `legami.cfg` differiscono soltanto per i legami personali. `controllo.cfg` e `ospedale.cfg` isolano l'effetto dei servizi a Carrillos. Per esplorare la variante a legami attivi esegui `./build/cintel --scenario scenari/legami.cfg`. Nei file personalizzati `contacts=1` richiede `sandbox=1`.
+Ci sono quattordici scenari. `sao.cfg` avvia la campagna. `crisi.cfg` e `legami.cfg` differiscono soltanto per i legami personali. `controllo.cfg` e `ospedale.cfg` isolano l'effetto dei servizi a Carrillos. Per esplorare la variante a legami attivi esegui `./build/cintel --scenario scenari/legami.cfg`. Nei file personalizzati `contacts=1` richiede `sandbox=1`.
 
 **Chi accoglie gli sfollati?** Nel laboratorio scegli Legami personali, attiva Nuclei e poi Ospitalità. Per replicare [pagina 42](manuali/edizione/Sao-Madrigal-IT.pdf#page=42) avvia [ospitalita.cfg](scenari/ospitalita.cfg) con seme 1994 e avanza di 30 giorni senza ordini. Al giorno 31 premi **D → Ospitalità → Più ospiti**.
 
@@ -367,7 +389,7 @@ Extended testing also requires `python3` and `pkg-config`. The [test script](tes
 
 **Keyboard and accessibility.** Tab and Shift+Tab cycle through controls. Enter activates the selection. Panels pause the clock. Dispatches remain readable with sound off. IT/EN or L translates past reports and saves your language preference. The default language is Italian.
 
-**Saving.** Select one of three slots in Files. F5 overwrites the active slot. Save before quitting or starting a new game. Files shows the data directory. Override it with `--data DIR`. The campaign and classic sandbox use SAO_3 to preserve the scenario, pending orders and random state. With personal ties enabled and Households Off, SAO_5 also stores contacts, trust, past reports and individual journeys. Observe and Influence use SAO_6 to preserve households and their latest signal. Deployment uses SAO_7. Enabling Origins switches to SAO_8, even with Deployment or Households active. Mutual aid uses SAO_9. Shifts uses SAO_10 even with Mutual aid enabled. Hosting uses SAO_11 even with Shifts enabled. Load uses SAO_12 to preserve household loads and outcomes. The game reads all formats from SAO_2 through SAO_12. Version 0.9.0 reads up to SAO_11. Version 0.8.0 reads up to SAO_10. Version 0.6.0 reads up to SAO_9. Version 0.5.0 reads up to SAO_8. Version 0.4.0 reads up to SAO_7. To keep a copy compatible with version 0.2.0, save an imported SAO_4 game in a different slot. DOS saves are incompatible.
+**Saving.** Select one of three slots in Files. F5 overwrites the active slot. Save before quitting or starting a new game. Files shows the data directory. Override it with `--data DIR`. The campaign and classic sandbox use SAO_3 to preserve the scenario, pending orders and random state. With personal ties enabled and Households Off, SAO_5 also stores contacts, trust, past reports and individual journeys. Observe and Influence use SAO_6 to preserve households and their latest signal. Deployment uses SAO_7. Enabling Origins switches to SAO_8, even with Deployment or Households active. Mutual aid uses SAO_9. Shifts uses SAO_10 even with Mutual aid enabled. Hosting uses SAO_11 even with Shifts enabled. Load uses SAO_12 to preserve household loads and outcomes. Review uses SAO_13 and stores the number of days until each pact is reviewed. The game reads all formats from SAO_2 through SAO_13. Version 0.10.0 reads up to SAO_12. Version 0.9.0 reads up to SAO_11. Version 0.8.0 reads up to SAO_10. Version 0.6.0 reads up to SAO_9. Version 0.5.0 reads up to SAO_8. Version 0.4.0 reads up to SAO_7. To keep a copy compatible with version 0.2.0, save an imported SAO_4 game in a different slot. DOS saves are incompatible.
 
 ### Sandbox
 
@@ -379,7 +401,29 @@ Select **New → Sandbox laboratory** to observe the island with exact local dat
 
 At decision time the junta has 34% support and legitimacy stands at 28. The crisis has lasted eight days. With 66% civil support and the waiting period over, power changes hands even with a single pact. Legitimacy resets to 58 at the end of the day. Return to the map and advance one day to check the forecast against the Log. See [page 37 of the guide](manuali/edizione/Sao-Madrigal-EN.pdf#page=37).
 
-**What changes after a handover?** Continue the same game to day 82 without issuing orders. **D → Handovers** opens the junta’s return on day 75. Select **Older** to compare conditions before and after the shift to civilian government on day 44.
+**When does a council join?** Restart [Shifts](scenari/turni.cfg) with seed 1994 and advance 38 days without orders. On day 39 choose **D → Government → Councils**. On day 40 the council of Matto Hanmos can join voluntarily. It has no pact and meets all three numerical requirements.
+
+![Day 40 in Matto Hanmos. Civil support 69%, services 61, tension 69.](docs/CONSIGLI-EN.png)
+
+The government counts pacts before the meeting, so the national decision still uses zero. When the council joins, trust rises from 35 to 36. The day ends with one pact. Press **Esc** to return to tomorrow’s forecast. On day 40 **Councils** will show the day 50 meeting. See [page 49](manuali/edizione/Sao-Madrigal-EN.pdf#page=49).
+
+**Can a pact survive a crisis?** Enable **New → Sandbox laboratory → Review**. To see two outcomes in one game, run [rinvio.cfg](scenari/rinvio.cfg) with seed 2001 and advance 62 days without orders. Choose **D → Government → Councils → Review**.
+
+![Sierra Compos on day 63. The council will review the pact on day 66.](docs/RINVIO-EN.png)
+
+In Sierra Compos tension rises from 83 to 89 and the council revokes the pact on day 66. Continue without orders until day 87. In Nueva Laguana tension is 92 but falls to 72 by day 90. With 81% civil support the council upholds the pact. See [page 50](manuali/edizione/Sao-Madrigal-EN.pdf#page=50).
+
+**Does review keep pacts in force?** Use the same [scenario](scenari/rinvio.cfg) with seed 2001. Stop on day 86 after advancing 85 days without orders. Choose **D → Government → Councils → Review → Duration**. If a review is already open, wait until it ends before comparing rules.
+
+![Days 87–96. Review gives ten pact-days, including three under review.](docs/DURATA-EN.png)
+
+Both copies keep pending missions. With immediate revocation, day 96 ends with no pacts and 21 trust. With review, one pact survives and trust is 25. Try starting on day 62 as well. All three extra pact-days are spent waiting and both copies end with one pact. See [page 51](manuali/edizione/Sao-Madrigal-EN.pdf#page=51).
+
+**How much of the gain survives the wait?** The [study of 32 paired games](docs/DURATA.md) follows 120 consecutive evenings without orders. Review adds 172 pact-days. After deducting 71 days under review, 101 remain. Five pairs account for the entire increase. In the other 27, pact-days outside review are unchanged.
+
+The design target required at least 16 increases and a median gain of at least 10 days. Five increases and a median of zero fell short. Both rules produced the same form of government every evening in every pair. See [page 52](manuali/edizione/Sao-Madrigal-EN.pdf#page=52), the [counter](tests/sim_durata.cpp) and the [independent check](tests/qa_durata.cpp).
+
+**What changes after a handover?** Restart [Shifts](scenari/turni.cfg) with seed 1994 and advance to day 82 without issuing orders. **D → Handovers** opens the junta’s return on day 75. Select **Older** to compare conditions before and after the shift to civilian government on day 44.
 
 ![Days 43, 44, 51 and 74. The table shows government, services, tension, displaced people and legitimacy.](docs/PASSAGGI-EN.png)
 
@@ -403,7 +447,7 @@ With no new orders the forecast stays at eight. With Mediation or Relief, 16 new
 
 **Personal ties.** Click this option in New Game or use Tab and Enter. Classic mode is the default. With ties enabled, each resident and unit has two persistent contacts, a neighbour and a co-worker. Their imperfect reports and the trust placed in each source can shape opinions and decisions to return home after displacement. The map shows the active model. **Defaults** and **Campaign** turn ties off. Esc discards changes.
 
-There are thirteen scenarios. `sao.cfg` starts the campaign. `crisi.cfg` and `legami.cfg` differ only in personal ties. `controllo.cfg` and `ospedale.cfg` isolate the effect of services in Carrillos. Run `./build/cintel --scenario scenari/legami.cfg` to explore personal ties. In custom files, `contacts=1` requires `sandbox=1`.
+There are fourteen scenarios. `sao.cfg` starts the campaign. `crisi.cfg` and `legami.cfg` differ only in personal ties. `controllo.cfg` and `ospedale.cfg` isolate the effect of services in Carrillos. Run `./build/cintel --scenario scenari/legami.cfg` to explore personal ties. In custom files, `contacts=1` requires `sandbox=1`.
 
 **Who hosts displaced people?** In the sandbox enable Personal ties, Households and Hosting. To replay [page 42](manuali/edizione/Sao-Madrigal-EN.pdf#page=42), start [ospitalita.cfg](scenari/ospitalita.cfg) with seed 1994 and advance 30 days without orders. On day 31 press **D → Hosting → Most guests**.
 

@@ -292,7 +292,9 @@ void UI::testRun(const fs::path &gallery) {
     const bool previousContacts = world.config.contacts;
     press("setup");
     press("defaults");
-    check(setup.sandbox && !setup.contacts && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts && !setup.hosting && !setup.hostLoad, "sandbox defaults");
+    check(setup.sandbox && !setup.review && !setup.contacts && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts && !setup.hosting && !setup.hostLoad, "sandbox defaults");
+    press("review");
+    check(setup.review && !setup.contacts, "independent review");
     press("coordination");
     check(setup.coordination && !setup.contacts && !setup.households, "independent deployment");
     draw();
@@ -332,7 +334,7 @@ void UI::testRun(const fs::path &gallery) {
     press("hosting");
     press("hostLoad");
     press("campaign");
-    check(!setup.contacts && !setup.households && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts && !setup.hosting && !setup.hostLoad, "campaign defaults");
+    check(!setup.review && !setup.contacts && !setup.households && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts && !setup.hosting && !setup.hostLoad, "campaign defaults");
     press("sandbox");
     press("contacts");
     press("households");
@@ -365,6 +367,8 @@ void UI::testRun(const fs::path &gallery) {
     check(focus >= 0 && buttons.at(focus).id == "contacts", "keyboard contacts");
     key(SDLK_RETURN);
     check(setup.contacts, "confirm contacts");
+    if (initialConfig.review)
+        press("review");
     if (initialConfig.shifts)
         press("shifts");
     if (initialConfig.mutual)
@@ -389,22 +393,28 @@ void UI::testRun(const fs::path &gallery) {
     key(SDLK_F5);
     string version;
     std::ifstream(data / "partita2.sav") >> version;
-    check(version == (initialConfig.hostLoad ? "SAO_12" : initialConfig.hosting ? "SAO_11" : initialConfig.shifts ? "SAO_10" : initialConfig.mutual ? "SAO_9" : initialConfig.provenance ? "SAO_8" : initialConfig.coordination ? "SAO_7" : initialConfig.households ? "SAO_6" : "SAO_5"),
+    check(version == (initialConfig.review ? "SAO_13" : initialConfig.hostLoad ? "SAO_12" : initialConfig.hosting ? "SAO_11" : initialConfig.shifts ? "SAO_10" : initialConfig.mutual ? "SAO_9" : initialConfig.provenance ? "SAO_8" : initialConfig.coordination ? "SAO_7" : initialConfig.households ? "SAO_6" : "SAO_5"),
           "contacts save");
     press("setup");
     press("campaign");
     draw();
-    check(!setup.contacts && !setup.sandbox &&
+    check(!setup.review && !setup.contacts && !setup.sandbox &&
               std::none_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "contacts"; }),
           "campaign selection");
     press("start");
     press("continue");
     check(!world.config.contacts && !world.config.sandbox, "campaign reset");
+    key(SDLK_D);
+    draw();
+    check(std::none_of(buttons.begin(), buttons.end(), [](const auto &b) {
+        return b.id == "government" || b.id == "councils" || b.id == "reviewList";
+    }), "no council forecast during campaign");
+    key(SDLK_ESCAPE);
     key(SDLK_L);
     key(SDLK_F9);
     check(world.day == saved.day && world.config.contacts && world.english != saved.english &&
               world.config.coordination == initialConfig.coordination &&
-              world.config.hosting == initialConfig.hosting && world.config.hostLoad == initialConfig.hostLoad &&
+              world.config.review == initialConfig.review && world.config.hosting == initialConfig.hosting && world.config.hostLoad == initialConfig.hostLoad &&
               world.config.shifts == initialConfig.shifts &&
               world.config.mutual == initialConfig.mutual &&
               world.config.provenance == initialConfig.provenance &&
@@ -431,6 +441,103 @@ void UI::testRun(const fs::path &gallery) {
     }
     key(SDLK_L);
     slot = 1;
+    if (initialConfig.review) {
+        // Il primo rinvio di Sierra Compos è osservabile nello scenario
+        // Rinvio al G63 con seme 2001. I due archivi precedenti rimangono
+        // legati al seme richiesto dall'utente, anche con varianti combinate.
+        const auto prior = world;
+        auto sample = initialConfig;
+        sample.seed = 2001;
+        world = World(sample);
+        world.advance(62);
+        const auto held = world.districts;
+        const auto rng = world.rng;
+        const auto ordinati = world.pending.size();
+        dist = 0;
+        key(SDLK_D);
+        press("government");
+        press("councils");
+        const auto meeting = councils;
+        draw();
+        for (size_t i = 0; i < buttons.size(); ++i) {
+            key(SDLK_TAB);
+            if (buttons.at(focus).id == "reviewList")
+                break;
+        }
+        check(focus >= 0 && buttons.at(focus).id == "reviewList", "review keyboard");
+        key(SDLK_RETURN);
+        shot("34-rinvio");
+        check(showReview && meeting.day == 70, "review meeting");
+        auto durationOffered = [&]() {
+            draw();
+            return std::any_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "duration"; });
+        };
+        check(durationOffered() == reviews.empty(), "duration eligibility");
+        key(SDLK_L);
+        draw();
+        key(SDLK_L);
+        key(SDLK_ESCAPE);
+        check(!showReview && showCouncils && councils == meeting, "review escape");
+        press("reviewList");
+        press("reviewBack");
+        check(!showReview && showCouncils && world.day == 63 && world.rng == rng &&
+              world.pending.size() == ordinati, "review isolation");
+        press("reviewList");
+        slot = 3;
+        key(SDLK_F5);
+        std::ifstream(data / "partita3.sav") >> version;
+        check(version == "SAO_13", "review archive");
+        key(SDLK_L);
+        key(SDLK_F9);
+        check(!showReview && page == Page::Map && world.config.review && world.day == 63 &&
+              world.rng == rng && world.councilOutlook() == meeting, "review resume");
+        for (size_t i = 0; i < held.size(); ++i)
+            check(held[i].reviewDays == world.districts[i].reviewDays, "review deadlines");
+        key(SDLK_L);
+        slot = 1;
+        // La simulazione riparte dalla terza posizione appena caricata.
+        // Il file conserva il G63 mentre a video si arriva al G86.
+        world.advance(23);
+        const auto rng86 = world.rng;
+        const auto total86 = world.budget;
+        const auto orders86 = world.pending.size();
+        key(SDLK_D);
+        press("government");
+        press("councils");
+        const auto meeting90 = councils;
+        press("reviewList");
+        check(durationOffered() == reviews.empty(), "duration gate");
+        if (reviews.empty()) {
+            for (size_t i = 0; i < buttons.size(); ++i) {
+                key(SDLK_TAB);
+                if (buttons.at(focus).id == "duration")
+                    break;
+            }
+            check(focus >= 0 && buttons.at(focus).id == "duration", "duration keyboard");
+            key(SDLK_RETURN);
+            shot("35-durata");
+            check(showDuration && duration.available && duration.days == 10, "duration forecast");
+            const auto outlook86 = duration;
+            key(SDLK_L);
+            draw();
+            key(SDLK_L);
+            key(SDLK_ESCAPE);
+            check(!showDuration && showReview && duration == outlook86, "duration escape");
+            press("duration");
+            press("durationBack");
+            check(!showDuration && showReview && duration == outlook86, "duration return");
+        } else {
+            // Le combinazioni personalizzate possono avere patti in esame al G86.
+            shot("35-durata");
+        }
+        check(world.day == 86 && world.config.review && world.rng == rng86 && councils == meeting90 &&
+              world.budget == total86 && world.pending.size() == orders86, "duration isolation");
+        press("reviewBack");
+        press("councilsBack");
+        press("gback");
+        press("continue");
+        world = prior;
+    }
     // Si riparte dallo scenario senza impartire ordini. Con legami.cfg
     // il secondo nome di Los Verado al giorno 61 è Fabio Cruz.
     if (initialConfig.contacts) {
@@ -508,7 +615,35 @@ void UI::testRun(const fs::path &gallery) {
             key(SDLK_ESCAPE);
             check(page == Page::Map && world.rng == before, "shifts read only");
             world = World(initialConfig);
-            world.advance(42);
+            world.advance(38);
+            dist = 0;
+            const auto rng39 = world.rng;
+            key(SDLK_D);
+            press("government");
+            press("councils");
+            shot("33-consigli");
+            check(showCouncils && councils.day == 40, "council meeting");
+            check(std::any_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "reviewList"; }) ==
+                  initialConfig.review, "review access");
+            const auto meeting = councils;
+            key(SDLK_L);
+            draw();
+            key(SDLK_L);
+            check(councils == meeting && world.rng == rng39 && world.day == 39, "council translation");
+            key(SDLK_ESCAPE);
+            check(!showCouncils && showGovernment && government.day == 40, "council escape");
+            press("gback");
+            press("continue");
+            // Dal giorno stesso della seduta si attende quella successiva.
+            world.advance(1);
+            key(SDLK_D);
+            press("government");
+            press("councils");
+            check(showCouncils && councils.day == 50 && government.day == 41, "council calendar");
+            press("councilsBack");
+            press("gback");
+            press("continue");
+            world.advance(3);
             const auto prior = world.rng;
             const int funds = world.budget, oldLayer = layer;
             const auto orders = world.pending.size();
@@ -525,6 +660,10 @@ void UI::testRun(const fs::path &gallery) {
             shot("24-governo");
             check(showGovernment && government.day == 44, "government forecast");
             const auto forecast44 = government;
+            press("councils");
+            check(showCouncils && councils.day == 50, "next council");
+            press("councilsBack");
+            check(!showCouncils && showGovernment && government == forecast44, "council back");
             key(SDLK_L);
             draw();
             check(forecast44 == government, "government translation");

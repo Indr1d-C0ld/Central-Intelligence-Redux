@@ -13,6 +13,10 @@ namespace ci {
 namespace {
 using std::string;
 namespace fs = std::filesystem;
+template <class Archive, class W> void reviewFields(Archive &f, W &w) {
+    for (auto &d : w.districts)
+        f.line(d.reviewDays);
+}
 template <class Archive, class W> void aidFields(Archive &f, W &w) {
     for (auto &p : w.people)
         f.line(p.aidPartner, p.aidDelta, p.aidBefore, p.aidGiven, p.aidReceived);
@@ -66,7 +70,7 @@ bool valid(const Config &c, bool complete = true) {
         return false;
     if (complete && (c.provenance || c.mutual || c.shifts) && !c.contacts)
         return false;
-    if (complete && (c.contacts || c.coordination) && !c.sandbox)
+    if (complete && (c.contacts || c.coordination || c.review) && !c.sandbox)
         return false;
     for (auto &d : c.local)
         for (int v : {d.support, d.services, d.rumors, d.supply, d.tension})
@@ -446,6 +450,8 @@ bool readConfig(const string &path, Config &config, string &error) {
             c.sandbox = n;
         else if (key == "contacts" && n <= 1)
             c.contacts = n;
+        else if (key == "review" && n <= 1)
+            c.review = n != 0;
         else if (key == "host_load" && n <= 1)
             c.hostLoad = n != 0;
         else if (key == "hosting" && n <= 1)
@@ -481,6 +487,8 @@ bool readConfig(const string &path, Config &config, string &error) {
     }
     if (in.bad() || keys.empty())
         return fail("Scenario illeggibile", "Unreadable scenario");
+    if (c.review && !c.sandbox)
+        return fail("Il rinvio richiede il laboratorio", "Review requires the sandbox");
     if (c.hostLoad && !c.hosting)
         return fail("Carico richiede ospitalità", "Load requires hosting");
     if (c.hosting && (!c.households || !c.contacts || !c.sandbox))
@@ -507,14 +515,18 @@ bool readConfig(const string &path, Config &config, string &error) {
     return true;
 }
 bool World::save(const string &path) const {
-    if (!valid(config) || ((config.contacts || config.coordination) && !sane(*this)) || !validHouseholds() ||
+    if (!valid(config) || ((config.contacts || config.coordination || config.review) && !sane(*this)) ||
+        !validReviews() || !validHouseholds() ||
         !validAid() || !validHosting() || !validHostLoad() || !validShifts(*this))
         return false;
     Writer f;
     configFields(f, config);
     // SAO_7 dichiara indipendentemente i tre modelli. Le posizioni
     // district e previous sono già conservate nei campi di ciascuna persona.
-    if (config.hostLoad)
+    if (config.review)
+        f.line(config.review, config.hostLoad, config.hosting, config.shifts, config.mutual,
+               config.provenance, config.coordination, config.contacts, config.households);
+    else if (config.hostLoad)
         f.line(config.hostLoad, config.hosting, config.shifts, config.mutual, config.provenance,
                config.coordination, config.contacts, config.households);
     else if (config.hosting)
@@ -550,8 +562,10 @@ bool World::save(const string &path) const {
         hostingFields(f, *this);
     if (config.hostLoad)
         loadFields(f, *this);
+    if (config.review)
+        reviewFields(f, *this);
     auto data = f.stream.str();
-    const char *version = config.hostLoad ? "SAO_12 " : config.hosting ? "SAO_11 " : config.shifts ? "SAO_10 " : config.mutual ? "SAO_9 " : config.provenance ? "SAO_8 " : config.coordination ? "SAO_7 " : config.households ? "SAO_6 "
+    const char *version = config.review ? "SAO_13 " : config.hostLoad ? "SAO_12 " : config.hosting ? "SAO_11 " : config.shifts ? "SAO_10 " : config.mutual ? "SAO_9 " : config.provenance ? "SAO_8 " : config.coordination ? "SAO_7 " : config.households ? "SAO_6 "
                            : config.contacts ? "SAO_5 " : "SAO_3 ";
     return writeFile(path, version + std::to_string(check(data)) + "\n" + data);
 }
@@ -566,18 +580,24 @@ bool World::load(const string &path) {
         if (!std::getline(file, magic))
             return false;
         string data((std::istreambuf_iterator<char>(file)), {});
+        const bool review = magic.starts_with("SAO_13 ");
         const bool hostLoad = magic.starts_with("SAO_12 ");
         const bool hosting = magic.starts_with("SAO_11 ");
-        const bool twoDigits = hostLoad || hosting || magic.starts_with("SAO_10 ");
+        const bool twoDigits = review || hostLoad || hosting || magic.starts_with("SAO_10 ");
         if (file.bad() || magic.size() < 7 || !magic.starts_with("SAO_") ||
             (!twoDigits && (magic[4] < '2' || magic[4] > '9' || magic[5] != ' ')) ||
             magic.substr(twoDigits ? 7 : 6) != std::to_string(check(data)))
             return false;
-        const int version = hostLoad ? 12 : hosting ? 11 : twoDigits ? 10 : magic[4] - '0';
+        const int version = review ? 13 : hostLoad ? 12 : hosting ? 11 : twoDigits ? 10 : magic[4] - '0';
         Reader f(data);
         Config c;
         configFields(f, c, version >= 3);
-        if (version == 12) {
+        if (version == 13) {
+            f.line(c.review, c.hostLoad, c.hosting, c.shifts, c.mutual, c.provenance,
+                   c.coordination, c.contacts, c.households);
+            if (!c.review)
+                return false;
+        } else if (version == 12) {
             f.line(c.hostLoad, c.hosting, c.shifts, c.mutual, c.provenance, c.coordination,
                    c.contacts, c.households);
             if (!c.hostLoad)
@@ -649,8 +669,11 @@ bool World::load(const string &path) {
             hostingFields(f, candidate);
         if (c.hostLoad)
             loadFields(f, candidate);
+        if (c.review)
+            reviewFields(f, candidate);
         f.stream >> std::ws;
-        if (!f.stream.eof() || !sane(candidate) || !candidate.validHouseholds() ||
+        if (!f.stream.eof() || !sane(candidate) || !candidate.validReviews() ||
+            !candidate.validHouseholds() ||
             !candidate.validAid() || !candidate.validHosting() || !candidate.validHostLoad() || !validShifts(candidate))
             return false;
         // Anche gli archivi precedenti riportano il saldo effettivo della giornata

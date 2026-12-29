@@ -107,6 +107,16 @@ struct UI : Pixels {
     std::vector<ci::Handover> handovers;
     void handoversPanel();
     void stepHandover(int delta);
+    bool showDuration = false;
+    ci::ReviewOutlook duration;
+    void durationPanel();
+    bool showReview = false;
+    int reviewPage = 0;
+    std::vector<int> reviews;
+    void reviewPanel();
+    bool showCouncils = false;
+    ci::CouncilOutlook councils;
+    void councilsPanel();
     bool showGovernment = false;
     ci::GovernmentOutlook government;
     void governmentPanel();
@@ -167,7 +177,7 @@ struct UI : Pixels {
         speed = 0;
         subject = -1;
         orderFromSupport = showSupport = showLoad = showReturns = showHostRelief = showHosting = false;
-        showFlows = showResponse = showHandovers = showGovernment = false;
+        showFlows = showResponse = showHandovers = showDuration = showReview = showCouncils = showGovernment = false;
         showRelief = showShifts = showWorkforce = false;
         workOrigin = -1;
         showRequests = false;

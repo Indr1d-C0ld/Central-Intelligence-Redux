@@ -1,6 +1,6 @@
 # Sao Madrigal · Progetto di gioco
 
-L'edizione nativa scrive salvataggi nei formati SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10, SAO_11 e SAO_12. Il formato dipende dalle [opzioni attive](SIMULAZIONE.md). I dati di campagna provengono dal disco fornito. I numeri del modello sono parametri ludici. La simulazione permette di confrontare ipotesi all'interno dello stesso sistema di regole.
+L'edizione nativa scrive salvataggi nei formati SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10, SAO_11, SAO_12 e SAO_13. Il formato dipende dalle [opzioni attive](SIMULAZIONE.md). I dati di campagna provengono dal disco fornito. I numeri del modello sono parametri ludici. La simulazione permette di confrontare ipotesi all'interno dello stesso sistema di regole.
 
 ## Il mandato
 
@@ -671,3 +671,92 @@ Al giorno 36 con i soccorsi il nucleo 122 di Ana Carro è libero. Dei 15 sfollat
 [La previsione](SIMULAZIONE.md#sostegno) confronta due copie dello stesso mondo per una decisione nel gioco. L’ordine può fallire. La composizione della popolazione e la sequenza successiva degli eventi possono cambiare. Il risultato di una partita non misura l’efficacia dei soccorsi in generale.
 
 **Support.** Count resident households and the displaced people actually present each evening. In Iguala, seed 1994, days 32–38, relief raises blocked offers from 43 to 56 household-days. Days without a host fall from 80 to 78 of 120 displaced person-days. On day 36 one eligible household is free. Ten of the 15 displaced people without hosts are resting. Each of the remaining five has need below 45. On day 38 without relief, zero offers are blocked because no household has an eligible member.
+
+## Consigli
+
+Un consiglio può unirsi autonomamente alla coalizione. Ogni dieci giorni viene esaminato un solo centro dell’isola. La scelta del centro dipende dal giorno e dal seme. Un centro idoneo può quindi attendere a lungo prima di essere esaminato. La seduta richiede insieme quattro condizioni.
+
+| Requisito | Ammissione | Esempio di esclusione |
+|---|---|---|
+| Patto locale | Assente | Patto già in vigore |
+| Consenso civile | Almeno 62% | 61% |
+| Servizi | Da 29 in su | 28 |
+| Tensione | Fino a 71 | 72 |
+
+### Una seduta a Matto Hanmos
+
+Avviare [Turni](../scenari/turni.cfg), seme 1994, e lasciare passare 38 giorni senza ordini. Nel laboratorio scegliere **D → Governo → Consigli**. Al giorno 39 le due previsioni guardano entrambe al 40. Il centro selezionato, Matto Hanmos, ha consenso civile al 69%, servizi a 61, tensione a 69 e nessun patto. Il consiglio aderisce. La fiducia sale da 35 a 36. La verifica nazionale usa la fotografia dei patti scattata poco prima e ne conta zero. Alla chiusura risulta un patto.
+
+Avanzando di un giorno, Governo guarda al 41 e Consigli al 50. A Santa Helena i servizi a 33 superano la soglia ma il consenso è al 40% e la tensione a 80. Anche portando una sola di queste due grandezze entro i limiti, a parità di tutto il resto l’altra impedirebbe l’adesione. Un ordine può cambiare anche altri indicatori. Tornare a Consigli dopo la conferma per leggere la nuova previsione.
+
+### Controllo di sviluppo
+
+Per i semi 1994–2001 dello stesso scenario, senza nuovi ordini, le prime dodici sedute di ciascun mondo danno 96 osservazioni. Si registrano 11 adesioni e 47 sedute con almeno due condizioni sfavorevoli. Le esclusioni per requisito sono sovrapposte. Due centri hanno già un patto alla seduta, 76 hanno consenso troppo basso, 7 servizi insufficienti e 55 tensione troppo alta. Gli intervalli osservati partono dai giorni 1, 11, 21 fino a 111. In questi intervalli si verificano anche sei revoche locali nell’isola. Il conteggio esclude i passaggi tra la seduta e l’avvio della finestra successiva.
+
+La [previsione](SIMULAZIONE.md#consigli) conserva gli impegni presi. La lettura non fa avanzare il gioco e i dati completi restano riservati al laboratorio. La frequenza nei mondi di sviluppo descrive soltanto questi casi.
+
+**Councils.** One district is considered every ten days. It can join if there is no pact, civil support is at least 62%, services exceed 28 and tension is below 72. At Matto Hanmos on day 40 the new pact counts at the close. The national snapshot still has zero pacts while trust increases from 35 to 36. On day 50 Santa Helena misses both the support and tension requirements. In 96 development meetings there are 11 accessions and 47 cases with multiple unmet conditions.
+
+## Rinvio
+
+**Ipotesi di gioco.** Una crisi passeggera può lasciare intatta un’alleanza se il consiglio dispone di tempo per riesaminarla. Tre chiusure consentono di osservare un cambiamento prima della verifica e sono meno di un ciclo di dieci giorni fra sedute. Il patto continua a valere nel frattempo. Il rinvio è automatico. Se la crisi persiste, il consiglio revoca senza estrarre una seconda volta la probabilità di crisi. Una conferma conserva il patto senza dare punti di fiducia.
+
+[Rinvio](../scenari/rinvio.cfg) aggiunge solo `review=1` al controllo [Turni](../scenari/turni.cfg). In Nuova partita l’opzione richiede il laboratorio. La consultazione passa da **D → Governo → Consigli → Rinvio**. Il pannello mostra cause attuali e data del riesame. Consigli o Esc torna alla previsione fino alla prossima seduta. [Regole e salvataggi](SIMULAZIONE.md#rinvio).
+
+### Due esiti nel seme 2001
+
+- Al giorno 63 Sierra Compos ha tensione 83 e consenso 36%. Il patto rimane in vigore per le chiusure 63, 64 e 65. Al giorno 66 la tensione è ancora 89 e il consiglio revoca. La fiducia passa da 41 a 25. Due punti dipendono dalla revoca e altri quattordici dal ritorno della giunta nella stessa giornata.
+- A Nueva Laguana la tensione passa da 92 al giorno 87 a 72 al giorno 90. Il consenso al riesame è 81%. Il consiglio conferma e la fiducia rimane a 25. Per conservare un patto valgono i requisiti del riesame. L’adesione spontanea richiederebbe tensione strettamente inferiore a 72.
+
+### Misure di sviluppo
+
+Senza ordini, sommare i patti attivi alla fine di ogni giorno dal 2 al 121. Un patto in vigore per dieci sere conta dieci giornate. Il conteggio include quelle in attesa di riesame. La seconda misura è il totale dei patti alla sola chiusura del giorno 121.
+
+| Seme | Giornate Turni | Giornate Rinvio | Nuovi rinvii | Conferme | Patti finali Turni / Rinvio |
+|---|---:|---:|---:|---:|---:|
+| 1994 | 82 | 82 | 0 | 0 | 1 / 1 |
+| 1995 | 131 | 134 | 1 | 0 | 1 / 1 |
+| 1996 | 0 | 0 | 0 | 0 | 0 / 0 |
+| 1997 | 97 | 100 | 1 | 0 | 1 / 1 |
+| 1998 | 58 | 61 | 1 | 0 | 1 / 1 |
+| 1999 | 46 | 49 | 1 | 0 | 0 / 0 |
+| 2000 | 92 | 92 | 0 | 0 | 1 / 1 |
+| 2001 | 120 | 158 | 2 | 1 | 0 / 1 |
+| Totale | 626 | 676 | 6 | 1 | 5 / 6 |
+
+Cinque rinvii su sei si concludono con una revoca. In quattro mondi il conteggio cresce di tre giornate senza differenze nei patti finali. Il seme 2001 spiega 38 delle 50 giornate aggiuntive e l’unico scarto finale. Il numero di cambi di governo coincide in ciascuna coppia. Una durata maggiore incorpora direttamente l’attesa prevista dalle regole. Queste otto coppie di sviluppo non dimostrano un rafforzamento generalizzato delle alleanze.
+
+**Review.** The design hypothesis is that waiting three days can let a temporary crisis pass while the pact remains active. A persistent crisis triggers revocation without another draw. Across eight development seeds without orders, counts over days 2–121 rise from 626 to 676 active pact-days. Five of six reviews end in revocation. Seed 2001 alone accounts for 38 extra pact-days and the only difference at day 121. Counting the waiting period increases duration by construction. These examples do not establish a general improvement.
+
+## Durata
+
+**Il patto supera la crisi o resta attivo soltanto durante l’attesa?** Nel laboratorio con Rinvio la scheda Durata confronta la revoca immediata con il riesame dopo tre giorni. Si parte dalla stessa partita. Un rinvio già aperto impedisce il confronto, perché la scelta immediata avrebbe dovuto avvenire in passato. Una volta concluso il riesame si può confrontare di nuovo il futuro.
+
+La finestra di dieci sere copre una seduta ordinaria dei consigli e lascia spazio per un riesame iniziato abbastanza presto. Una finestra avviata a ridosso del limite del calendario può essere più breve. I patti in esame contano fra quelli attivi. Per capire se una differenza dura oltre il riesame, leggere anche i patti attivi all’ultima chiusura e quanti di questi sono ancora in esame.
+
+### Due partenze dallo stesso mondo
+
+Avviare [Rinvio](../scenari/rinvio.cfg) con seme 2001 e avanzare senza ordini. Scegliere **D → Governo → Consigli → Rinvio → Durata**. Le celle indicano prima la revoca immediata, poi il rinvio. La differenza nell’interfaccia sottrae la prima dalla seconda.
+
+| Misura | Dal giorno 62, sere 63–72 | Dal giorno 86, sere 87–96 |
+|---|---:|---:|
+| Giornate di patto | 10 / 13 | 0 / 10 |
+| Di cui in attesa | 0 / 3 | 0 / 3 |
+| Rinvii aperti | 0 / 1 | 0 / 1 |
+| Patti confermati | 0 / 0 | 0 / 1 |
+| Revoche locali | 1 / 1 | 1 / 0 |
+| Passaggi di governo | 1 / 1 | 0 / 0 |
+| Sere con governo civile | 3 / 3 | 0 / 0 |
+| Patti all’ultima chiusura | 1 / 1 | 0 / 1 |
+| Di cui in esame | 0 / 0 | 0 / 0 |
+| Fiducia all’ultima chiusura | 25 / 25 | 21 / 25 |
+
+Al giorno 62 le tre giornate aggiuntive sono esattamente quelle di attesa a Sierra Compos. La revoca slitta dal giorno 63 al 66. La finestra contiene lo stesso numero di passaggi di governo e finisce con lo stesso numero di patti.
+
+Al giorno 86 il patto di Nueva Laguana resta attivo nelle tre sere di attesa, dal giorno 87 all’89, e in altre sette dopo la conferma, dal 90 al 96. La fiducia finale differisce di quattro punti. Due derivano dalla revoca immediata e altri due dalla penalità al giorno 90 per l’assenza di patti alla verifica nazionale. La conferma da sola non assegna fiducia.
+
+### Verifiche di sviluppo
+
+Fra 112 partenze programmate su otto semi, due cadono durante un’attesa. In 101 delle 110 coppie valide le giornate di patto coincidono. In nove aumentano con il rinvio. Solo tre mostrano anche un patto in più alla fine. In una di queste il riesame è ancora aperto. Le altre due osservano la medesima conferma di Nueva Laguana da date diverse. Le finestre sovrapposte possono quindi duplicare un episodio. Sono [prove funzionali](SIMULAZIONE.md#durata), senza una stima generale dell’efficacia del rinvio.
+
+**Duration.** The ten-evening horizon covers one regular council meeting unless the calendar ends earlier. Waiting days already count towards active pact-days. In seed 2001 starting on day 62 all three extra pact-days are waiting days, with one pact left under either rule. Starting on day 86, the pact remains active for three waiting days and seven days after confirmation. The closing difference in trust also includes the day 90 penalty for having no pacts. Overlapping windows can count the same episode twice.

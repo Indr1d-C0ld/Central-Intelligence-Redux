@@ -153,6 +153,16 @@ cmp qa/prove/ci52c/qa/isola.csv qa/prove/ci52c/modello/isola.csv
 cp qa/prove/ci52c/qa/sostegno.csv qa/esiti/sostegno.csv
 cp qa/prove/ci52c/qa/isola.csv qa/esiti/sostegno-isola.csv
 echo "Sostegno ai nuclei, 64 alternative e 64 letture nazionali coincidenti." | tee qa/esiti/sostegno.txt
+# CI-57C. Campione riservato. Conservare separati i risultati di studio e sviluppo.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_durata.cpp qa/build/libmodello.a -o qa/durata
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/sim_durata.cpp qa/build/libmodello.a -o qa/sim_durata
+qa/durata qa/prove/ci57c/qa
+qa/sim_durata qa/prove/ci57c/modello
+cmp qa/prove/ci57c/qa/durata.csv qa/prove/ci57c/modello/durata.csv
+cmp qa/prove/ci57c/qa/isola.csv qa/prove/ci57c/modello/isola.csv
+cp qa/prove/ci57c/qa/durata.csv qa/esiti/durata.csv
+cp qa/prove/ci57c/qa/isola.csv qa/esiti/durata-isola.csv
+echo "Durata dei patti, 64 partite e 7680 chiusure coincidenti." | tee qa/esiti/durata.txt
 export SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy CINTEL_VOLUME=70
 for lingua in it en; do
     galleria="qa/prove/ci31c/galleria-$lingua"

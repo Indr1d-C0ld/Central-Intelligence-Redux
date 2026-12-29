@@ -102,6 +102,12 @@ void UI::key(SDL_Keycode k) {
             showResponse = false;
         else if (page == Page::Brief && showHandovers)
             showHandovers = false;
+        else if (page == Page::Brief && showDuration)
+            showDuration = false;
+        else if (page == Page::Brief && showReview)
+            showReview = false;
+        else if (page == Page::Brief && showCouncils)
+            showCouncils = false;
         else if (page == Page::Brief && showGovernment)
             showGovernment = false;
         else if (page == Page::Local && showRelief)
@@ -166,6 +172,10 @@ void UI::key(SDL_Keycode k) {
             browseHosting(k == SDLK_LEFT ? -1 : 1);
         else
             hostPage = clamp(hostPage + (k == SDLK_UP ? -1 : 1), 0, std::max(0, (int(hosts[hostDist].size()) - 1) / 6));
+        return;
+    }
+    if (showReview && !showDuration && (k == SDLK_LEFT || k == SDLK_RIGHT)) {
+        reviewPage = clamp(reviewPage + (k == SDLK_LEFT ? -1 : 1), 0, std::max(0, (int(reviews.size()) - 1) / 5));
         return;
     }
     if (showHandovers && (k == SDLK_LEFT || k == SDLK_RIGHT)) {
@@ -382,7 +392,7 @@ void UI::header() {
         text(173, 30, householdMode(mode), green, 0, 140);
     else if (world.config.sandbox) {
         const string model =
-            world.config.hosting ? t("OSPITALITÀ", "HOSTING") : world.config.shifts ? t("LAB / TURNI", "LAB / SHIFTS") : world.config.mutual ? t("MUTUO AIUTO", "MUTUAL AID") : world.config.contacts ? t("LAB / LEGAMI", "LAB / TIES") : t("LAB / CLASSICO", "LAB / CLASSIC");
+            world.config.review ? t("LAB / RINVIO", "LAB / REVIEW") : world.config.hosting ? t("OSPITALITÀ", "HOSTING") : world.config.shifts ? t("LAB / TURNI", "LAB / SHIFTS") : world.config.mutual ? t("MUTUO AIUTO", "MUTUAL AID") : world.config.contacts ? t("LAB / LEGAMI", "LAB / TIES") : t("LAB / CLASSICO", "LAB / CLASSIC");
         text(198, 30, model, green, 0, 114);
     } else {
         text(198, 30, t("CAMPAGNA", "CAMPAIGN"), green, 0, 114, 1);

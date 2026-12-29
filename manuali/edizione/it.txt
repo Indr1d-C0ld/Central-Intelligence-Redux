@@ -1,6 +1,6 @@
 Guida del giocatore
 Campagna e laboratorio. Segui una crisi locale, confronta quattro politiche e scopri come i legami personali possono cambiare la vita dell’isola.
-X86-64 / WINDOWS, DEBIAN 13, LINUX / SAO_3 SAO_5 SAO_6 SAO_7 SAO_8 SAO_9 SAO_10 SAO_11 SAO_12
+X86-64 / WINDOWS, DEBIAN 13, LINUX / SAO_3 + SAO_5–SAO_13
 ---
 Indice
 #Un’isola dopo il golpe
@@ -116,7 +116,7 @@ Archivio e cronologia
 @09-archivio|Fig. 6  /  Ogni posizione identifica un archivio distinto. Il percorso è mostrato nel pannello.
 #Salvare un ramo e riprenderlo
 Apri F e scegli una delle tre posizioni. Salva sostituisce il contenuto precedente della posizione. Dalla carta F5 salva direttamente e F9 carica. Prima di scegliere Nuova partita o uscire salva i progressi che vuoi conservare.
-In ordine di precedenza, SAO_12 con Carico, SAO_11 con Ospitalità, SAO_10 con Turni, SAO_9 con Mutuo aiuto, SAO_8 con Provenienza, SAO_7 con Presidi, SAO_6 con Nuclei, SAO_5 con i soli legami e SAO_3 negli altri casi. Sono inclusi scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Si caricano archivi da SAO_2 a SAO_12 nella lingua attiva. Le partite DOS usano un formato separato.
+In ordine di precedenza, SAO_13 con Rinvio, SAO_12 con Carico, SAO_11 con Ospitalità, SAO_10 con Turni, SAO_9 con Mutuo aiuto, SAO_8 con Provenienza, SAO_7 con Presidi, SAO_6 con Nuclei, SAO_5 con i soli legami e SAO_3 negli altri casi. Sono inclusi scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Si caricano archivi da SAO_2 a SAO_13 nella lingua attiva. Le partite DOS usano un formato separato.
 #Dove trovare i dati
 Su Linux il percorso abituale è ~/.local/share/Melchior/Cintel/. Usa --data per una cartella diversa. I salvataggi si chiamano partita1.sav, partita2.sav e partita3.sav.
 Con C esporti cronologia.csv e sostituisci l’esportazione precedente. Il saldo di oggi include subito gli ordini confermati anche in pausa. Lo storico conserva fino a 7.300 giorni e il registro fino a 512 dispacci. Copia periodicamente il CSV altrove per conservare lunghe serie.
@@ -137,7 +137,7 @@ Sfollati indica il valore finale. Picco è il massimo simultaneo e Giorno la pri
 Creare uno scenario
 Duplica scenari/sao.cfg o scenari/crisi.cfg. Scrivi una chiave e un intero per riga. I commenti iniziano con #. I valori omessi restano invariati. Chiavi ignote, duplicate o valori fuori intervallo causano un errore.
 |seed, sandbox|Seme 0–4294967295. Laboratorio 1, campagna 0.
-|contacts, coordination|Legami e Presidi. 0 spento, 1 attivo solo con sandbox=1.
+|contacts, coordination|Legami e Presidi, 0–1. Come review=1 per Rinvio, richiedono sandbox=1.
 |households, provenance, mutual, shifts, hosting|Nuclei 0–2, altre opzioni 0–1. Servono i legami. Ospitalità richiede i nuclei. host_load=1 richiede Ospitalità.
 |difficulty, deadline|Classe 1–3. Ultimo giorno di campagna 10–3650.
 |crisis, repression, rumors|Crisi, repressione e voci di fondo da 0 a 100.
@@ -198,7 +198,7 @@ I due scenari differiscono soltanto per contacts=1. Con seme 1994 e Osservazione
 #Aprire una fonte
 Nel laboratorio con Legami personali, premi P e scegli un nome. Legami apre la scheda delle fonti. Profilo riporta ai dati della persona. Scegli il nome del vicino o del collega per seguirlo anche in un altro centro. Usa Indietro, Esc o il tasto destro per tornare alla persona e alla pagina di partenza. Puoi usare Tab e Invio.
 #Per approfondire offline
-F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi tredici esempi nella cartella scenari.
+F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi quattordici esempi nella cartella scenari.
 ---
 Le notizie di Fabio Cruz
 @15-legami|Fig. 8  /  Los Verado, giorno 61. Due notizie da Santa Helena arrivano a Fabio Cruz.
@@ -605,3 +605,56 @@ Su 32 coppie valide, 17 cali, 10 parità e 5 aumenti. Mediana −1 giornata, med
 #Una giornata senza ospitante
 Questo dato non misura richieste respinte o persone senza riparo. Le presenze cambiano. A Carrillos le giornate di sfollamento salgono da 69 a 117, quelle con ospitante da 43 a 51 e quelle senza da 26 a 66.
 Il carico è attivo in entrambe le copie. Il confronto riguarda un ordine nel simulatore. Le soglie esprimono un obiettivo di gioco. Dati e procedura sono in docs/SOSTEGNO.md.
+---
+Consigli
+@33-consigli|Fig. 32  /  Il giorno 40 Matto Hanmos aderisce alla coalizione.
+#La prossima seduta
+$./cintel --scenario scenari/turni.cfg --seed 1994 --place 0
+Avanza di 38 giorni senza ordini. Premi D e scegli Governo, poi Consigli. Governo mostra domani. Consigli guarda al prossimo multiplo di dieci, anche se oggi c’è stata una seduta. Entrambe le previsioni conservano le missioni in corso. Governo o Esc torna alla prima scheda.
+Ogni seduta riguarda un solo centro. Per aderire servono patto assente, consenso civile almeno al 62%, servizi sopra 28 e tensione sotto 72. Più requisiti possono mancare insieme.
+#Quando cambia il conteggio
+A Matto Hanmos il giorno 40 non c’è ancora un patto. Con consenso 69%, servizi 61 e tensione 69 il consiglio aderisce. La verifica nazionale conta ancora zero patti. La fiducia sale da 35 a 36. A fine giorno c’è un patto.
+!I guadagni e le perdite per missioni e le revoche locali coprono tutto l’intervallo. La variazione di fiducia mostrata riguarda soltanto l’adesione. Al giorno 50 a Santa Helena mancano sia il consenso sia la condizione sulla tensione.
+---
+Rinvio
+@34-rinvio|Fig. 33  /  Sierra Compos al giorno 63. Il patto è in vigore fino al riesame.
+#Tre giorni per superare una crisi
+$./cintel --scenario scenari/rinvio.cfg --seed 2001 --place 0
+Rinvio si attiva in Nuova partita nel laboratorio. Per la prova usa il comando e avanza di 62 giorni senza ordini. Premi D e scegli Governo, Consigli e Rinvio. Consigli o Esc torna alla previsione.
+Quando una crisi locale farebbe revocare un patto, il consiglio attende tre giorni. Alla terza chiusura successiva revoca se la tensione supera 82 o il consenso civile è sotto il 24%. Altrimenti conferma. Una missione può far cadere il patto subito.
+#Due esiti nella stessa partita
+A Sierra Compos la tensione è 83. Il giorno 66 è 89 e il consiglio revoca. Il giorno 87 a Nueva Laguana la tensione è 92. Al riesame del 90 scende a 72 con consenso all’81%. Il consiglio conferma il patto.
+!La previsione conta nuovi rinvii, conferme e revoche fino alla seduta. In esame alla fine indica quanti patti attendono ancora. Un rinvio già aperto oggi può risolversi senza che ne inizi un altro.
+---
+Durata
+@35-durata|Fig. 34  /  Dal giorno 87 al 96. Un patto resta attivo per dieci sere, di cui tre in attesa.
+#Dieci sere a confronto
+$./cintel --scenario scenari/rinvio.cfg --seed 2001 --place 0
+Avanza di 85 giorni senza ordini. Premi D e scegli Governo, Consigli, Rinvio e Durata. Rinvio o Esc torna alla scheda precedente. Se un patto è già in esame, attendi la decisione prima di confrontare le regole.
+Le due copie conservano le missioni in corso. Una applica la revoca immediata, l’altra il rinvio. Differenza sottrae la prima dalla seconda. Oggi resta fuori dai totali.
+#Il patto dopo il riesame
+Con revoca immediata si contano zero giornate di patto. Con Rinvio si arriva a dieci. Le tre sere in attesa sono incluse. A Nueva Laguana il consiglio conferma il giorno 90. Alla fine c’è un patto invece di zero e la fiducia è 25 invece di 21.
+!Riparti dal giorno 62 con lo stesso seme. Le giornate di patto passano da 10 a 13. Le tre in più sono tutte in attesa. Al giorno 72 entrambe le copie hanno un patto e fiducia 25.
+---
+Durata in 32 coppie
+#Contare le sere fuori attesa
+Apri D, Governo, Consigli, Rinvio e Durata per confrontare dieci sere quando nessun patto è in esame. Lo studio segue due partite intere per ciascun seme da 40001 a 40032. Turni revoca subito, Rinvio concede tre giorni. Nessun ordine né riavvio.
+Dal giorno 2 al 121 somma i patti attivi nei 26 centri ogni sera e sottrai quelli in esame. Per ogni seme calcola Rinvio meno Turni. Ogni coppia ha lo stesso peso.
+#Totali sulle 120 sere
+|Misura sull’isola|Turni|Rinvio
+|Giornate di patto|2.701|2.873
+|Di cui in attesa|0|71
+|Giornate di patto fuori attesa|2.701|2.802
+|Rinvii aperti|0|25
+|Patti confermati|0|5
+|Revoche locali|22|18
+|Ancora in esame al giorno 121|0|2
+|Patti attivi al giorno 121|20|24
+|Fiducia al giorno 121, somma|536|556
+|Passaggi di governo|94|94
+|Sere con governo civile|1.567|1.567
+Delle 172 giornate in più, 101 sono fuori attesa. Cinque aumenti, 27 parità e nessun calo. Media +3,15625 giornate, mediana zero. In ogni coppia la forma di governo coincide ogni sera.
+!Servivano almeno 16 aumenti e mediana di almeno +10 giornate, oppure 16 cali e mediana di −10 o meno. Nessuna soglia raggiunta. Mancare l’obiettivo di gioco non prova equivalenza.
+#Il maggiore scarto
+Con il seme 40029 Compos Reynosa apre il riesame al giorno 78 e conferma al giorno 81. Delle 44 giornate aggiuntive, tre sono di attesa e 41 fuori attesa.
+La misura include nuove adesioni ed effetti indiretti. Non misura la durata dei singoli patti né il benessere di comunità reali. Dati e metodo in docs/DURATA.md.

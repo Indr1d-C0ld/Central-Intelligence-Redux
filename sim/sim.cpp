@@ -740,9 +740,30 @@ bool World::validHouseholds() const {
             return false;
     return true;
 }
+bool World::validReviews() const {
+    // Solo un patto attivo può attendere. Il canale 51 permette di
+    // verificare la data di apertura senza far avanzare il generatore.
+    for (int i = 0; i < N; ++i) {
+        const auto &d = districts[i];
+        if (!d.reviewDays)
+            continue;
+        if (!config.review || d.pact != 1 || d.reviewDays < 1 || d.reviewDays > 3 ||
+            day < 2 || day > 1000000)
+            return false;
+        const int opened = day - (3 - d.reviewDays);
+        if (opened < 2 || noise(config.seed, opened, i, 51) % 100 >= 9)
+            return false;
+        // Gli indicatori iniziali sono ancora leggibili soltanto all'apertura.
+        if (opened == day && d.tension <= 82 && d.support >= 24)
+            return false;
+    }
+    return true;
+}
 World::World(Config c)
     : config(c), day(1), legitimacy(64), transitions(0), oppositionRules(false), english(language),
       rng(c.seed), crisisDays(0), stableDays(0), mandate(-1) {
+    if (config.review && !config.sandbox)
+        throw std::invalid_argument(english ? "Review requires the sandbox" : "Il rinvio richiede il laboratorio");
     if (config.hostLoad && !config.hosting)
         throw std::invalid_argument(english ? "Load requires hosting" : "Carico richiede ospitalità");
     if (config.hosting && (!config.households || !config.contacts || !config.sandbox))
@@ -1244,6 +1265,7 @@ void World::missions() {
                 trust = pct(trust - 7);
                 d.tension = pct(d.tension + 10);
                 d.pact = 0;
+                d.reviewDays = 0; // la smentita ha effetto immediato
                 event(e.district, 2, "Smentita pubblica. Il rivale perde fiducia, salta il patto.",
                       "Public rebuttal. Trust falls and the pact collapses.");
             } else
@@ -1251,7 +1273,7 @@ void World::missions() {
         }
     std::erase_if(pending, [&](auto &e) { return e.due <= day; });
 }
-void World::society(int subject, UnitForecast *forecast, CivilForecast *civil) {
+void World::society(int subject, UnitForecast *forecast, CivilForecast *civil, CouncilOutlook *council) {
     // I trasporti e le voci usano solo le condizioni della sera precedente.
     V oldSupply{}, oldRumor{}, oldSupport{}, oldTension{};
     V students{}, loyalty{}, candidate{};
@@ -1598,11 +1620,42 @@ void World::society(int subject, UnitForecast *forecast, CivilForecast *civil) {
                 event(i, 1, "Ospedali in crisi. Scattano gli aiuti regionali.",
                       "Hospitals in crisis. Regional aid arrives.");
         }
-        if (d.pact && (d.tension > 82 || d.support < 24) && r < 9) {
+        // Solo alla scadenza si torna a esaminare le due cause, dopo
+        // gli aiuti locali. Nessun tiro aggiuntivo e nessun nuovo rinvio.
+        const bool crisis = d.tension > 82 || d.support < 24;
+        bool revoke = false;
+        if (config.review && d.reviewDays) {
+            if (--d.reviewDays == 0) {
+                if (crisis)
+                    revoke = true;
+                else {
+                    if (council)
+                        ++council->upheld;
+                    event(i, 1, "Riesame concluso. Il consiglio conferma il patto.",
+                          "Review complete. The council upholds the pact.");
+                }
+            }
+        } else if (d.pact && crisis && r < 9) {
+            if (config.review) {
+                d.reviewDays = 3;
+                if (council)
+                    ++council->opened;
+                event(i, 1, "Crisi locale. Il patto resta in vigore per tre giorni prima del riesame.",
+                      "Local crisis. The pact stays in force for three days before review.");
+            } else
+                revoke = true;
+        }
+        if (revoke) {
             d.pact = 0;
+            if (council)
+                ++council->revoked;
             trust = pct(trust - 2);
-            event(i, 2, "Crisi locale. Il consiglio revoca il patto.",
-                  "Local crisis. Council revokes the pact.");
+            if (config.review)
+                event(i, 2, "Riesame concluso. Il consiglio revoca il patto.",
+                      "Review complete. The council revokes the pact.");
+            else
+                event(i, 2, "Crisi locale. Il consiglio revoca il patto.",
+                      "Local crisis. Council revokes the pact.");
         }
         if (students[i] && d.tension > 48 && r < 10)
             d.bias = pct(d.bias + (oppositionRules ? -1 : 1));
@@ -1611,7 +1664,7 @@ void World::society(int subject, UnitForecast *forecast, CivilForecast *civil) {
         d.intel = std::max(i == HQ ? 60 : 8, d.intel - 1);
     }
 }
-void World::government(GovernmentOutlook *decision) {
+void World::government(GovernmentOutlook *decision, CouncilOutlook *council) {
     if (treaty) {
         --treaty;
         if (!treaty) {
@@ -1635,12 +1688,28 @@ void World::government(GovernmentOutlook *decision) {
     if (day % 10 == 0) {
         int i = int(noise(config.seed, day, 0, 411) % N);
         auto &d = districts[i];
+        // La verifica nazionale usa la fotografia precedente alla seduta.
+        // I servizi locali includono già eventuali tagli del contratto scaduto.
+        if (council) {
+            council->day = day;
+            council->district = i;
+            council->pact = d.pact;
+            council->support = d.support;
+            council->services = d.services;
+            council->tension = d.tension;
+            council->decisionPacts = s.pacts;
+            council->trustBefore = trust;
+        }
         if (!d.pact && d.support >= 62 && d.services > 28 && d.tension < 72) {
             d.pact = 1;
             trust = pct(trust + 1);
+            if (council)
+                council->joined = true;
             event(i, 1, "Il consiglio aderisce spontaneamente alla coalizione.",
                   "Council joins coalition on its own initiative.");
         }
+        if (council)
+            council->trustAfter = trust;
     }
     int target = (incumbent + s.services + 100 - s.tension) / 3 - config.repression / 9;
     legitimacy = step(legitimacy, pct(target), 2);
@@ -1722,7 +1791,7 @@ void World::government(GovernmentOutlook *decision) {
     }
 }
 void World::advanceDay(int subject, UnitForecast *forecast, CivilForecast *civil,
-                       GovernmentOutlook *decision) {
+                       GovernmentOutlook *decision, CouncilOutlook *council) {
     ++day;
     if (config.contacts)
         listen(*this);
@@ -1731,13 +1800,24 @@ void World::advanceDay(int subject, UnitForecast *forecast, CivilForecast *civil
         for (size_t i = 0; i < people.size(); ++i)
             people[i].householdBias = signals[i];
     }
+    // Più missioni nello stesso centro e nella stessa fase possono
+    // annullarsi. Confrontare lo stato di ciascun patto ai due estremi.
+    V prior;
+    if (council)
+        for (int i = 0; i < N; ++i)
+            prior[i] = districts[i].pact;
     missions();
-    society(subject, forecast, civil);
+    if (council)
+        for (int i = 0; i < N; ++i) {
+            council->missionGains += districts[i].pact > prior[i];
+            council->missionLosses += districts[i].pact < prior[i];
+        }
+    society(subject, forecast, civil, council);
     if (config.hosting)
         hosting(*this);
     if (config.mutual)
         mutualAid(*this);
-    government(decision);
+    government(decision, council);
     history.push_back(stats());
     if (history.size() > 7300)
         history.erase(history.begin(), history.begin() + 365);
@@ -1965,6 +2045,61 @@ std::vector<Handover> World::handovers() const {
             continue;
         result.push_back({{prior, now, later(week, now.day, 7), later(month, now.day, 30)}});
     }
+    return result;
+}
+ReviewOutlook World::reviewOutlook() const {
+    ReviewOutlook result;
+    if (!config.sandbox || !config.review || day < 1 || day >= 1000000)
+        return result;
+    // Un rinvio già aperto è un impegno precedente. Togliere l'opzione
+    // durante l'attesa cambierebbe la storia di quel patto.
+    for (const auto &d : districts)
+        if (d.reviewDays)
+            return result;
+    result.available = true;
+    result.days = std::min(10, 1000000 - day);
+    for (int i = 0; i < 2; ++i) {
+        World trial = *this;
+        trial.config.review = i == 1;
+        auto &branch = result.branches[i];
+        CouncilOutlook events;
+        for (int j = 0; j < result.days; ++j) {
+            // Riutilizzare i contatori locali. La perdita di un patto nella
+            // fase missioni non è una revoca decisa dal consiglio.
+            trial.advanceDay(-1, nullptr, nullptr, nullptr, &events);
+            const auto &s = trial.history.back();
+            branch.pactDays += s.pacts;
+            branch.civilianDays += s.civilian;
+            branch.pending = 0;
+            for (const auto &d : trial.districts)
+                branch.pending += d.reviewDays > 0;
+            branch.waitingDays += branch.pending; // già compresi in pactDays
+        }
+        branch.opened = events.opened;
+        branch.upheld = events.upheld;
+        branch.revoked = events.revoked;
+        branch.pacts = trial.history.back().pacts;
+        branch.trust = trial.trust;
+        branch.transitions = trial.transitions - transitions;
+    }
+    return result;
+}
+CouncilOutlook World::councilOutlook() const {
+    CouncilOutlook result;
+    if (!config.sandbox || day < 1 || day >= 1000000)
+        return result;
+    World trial = *this;
+    result.initialPacts = stats().pacts;
+    // Anche partendo da un giorno di seduta si attende la successiva.
+    // Nessun ordine aggiunto. I contatori comprendono l'intero intervallo.
+    const int next = day + 10 - day % 10;
+    while (trial.day < next)
+        trial.advanceDay(-1, nullptr, nullptr, nullptr, &result);
+    result.finalPacts = trial.history.back().pacts;
+    if (config.review)
+        for (const auto &d : trial.districts)
+            result.pending += d.reviewDays > 0;
+    result.available = true;
     return result;
 }
 GovernmentOutlook World::governmentOutlook() const {
