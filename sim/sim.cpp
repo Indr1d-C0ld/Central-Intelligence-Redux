@@ -361,6 +361,9 @@ bool World::validHouseholds() const {
 World::World(Config c)
     : config(c), day(1), legitimacy(64), transitions(0), oppositionRules(false), english(language),
       rng(c.seed), crisisDays(0), stableDays(0), mandate(-1) {
+    if (config.coordination && !config.sandbox)
+        throw std::invalid_argument(english ? "Deployment requires the sandbox"
+                                            : "I presidi richiedono il laboratorio");
     if (config.households < 0 || config.households > 2 ||
         (config.households && (!config.contacts || !config.sandbox)))
         throw std::invalid_argument(english ? "Households require the sandbox and personal ties"
@@ -852,7 +855,7 @@ void World::missions() {
         }
     std::erase_if(pending, [&](auto &e) { return e.due <= day; });
 }
-void World::society() {
+void World::society(int subject, UnitForecast *forecast) {
     // I trasporti e le voci usano solo le condizioni della sera precedente.
     V oldSupply{}, oldRumor{}, oldSupport{}, oldTension{};
     V food{}, health{}, patrol{}, students{}, rebels{}, reporters{}, headcount{}, loyalty{}, displaced{};
@@ -863,8 +866,16 @@ void World::society() {
         oldSupport[i] = d.support;
         oldTension[i] = d.tension;
     }
+    // Statica per l'intero passo: anche le unità valutate per ultime
+    // vedono la distribuzione esistente prima del primo spostamento.
+    std::array<V, 2> presence{};
+    if (config.coordination)
+        for (const auto &p : people)
+            if (p.roleId == 8 || p.roleId == 9)
+                ++presence[p.roleId - 8][p.district];
     for (int id = 0; id < int(people.size()); ++id) {
         auto &p = people[id];
+        const int yesterday = p.previous;
         int i = p.previous = p.district;
         auto &here = districts[i];
         unsigned draw = noise(config.seed, day, id, 33);
@@ -875,21 +886,69 @@ void World::society() {
         } else if (p.unit || r == 3) {
             // Le pattuglie hanno una vista locale. Le forze ribelli cercano anche
             // centri amici e scorte, quelle di Stato preferiscono focolai di crisi.
+            // Le missioni sono già state risolte. Ogni centro ha la propria
+            // eccezione di emergenza, compreso quello di partenza.
+            UnitForecast *trace = id == subject ? forecast : nullptr;
+            const bool coordinated = config.coordination && (r == 8 || r == 9);
+            if (trace)
+                trace->coordinated = coordinated;
             auto utility = [&](int j) {
-                auto &d = districts[j];
+                const auto &d = districts[j];
                 int localReport = (j == p.home || j == p.work) ? p.influence / 2 : 0;
                 if (r == 10)
                     return d.support + d.supply / 2 - d.curfew * 5 + d.aid * 4 - d.guard + localReport;
-                return d.tension + 2 * d.strike + (d.curfew ? 15 : 0) + d.damage / 3 - 4 * d.guard +
-                       localReport;
+                int score = d.tension + 2 * d.strike + (d.curfew ? 15 : 0) + d.damage / 3 -
+                            4 * d.guard + localReport;
+                if (coordinated) {
+                    const int peers = presence[r - 8][j] - int(j == i);
+                    const bool backtrack = yesterday != i && j == yesterday;
+                    const bool emergency = d.tension >= 85 || d.services <= 25;
+                    if (!emergency)
+                        score -= 4 * std::min(peers, 3) + (backtrack ? 8 : 0);
+                    if (trace) {
+                        // La vista distingue un'esenzione da un'assenza di colleghi.
+                        trace->peers.push_back(peers);
+                        trace->backtrack.push_back(backtrack);
+                        trace->emergency.push_back(emergency);
+                    }
+                }
+                return score;
             };
-            for (int j : here.links)
-                if (utility(j) > utility(best) + 5)
+            int bestScore = utility(i);
+            if (trace) {
+                trace->places.push_back(i);
+                trace->scores.push_back(bestScore);
+            }
+            for (int j : here.links) {
+                const int score = utility(j);
+                if (trace) {
+                    trace->places.push_back(j);
+                    trace->scores.push_back(score);
+                }
+                // Il margine vale sul migliore provvisorio, nell'ordine dei collegamenti.
+                if (score > bestScore + 5) {
                     best = j;
-            if (roll < p.drive)
+                    bestScore = score;
+                }
+            }
+            int reason = 2;
+            if (roll < p.drive) {
                 p.district = best;
-            else if (roll > 90)
+                reason = 0;
+            } else if (roll > 90) {
                 p.district = p.home;
+                reason = 1;
+            }
+            if (trace) {
+                trace->available = true;
+                trace->day = day;
+                trace->origin = i;
+                trace->preferred = best;
+                trace->destination = p.district;
+                trace->roll = roll;
+                trace->drive = p.drive;
+                trace->reason = reason;
+            }
             act(p, p.district == i ? 5 : 6, english);
         } else if (p.displacedDays) {
             auto &home = districts[p.home];
@@ -1192,23 +1251,76 @@ void World::government() {
         otherOutcome = english ? it : en;
     }
 }
-void World::advance(int days) {
-    while (days-- > 0 && day < 1000000) {
-        ++day;
-        if (config.contacts)
-            listen(*this);
-        if (config.households) {
-            const auto signals = householdSignals(people, false);
-            for (size_t i = 0; i < people.size(); ++i)
-                people[i].householdBias = signals[i];
-        }
-        missions();
-        society();
-        government();
-        history.push_back(stats());
-        if (history.size() > 7300)
-            history.erase(history.begin(), history.begin() + 365);
+void World::advanceDay(int subject, UnitForecast *forecast) {
+    ++day;
+    if (config.contacts)
+        listen(*this);
+    if (config.households) {
+        const auto signals = householdSignals(people, false);
+        for (size_t i = 0; i < people.size(); ++i)
+            people[i].householdBias = signals[i];
     }
+    missions();
+    society(subject, forecast);
+    government();
+    history.push_back(stats());
+    if (history.size() > 7300)
+        history.erase(history.begin(), history.begin() + 365);
+}
+void World::advance(int days) {
+    while (days-- > 0 && day < 1000000)
+        advanceDay();
+}
+UnitForecast World::forecastUnit(int id) const {
+    UnitForecast result;
+    if (!config.sandbox || day >= 1000000 || id < 2 || id >= int(people.size()))
+        return result;
+    const auto &p = people[id];
+    if (!p.unit && p.roleId != 3)
+        return result;
+    // Un passo ordinario, inclusi gli ordini in scadenza. La copia e
+    // l'osservatore esistono soltanto durante questa chiamata.
+    World branch = *this;
+    branch.advanceDay(id, &result);
+    return result;
+}
+std::array<ServiceWindow, N> World::serviceOutlook() const {
+    std::array<ServiceWindow, N> windows{};
+    if (!config.sandbox || day >= 1000000)
+        return windows;
+    const int count = std::min(30, 1000000 - day);
+    for (auto &window : windows)
+        window.days.reserve(count);
+
+    // Si osserva lo stesso ramo per tutti i centri. Il giorno corrente
+    // è il riferimento esterno alla finestra, anche se sotto soglia.
+    World branch = *this;
+    V streak{};
+    for (int step = 0; step < count; ++step) {
+        branch.advance();
+        std::array<ServiceDay, N> sample{};
+        for (const auto &p : branch.people) {
+            if (p.roleId == 8)
+                ++sample[p.district].police;
+            else if (p.roleId == 9)
+                ++sample[p.district].garrison;
+        }
+        for (int i = 0; i < N; ++i) {
+            auto &window = windows[i];
+            auto &today = sample[i];
+            today.services = branch.districts[i].services;
+            window.days.push_back(today);
+            if (today.services < 40) {
+                ++window.lowDays;
+                window.longest = std::max(window.longest, ++streak[i]);
+            } else {
+                streak[i] = 0;
+            }
+            if (!today.police && !today.garrison)
+                ++window.uncovered;
+        }
+    }
+    return windows;
 }
 Displacement displacement(const World &world, int afterDay) {
     Displacement result;

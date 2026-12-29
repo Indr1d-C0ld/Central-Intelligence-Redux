@@ -65,13 +65,14 @@ foreach(i RANGE 0 2)
 endforeach()
 install(FILES scenari/controllo.cfg scenari/crisi.cfg scenari/legami.cfg
               scenari/nuclei-controllo.cfg scenari/nuclei.cfg
-              scenari/ospedale.cfg scenari/sao.cfg DESTINATION scenari)
+              scenari/presidi.cfg scenari/ospedale.cfg scenari/sao.cfg DESTINATION scenari)
+install(FILES docs/ESPERIMENTO.md DESTINATION docs OPTIONAL)
 install(FILES docs/AUDIO.md docs/AVVIO.md docs/DESIGN.md docs/GRAFICA.md
               docs/SIMULAZIONE.md docs/CARTA.png docs/VEDUTE.png DESTINATION docs)
 foreach(lingua IT EN)
   install(FILES "docs/CONFRONTO-${lingua}.png" "docs/LEGAMI-${lingua}.png"
                 "docs/TENSIONE-${lingua}.png" "docs/PERCORSI-${lingua}.png" DESTINATION docs)
-  install(FILES "docs/SEPARAZIONI-${lingua}.png" "docs/NUCLEO-${lingua}.png" DESTINATION docs OPTIONAL)
+  install(FILES "docs/LETTURA-${lingua}.png" "docs/CONTINUITA-${lingua}.png" "docs/PRESIDI-${lingua}.png" "docs/PREVISIONE-${lingua}.png" "docs/SEPARAZIONI-${lingua}.png" "docs/NUCLEO-${lingua}.png" DESTINATION docs OPTIONAL)
   install(FILES "manuali/edizione/Sao-Madrigal-${lingua}.pdf" DESTINATION manuali/edizione)
 endforeach()
 install(FILES manuali/edizione/it.txt manuali/edizione/en.txt
@@ -81,7 +82,7 @@ install(FILES src/ui.hpp src/ui.cpp src/main.cpp src/panels.cpp src/pixel.hpp sr
 install(FILES src/sound.cpp src/sound.hpp DESTINATION src OPTIONAL)
 install(FILES sim/sim.hpp sim/sim.cpp sim/io.cpp sim/luoghi.inc DESTINATION sim)
 install(FILES tests/qa_impatto.py tests/qa_indipendente.cpp tests/qa_percorsi.cpp tests/qa_nuclei.cpp
-              tests/qa_separazioni.cpp tests/qa_reti.cpp tests/qa_reti.py
+              tests/sim_presidi.cpp tests/qa_campione.cpp tests/qa_continuita.cpp tests/qa_presidi.cpp tests/qa_unita.cpp tests/qa_separazioni.cpp tests/qa_reti.cpp tests/qa_reti.py
               tests/qa_scenari.py tests/qa_verifica.sh tests/sim_balance.cpp tests/sim_balance_100.csv
               tests/sim_balance_45.csv tests/sim_balance_85.csv tests/sim_campagne.cpp tests/sim_campagne.py
               tests/sim_legami.cpp tests/sim_tests.cpp DESTINATION tests)

@@ -24,11 +24,12 @@ string salva(const World &w, string nome) {
     const auto percorso = (dati / nome).string();
     assert(w.save(percorso));
     const auto bytes = leggi(percorso);
-    assert(bytes.starts_with(w.config.households ? "SAO_6 " : w.config.contacts ? "SAO_5 " : "SAO_3 "));
+    assert(bytes.starts_with(w.config.coordination ? "SAO_7 " : w.config.households ? "SAO_6 " : w.config.contacts ? "SAO_5 " : "SAO_3 "));
     return bytes;
 }
 void equivalenza(const World &a, const World &b) {
     assert(a.people.size()==b.people.size() && a.rng==b.rng && a.day==b.day);
+    assert(a.config.coordination==b.config.coordination);
     assert(a.journalStart==b.journalStart && a.config.households==b.config.households);
     for(size_t i=0;i<a.people.size();i++) {
         const auto &p=a.people[i], &q=b.people[i];
@@ -191,6 +192,165 @@ void scritta(const UI &u, const string &s, int y, int colore, int taglia=1, int 
     throw std::runtime_error("Dato mancante a video "+s);
 }
 
+// CI-22C. L'informazione deve essere leggibile anche senza il codice colore.
+void controllaLettura(const UI &u,int indice) {
+    assert(u.showContinuity && u.continuityDay==indice);
+    const auto &r=u.continuity.at(u.continuityDist).days.at(indice);
+    scritta(u,u.t("Giorno ","Day ")+to_string(u.world.day+indice+1),394,ivory,3,40,282);
+    scritta(u,u.t("Oggi +","Today +")+to_string(indice+1),425,cyan,2,40,282);
+    scritta(u,to_string(r.services),392,gold,4,402,474);
+    scritta(u,to_string(r.police),392,gold,4,593,657);
+    scritta(u,to_string(r.garrison),392,gold,4,850,914);
+    string soglia=r.services<40?u.t("Sotto 40","Below 40"):
+        r.services==40?u.t("Sulla soglia 40","At threshold 40"):u.t("Sopra 40","Above 40");
+    scritta(u,soglia,425,ivory,2,280,500);
+    string presenza=r.police?(r.garrison?u.t("Entrambi presenti","Both present"):u.t("Solo polizia","Police only")):
+        (r.garrison?u.t("Solo guarnigioni","Garrisons only"):u.t("Entrambi assenti","Both absent"));
+    scritta(u,presenza,425,ivory,2,500,921);
+    assert(u.buf.at(136*W+164+25*indice)==ivory);
+}
+void lettura(UI &u,bool en) {
+    assert(u.continuityDay==-1 && !cerca(u,"cnotes"));
+    const auto tasto=[&](auto k){u.key(k);u.draw();};
+    premi(u,"cday9");
+    controllaLettura(u,9);
+    const auto &r=u.continuity.at(6).days.at(9);
+    assert(r.services==50 && !r.police && !r.garrison);
+    assert(u.capture(u.data/(en?"lettura-en.bmp":"lettura-it.bmp")));
+    tasto(SDLK_L);
+    assert(u.world.english!=en);
+    controllaLettura(u,9);
+    tasto(SDLK_L);
+    tasto(SDLK_RIGHT);
+    assert(u.continuityDist==7);
+    controllaLettura(u,9);
+    tasto(SDLK_LEFT);
+    assert(u.continuityDist==6);
+    tasto(SDLK_N);
+    assert(u.continuityDay==-1);
+    tasto(SDLK_UP);
+    controllaLettura(u,0);
+    tasto(SDLK_UP);
+    controllaLettura(u,1);
+    assert(u.continuity[6].days[1].services==40);
+    tasto(SDLK_DOWN);
+    tasto(SDLK_DOWN);
+    controllaLettura(u,0);
+    premi(u,"cnotes");
+    tasto(SDLK_DOWN);
+    controllaLettura(u,0);
+    // Clic effettivi dall'estremo alto sinistro a quello basso destro.
+    for(int j=0;j<30;++j) {
+        u.click(164+j*25+(j%2?24:0),j%2?332:136);
+        u.draw();
+        controllaLettura(u,j);
+    }
+    tasto(SDLK_UP);
+    controllaLettura(u,29);
+    tasto(SDLK_ESCAPE);
+    assert(!u.showContinuity && u.page==Page::Local && u.dist==6);
+    premi(u,"continuity");
+    assert(u.continuityDay==-1);
+}
+
+// CI-21C. Dalla carta all'anteprima e ritorno al centro iniziale.
+void continuita(bool en) {
+    auto app=std::make_unique<UI>();
+    auto &u=*app;
+    u.data="qa/prove/ci21c";
+    fs::create_directories(u.data);
+    u.open("qa/rilascio/arte");
+    u.lang(en);
+    int stime=0;
+    for(int i=0;i<26;++i) {
+        u.select(i);
+        u.key(SDLK_I); u.draw();
+        assert(u.page==Page::Local && !cerca(u,"continuity"));
+        int servizi=u.world.report(i).services;
+        stime+=servizi!=u.world.districts[i].services;
+        scritta(u,pc(servizi),239,green,1,395,450);
+    }
+    assert(stime);
+    for(string nome:{"crisi","legami","nuclei","presidi"}) {
+        Config c;
+        string err;
+        assert(readConfig("scenari/"+nome+".cfg",c,err));
+        World prima(c);
+        u.world=prima;
+        u.select(6);
+        u.layer=1;
+        u.key(SDLK_I);
+        tastiera(u,"continuity");
+        assert(u.showContinuity && !u.speed && u.continuityDist==6);
+        if(c.coordination) assert(u.capture(u.data/(en?"continuita-en.bmp":"continuita-it.bmp")));
+        if(c.coordination) lettura(u,en);
+        const auto finestre=prima.serviceOutlook();
+        for(int k=0;k<26;++k) {
+            int d=(k+6)%26;
+            assert(u.continuityDist==d && u.continuity==finestre);
+            const auto &s=finestre[d];
+            scritta(u,u.t("Servizi   ","Services   ")+to_string(prima.districts[d].services),82,ivory,1,230,420);
+            scritta(u,u.t("Proiezione   /   Giorni 2 - 31","Projection   /   Days 2 - 31"),112,gold,1,35,490);
+            scritta(u,to_string(s.lowDays),354,gold,2,260,310);
+            scritta(u,to_string(s.longest),354,gold,2,560,610);
+            scritta(u,to_string(s.uncovered),354,gold,2,860,910);
+            for(int j=0;j<30;++j) {
+                int x=176+j*25;
+                const auto &r=s.days.at(j);
+                scritta(u,to_string(r.services),256,ivory,0,x-12,x+12);
+                scritta(u,to_string(r.police),276,cyan,0,x-12,x+12);
+                scritta(u,to_string(r.garrison),296,green,0,x-12,x+12);
+                scritta(u,to_string(j+1),316,muted,0,x-12,x+12);
+            }
+            premi(u,"cnext");
+        }
+        assert(u.continuityDist==6);
+        tastiera(u,"cprev");
+        assert(u.continuityDist==5);
+        u.key(SDLK_RIGHT);
+        assert(u.continuityDist==6);
+        u.key(SDLK_LEFT);
+        assert(u.continuityDist==5);
+        u.key(SDLK_ESCAPE); u.draw();
+        assert(!u.showContinuity && u.page==Page::Local && u.dist==6);
+        premi(u,"continuity");
+        premi(u,"cnext");
+        tastiera(u,"cback");
+        assert(!u.showContinuity && u.page==Page::Local && u.dist==6);
+        equivalenza(prima,u.world);
+        assert(u.world.order(1,2,6));
+        prima=u.world;
+        premi(u,"continuity");
+        const auto ordini=prima.serviceOutlook();
+        assert(u.continuity==ordini);
+        u.key(SDLK_F5);
+        u.key(SDLK_L); u.draw();
+        assert(u.world.english!=en && u.showContinuity && u.continuity==ordini);
+        u.key(SDLK_F9);
+        assert(u.page==Page::Map && !u.showContinuity && u.world.english!=en);
+        equivalenza(prima,u.world);
+        u.select(6); u.key(SDLK_I); u.draw();
+        premi(u,"continuity");
+        assert(u.continuity==ordini);
+        u.key(SDLK_L);
+        u.select(6);
+        if(c.coordination) for(int n:{29,7,1}) {
+            u.world.day=1000000-n;
+            u.key(SDLK_I); u.draw();
+            premi(u,"continuity");
+            assert(u.continuityDay==-1 && !cerca(u,"cday"+to_string(n)));
+            premi(u,"cday"+to_string(n-1));
+            u.key(SDLK_UP); u.draw();
+            controllaLettura(u,n-1);
+            u.select(6);
+        }
+        u.world.day=1000000;
+        u.key(SDLK_I); u.draw();
+        assert(!cerca(u,"continuity"));
+    }
+    std::cout<<"Continuità "<<(en?"EN":"IT")<<" | 4 scenari, 26 centri, 30 colonne, lettura G11, stime, calendario e ripresa superati.\n";
+}
+
 // CI-15C. Nuclei utilizzabili solo con legami personali nel laboratorio.
 // I cambi provvisori non devono toccare la partita già avviata.
 void nuclei(bool en) {
@@ -290,6 +450,115 @@ void profilo(UI &u,int id) {
     tastiera(u,"person"+to_string(indice%12));
     assert(u.subject==id && u.offset==indice/12*12);
     assert(!u.showTies && !u.showJourneys && !u.showHousehold);
+}
+
+// CI-19C. Si legge la scheda usando soltanto i pulsanti del profilo.
+void previsioni(bool en) {
+    auto app=std::make_unique<UI>();
+    auto &u=*app;
+    u.data="qa/prove/ci19c";
+    fs::create_directories(u.data);
+    u.open("qa/rilascio/arte");
+    u.lang(en);
+    // CI-20C. L'opzione è indipendente dai legami e si azzera in campagna.
+    u.key(SDLK_N); u.draw();
+    assert(!cerca(u,"coordination"));
+    premi(u,"sandbox");
+    tastiera(u,"coordination");
+    assert(u.setup.coordination && !u.setup.contacts);
+    premi(u,"contacts");
+    premi(u,"contacts");
+    assert(u.setup.coordination);
+    premi(u,"campaign");
+    assert(!u.setup.coordination && !cerca(u,"coordination"));
+    premi(u,"sandbox");
+    premi(u,"coordination");
+    premi(u,"defaults");
+    assert(!u.setup.coordination);
+    premi(u,"coordination");
+    premi(u,"start");
+    premi(u,"continue");
+    assert(u.world.config.coordination && !u.world.config.contacts);
+    u.key(SDLK_F5);
+    assert(leggi(u.data/"partita1.sav").starts_with("SAO_7 "));
+    bool multipla=false;
+    for(string nome:{"sao","crisi","legami","nuclei-controllo","nuclei","presidi"}) {
+        Config c;
+        string err;
+        assert(readConfig("scenari/"+nome+".cfg",c,err));
+        World prima(c);
+        u.world=prima;
+        for(int id:{0,1,4,9,21,165}) {
+            profilo(u,id);
+            const auto &p=prima.people.at(id);
+            bool ammesso=c.sandbox && (p.roleId==3 || p.unit);
+            assert(bool(cerca(u,"forecast"))==ammesso);
+            if(!ammesso) continue;
+            const auto pagina=u.offset;
+            tastiera(u,"forecast");
+            assert(u.showForecast && u.forecast==prima.forecastUnit(id) && !u.forecastPage && !u.speed);
+            if(c.households && id==9)
+                assert(u.capture(u.data/(nome+(en?"-en.bmp":"-it.bmp"))));
+            const auto f=u.forecast;
+            scritta(u,u.t("Proiezione del giorno 2","Projection for day 2"),108,gold,2,48,490);
+            scritta(u,u.t("Tiro   ","Roll   ")+to_string(f.roll),249,cyan,2,490,720);
+            scritta(u,u.t("Soglia   ","Threshold   ")+to_string(f.drive),249,cyan,2,650,905);
+            scritta(u,prima.districts.at(f.destination).name,345,green,1,590,905);
+            for(size_t j=0;j<f.places.size();++j) {
+                if(j && j%7==0) {
+                    multipla=true;
+                    tastiera(u,"fnext");
+                }
+                assert(u.forecastPage==int(j/7));
+                int colore=f.places[j]==f.preferred?gold:ivory, y=172+27*(j%7);
+                if(f.coordinated) {
+                    const auto yes=u.t("Sì","Yes");
+                    scritta(u,to_string(f.peers[j]),y,ivory,1,205,245);
+                    scritta(u,f.backtrack[j]?yes:"No",y,f.backtrack[j]?gold:muted,1,248,315);
+                    scritta(u,f.emergency[j]?yes:"No",y,f.emergency[j]?cyan:muted,1,319,405);
+                    int costo=f.emergency[j]?0:std::min(12,4*f.peers[j])+8*f.backtrack[j];
+                    scritta(u,to_string(-costo),y,costo?red:muted,1,412,480);
+                    scritta(u,to_string(f.scores[j]),y,colore,1,481,540);
+                    continue;
+                }
+                scritta(u,prima.districts.at(f.places[j]).name,y,colore,1,155,412);
+                scritta(u,to_string(f.scores[j]),y,colore,1,415,466);
+            }
+            assert(!cerca(u,"fnext"));
+            while(u.forecastPage) premi(u,"fprev");
+            assert(!cerca(u,"fprev"));
+            u.key(SDLK_ESCAPE);
+            u.draw();
+            assert(!u.showForecast && u.page==Page::People && u.subject==id && u.offset==pagina);
+            premi(u,"forecast");
+            tastiera(u,"profile");
+            assert(!u.showForecast && u.subject==id && u.offset==pagina);
+            equivalenza(prima,u.world);
+        }
+        if(!c.sandbox) continue;
+        profilo(u,9);
+        premi(u,"forecast");
+        auto projection=u.forecast;
+        u.key(SDLK_F5);
+        u.key(SDLK_L);
+        u.draw();
+        assert(u.showForecast && u.forecast==projection && u.world.english!=en);
+        scritta(u,u.t("Proiezione del giorno 2","Projection for day 2"),108,gold,2,48,490);
+        u.key(SDLK_F9);
+        assert(u.page==Page::Map && !u.showForecast && u.world.english!=en);
+        equivalenza(prima,u.world);
+        profilo(u,9);
+        premi(u,"forecast");
+        assert(u.forecast==projection);
+        premi(u,"close");
+        u.days(1);
+        assert(u.world.people.at(9).district==projection.destination);
+        prima.advance();
+        equivalenza(prima,u.world);
+        u.key(SDLK_L);
+    }
+    assert(multipla);
+    std::cout<<"Previsioni "<<(en?"EN":"IT")<<" | visibilità, pagine, glifi, mouse, tastiera, F5/L/F9 e avanzamento superati.\n";
 }
 
 // Ieri viene letto dalla copia del mondo ancora ferma alla sera prima.
@@ -793,7 +1062,7 @@ int main(int argc,char **argv) {
     societa();
     if(argc==1 || string(argv[1])!="modello") {
         assert(SDL_Init(SDL_INIT_VIDEO));
-        for(bool en:{false,true}) { selettore(en); navigazione(en); nuclei(en); schedaNucleo(en); separazioni(en); }
+        for(bool en:{false,true}) { selettore(en); navigazione(en); nuclei(en); schedaNucleo(en); separazioni(en); previsioni(en); continuita(en); }
         SDL_Quit();
     }
 }

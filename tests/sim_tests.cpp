@@ -133,6 +133,319 @@ void checkSeparation(const fs::path &dir) {
     verify(s);
     assert(s.days == 3650 && longRun.day == 3651);
 }
+void checkContinuity(const fs::path &dir) {
+    using Outlook = std::array<ServiceWindow, 26>;
+    const Outlook empty{};
+    assert(World{}.serviceOutlook() == empty);
+
+    // Confronto indipendente con singole giornate effettive. La serie più
+    // lunga è ricavata dagli intervalli fra giorni con servizi almeno a 40.
+    auto verify = [](World actual, const Outlook &result, int duration) {
+        for (const auto &window : result)
+            assert(int(window.days.size()) == duration);
+        for (int step = 0; step < duration; ++step) {
+            actual.advance();
+            for (int i = 0; i < 26; ++i) {
+                auto count = [&](int role) {
+                    return std::count_if(actual.people.begin(), actual.people.end(),
+                                         [&](const Person &p) { return p.roleId == role && p.district == i; });
+                };
+                const auto &row = result[i].days[step];
+                assert(row.services == actual.districts[i].services);
+                assert(row.police == count(8) && row.garrison == count(9));
+            }
+        }
+        for (const auto &window : result) {
+            int ok = 0, present = 0, longest = 0, begin = 0;
+            for (int j = 0; j < duration; ++j) {
+                const auto &row = window.days[j];
+                present += row.police + row.garrison > 0;
+                if (row.services >= 40) {
+                    ++ok;
+                    longest = std::max(longest, j - begin);
+                    begin = j + 1;
+                }
+            }
+            assert(window.longest == std::max(longest, duration - begin));
+            assert(window.lowDays == duration - ok && window.uncovered == duration - present);
+        }
+    };
+    Config c;
+    std::string err;
+    assert(readConfig("scenari/presidi.cfg", c, err));
+    World w(c);
+    auto outlook = w.serviceOutlook();
+    verify(w, outlook, 30);
+    const auto &hq = outlook[6];
+    assert(w.day == 1 && w.districts[6].services == 35);
+    assert(hq.lowDays == 2 && hq.longest == 1 && hq.uncovered == 3);
+    assert((hq.days.front() == ServiceDay{37, 3, 3}));
+    assert((hq.days[1] == ServiceDay{40, 3, 3}));
+    assert((hq.days.back() == ServiceDay{38, 13, 3}));
+    for (int day : {11, 12, 24})
+        assert(!hq.days[day - 2].police && !hq.days[day - 2].garrison);
+    // Le chiusure 39 e 40 si trovano ai lati opposti della soglia.
+    assert(outlook[20].days[22].services == 39 && outlook[20].days[23].services == 40);
+    assert(outlook[20].lowDays == 2 && outlook[20].longest == 2);
+    assert(outlook[5].days.front().services == 40 && !outlook[5].lowDays && !outlook[5].longest);
+
+    // Varianti SAO_3, 5, 6 e 7. Un ordine già avviato scade sulla copia,
+    // ma rimane in corso nella partita, anche dopo più consultazioni.
+    for (auto file : {"crisi", "legami", "nuclei", "presidi"}) {
+        Config cfg;
+        assert(readConfig(std::string("scenari/") + file + ".cfg", cfg, err));
+        World active(cfg);
+        const auto plain = active.serviceOutlook();
+        if (cfg.households && !cfg.coordination)
+            assert(plain[6].lowDays == 1 && plain[6].longest == 1 && plain[6].uncovered == 6);
+        assert(active.order(0, 5, 6));
+        const auto path = (dir / "continuity").string();
+        assert(active.save(path));
+        const auto state = read(path);
+        auto withOrder = active.serviceOutlook();
+        if (cfg.coordination)
+            assert(withOrder != plain);
+        verify(active, withOrder, 30);
+        assert(active.serviceOutlook() == withOrder);
+        assert(active.day == 1 && active.agents[0].busy > 0);
+        assert(active.save(path) && read(path) == state);
+        World loaded;
+        loaded.setEnglish(true);
+        assert(loaded.load(path) && loaded.english && loaded.serviceOutlook() == withOrder);
+        loaded.advance();
+        auto shifted = loaded.serviceOutlook();
+        for (size_t i = 0; i < shifted.size(); ++i)
+            assert(std::equal(withOrder[i].days.begin() + 1, withOrder[i].days.end(), shifted[i].days.begin()));
+        loaded.advance(29);
+        loaded.setEnglish(false);
+        active.advance(30);
+        assert(active.save(path) && loaded.save((dir / "continuity-en").string()));
+        assert(read(path) == read(dir / "continuity-en"));
+    }
+    for (int remaining : {31, 30, 29, 1, 0}) {
+        w.day = 1000000 - remaining;
+        const auto final = w.serviceOutlook();
+        verify(w, final, std::min(remaining, 30));
+        if (!remaining)
+            assert(final == empty);
+    }
+}
+void checkDeployment(const fs::path &dir) {
+    Config c;
+    std::string err;
+    auto input = [&](const char *text) {
+        std::ofstream(dir / "deployment.cfg") << text;
+        return readConfig((dir / "deployment.cfg").string(), c, err);
+    };
+    assert(input("coordination=0") && !c.coordination);
+    assert(input("coordination=1\nsandbox=1") && c.coordination);
+    c.sandbox = false;
+    for (auto bad : {"coordination=1", "sandbox=0\ncoordination=1", "sandbox=1\ncoordination=2",
+                     "coordination=-1", "coordination=0\ncoordination=0"})
+        assert(!input(bad) && c.coordination);
+    c.sandbox = false;
+    try {
+        World invalid(c);
+        assert(false);
+    } catch (const std::invalid_argument &) {
+    }
+    assert(readConfig("scenari/presidi.cfg", c, err));
+    World w(c);
+    auto f = w.forecastUnit(9);
+    assert(f.coordinated && f.destination == 0 && f.preferred == 0 && f.reason == 0);
+    assert(f.roll == 64 && f.drive == 93);
+    assert((f.places == std::vector<int>{0, 2, 9, 8}));
+    assert((f.scores == std::vector<int>{46, 36, 38, 51}));
+    assert((f.peers == std::vector<int>{0, 1, 1, 1}));
+    assert(f.backtrack == std::vector<int>(4) && f.emergency == std::vector<int>(4));
+    w.advance();
+    assert(w.people[9].district == f.destination);
+
+    Config plain;
+    plain.sandbox = plain.coordination = true;
+    World sample(plain);
+    auto &subject = sample.people[9];
+    subject.previous = 2;
+    int count = 0;
+    for (auto &p : sample.people)
+        if (&p != &subject && p.roleId == 8)
+            p.district = (++count <= 5) ? 2 : 1;
+    auto &d = sample.districts[2];
+    d.strike = d.curfew = d.damage = d.guard = 0;
+    d.tension = 84;
+    d.services = 26;
+    auto check = [&](bool emergency, int score) {
+        auto x = sample.forecastUnit(9);
+        assert(x.peers[0] == 0 && x.peers[1] == 5 && x.backtrack[1]);
+        assert(x.emergency[1] == emergency && x.scores[1] == score);
+    };
+    check(false, 64);
+    d.tension = 85;
+    check(true, 85);
+    d.tension = 84;
+    d.services = 25;
+    check(true, 84);
+    subject.previous = 0;
+    assert(!sample.forecastUnit(9).backtrack[0]);
+    subject.district = 2;
+    subject.drive = 0;
+    bool direct = false;
+    for (int i = 1; i < 300 && !direct; ++i) {
+        sample.day = i;
+        auto x = sample.forecastUnit(9);
+        if (x.roll > 90) {
+            assert(x.reason == 1 && x.destination == subject.home);
+            direct = true;
+        }
+    }
+    assert(direct);
+
+    const auto path = (dir / "deployment.sav").string();
+    for (int mode = -1; mode <= 2; ++mode) {
+        c.contacts = mode >= 0;
+        c.households = std::max(mode, 0);
+        World active(c);
+        active.advance(40);
+        assert(active.save(path) && read(path).starts_with("SAO_7 "));
+        World loaded;
+        loaded.setEnglish(true);
+        assert(loaded.load(path) && loaded.english && loaded.config.coordination);
+        assert(loaded.config.contacts == c.contacts && loaded.config.households == c.households);
+        assert(loaded.forecastUnit(9) == active.forecastUnit(9));
+        loaded.advance(50);
+        loaded.setEnglish(false);
+        active.advance(50);
+        assert(active.save(path) && loaded.save((dir / "resume-deployment").string()));
+        assert(read(path) == read(dir / "resume-deployment"));
+    }
+    const auto intact = read(path);
+    auto body = intact.substr(intact.find('\n') + 1);
+    size_t mode = 0;
+    for (int i = 0; i < 27; ++i)
+        mode = body.find('\n', mode) + 1;
+    assert(body.substr(mode, 7) == "1 1 2 \n");
+    World restored;
+    assert(restored.load(path));
+    for (auto fields : {"0 1 2", "1 0 2", "1 1 3", "2 1 2", "1 2 2"}) {
+        auto bad = std::string(body).replace(mode, 5, fields);
+        unsigned sum = 2166136261u;
+        for (unsigned char ch : bad)
+            sum = (sum ^ ch) * 16777619u;
+        std::ofstream(dir / "bad-deployment") << "SAO_7 " << sum << '\n' << bad;
+        assert(!restored.load((dir / "bad-deployment").string()));
+        assert(restored.save(path) && read(path) == intact);
+    }
+}
+void checkForecast(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    assert(readConfig("scenari/nuclei.cfg", cfg, err));
+    World w(cfg);
+    const auto unavailable = UnitForecast{};
+    assert(World{}.forecastUnit(9) == unavailable);
+    for (int id : {-1, 0, 1, 2, 8, 21, int(w.people.size())})
+        assert(w.forecastUnit(id) == unavailable);
+
+    // Esempio della guida. Nessuna consultazione fa scorrere il calendario.
+    assert(w.save((dir / "unit-before").string()));
+    const auto first = w.forecastUnit(9);
+    assert(first.available && first.day == 2 && first.origin == 0 && first.preferred == 8);
+    assert(first.destination == 8 && first.reason == 0 && first.roll == 64 && first.drive == 93);
+    assert((first.places == std::vector<int>{0, 2, 9, 8}));
+    assert((first.scores == std::vector<int>{46, 40, 42, 55}));
+    assert(w.forecastUnit(9) == first && w.day == 1 && w.people[9].name == "Juan Ferro");
+    assert(w.save((dir / "unit-after").string()));
+    assert(read(dir / "unit-before") == read(dir / "unit-after"));
+    w.advance();
+    assert(w.people[9].district == first.destination);
+    w.day = 999999;
+    assert(w.forecastUnit(9).day == 1000000);
+    w.day = 1000000;
+    assert(w.forecastUnit(9) == unavailable);
+
+    // I punteggi 10,15,16,21 escludono un salto di 5 sia sul punto
+    // iniziale sia sulla nuova preferenza. Il massimo semplice sarebbe 21.
+    Config simple;
+    simple.sandbox = true;
+    World synthetic(simple);
+    auto &subject = synthetic.people[9];
+    const int scores[] = {10,15,16,21};
+    for (int i = 0; i < 4; ++i) {
+        auto &d = synthetic.districts[first.places[i]];
+        d.tension = scores[i];
+        d.strike = d.curfew = d.damage = d.guard = 0;
+    }
+    subject.drive = 100;
+    auto choice = synthetic.forecastUnit(9);
+    assert((choice.scores == std::vector<int>{10,15,16,21}));
+    assert(choice.reason == 0 && choice.preferred == 9 && choice.destination == 9);
+    subject.drive = choice.roll;
+    choice = synthetic.forecastUnit(9);
+    assert(choice.reason == 2 && choice.destination == choice.origin);
+    subject.district = 8;
+    subject.drive = 0;
+    bool ninety = false, higher = false;
+    for (int i = 1; i < 3000 && !(ninety && higher); ++i) {
+        synthetic.day = i;
+        auto f = synthetic.forecastUnit(9);
+        if (f.roll == 90) {
+            assert(f.reason == 2 && f.destination == 8);
+            ninety = true;
+        } else if (f.roll > 90) {
+            assert(f.reason == 1 && f.destination == subject.home);
+            subject.drive = 100;
+            assert(synthetic.forecastUnit(9).reason == 0);
+            subject.drive = 0;
+            higher = true;
+        }
+    }
+    assert(ninety && higher);
+
+    // Le quattro varianti di salvataggio devono produrre lo stesso passo della
+    // partita reale, con una missione in scadenza e dopo un cambio di lingua.
+    for (auto file : {"crisi", "legami", "nuclei-controllo", "nuclei", "presidi"}) {
+        Config c;
+        assert(readConfig(std::string("scenari/") + file + ".cfg", c, err));
+        World active(c);
+        auto due = active.offer(0, 5, 0);
+        assert(due.allowed && active.order(0, 5, 0));
+        active.advance(due.days - 1);
+        assert(!active.pending.empty() && active.agents[0].busy == 1);
+        const auto path = (dir / "unit-pending").string();
+        assert(active.save(path));
+        World resumed;
+        resumed.setEnglish(true);
+        assert(resumed.load(path) && resumed.english);
+        World next = active;
+        next.advance();
+        assert(next.rng != active.rng);
+        bool seen[11]{};
+        for (int id = 0; id < int(active.people.size()); ++id) {
+            const auto &p = active.people[id];
+            if (!p.unit && p.roleId != 3) {
+                assert(!active.forecastUnit(id).available);
+                continue;
+            }
+            auto f = active.forecastUnit(id);
+            assert(f.available && f == resumed.forecastUnit(id));
+            assert(f.day == next.day && f.origin == p.district && f.drive == p.drive);
+            assert(f.destination == next.people[id].district && f.places.front() == f.origin);
+            assert(f.scores.size() == f.places.size());
+            assert(f.coordinated == (c.coordination && (p.roleId == 8 || p.roleId == 9)));
+            auto n = f.coordinated ? f.places.size() : 0;
+            assert(f.peers.size() == n && f.backtrack.size() == n && f.emergency.size() == n);
+            const auto &links = active.districts[p.district].links;
+            assert(std::equal(links.begin(), links.end(), f.places.begin()+1, f.places.end()));
+            seen[p.roleId] = true;
+        }
+        assert(seen[3] && seen[8] && seen[9] && seen[10]);
+        assert(active.save((dir / "unit-copy").string()) && read(path) == read(dir / "unit-copy"));
+        resumed.advance();
+        resumed.setEnglish(false);
+        assert(next.save(path) && resumed.save((dir / "unit-copy").string()));
+        assert(read(path) == read(dir / "unit-copy"));
+    }
+}
 void checkDisplacement(const fs::path &dir) {
     auto verify = [](Displacement value, int peak, int peakDay, int personDays, int days) {
         assert(value.peak == peak && value.peakDay == peakDay);
@@ -595,6 +908,9 @@ int main(int argc, char **argv) {
                ("ci_sim_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::create_directory(dir);
     checkDisplacement(dir);
+    checkForecast(dir);
+    checkDeployment(dir);
+    checkContinuity(dir);
     checkSeparation(dir);
     checkContacts(dir);
     checkHouseholds(dir);

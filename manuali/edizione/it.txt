@@ -1,14 +1,13 @@
 Guida del giocatore
 Campagna e laboratorio. Segui una crisi locale, confronta quattro politiche e scopri come i legami personali possono cambiare la vita dell’isola.
-X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   ARCHIVI SAO_3, SAO_5 E SAO_6
+X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5, SAO_6, SAO_7
 ---
 Indice
 #Un’isola dopo il golpe
-La giunta gode di un sostegno reale. A Nueva Laguana il rivale cerca di riunire l’opposizione. Il petrolio e la chimica tengono in piedi l’economia, mentre la Cina e gli interessi occidentali si contendono le concessioni. Dirigi tre reparti. Il tuo mandato è favorire una transizione civile duratura.
-Nel laboratorio puoi anche lasciare l’isola a se stessa. Salva uno stesso giorno e confronta percorsi diversi. Un paese può cambiare governo più volte senza migliorare i servizi.
-#Tra il disco e il nuovo modello
-L’edizione DOS fornisce ambientazione, luoghi, reparti e l’obiettivo del Palazzo. Questa edizione introduce regole proprie per memoria individuale, sfollamento, contratti, crisi, patti ed elezioni. I nomi delle persone sono generati. Ogni esperimento descrive il comportamento del gioco.
-!Scegli una voce dell’indice per aprire il capitolo. Il collegamento in basso a destra riporta qui.
+La giunta ha sostegno popolare. Il rivale guida l’opposizione a Nueva Laguana. Cina e Occidente si contendono i contratti petrolchimici. Dirigi tre reparti per favorire un governo civile.
+Nel laboratorio salva una giornata e confronta percorsi diversi, anche senza intervenire.
+Luoghi, reparti e obiettivo del Palazzo vengono dal DOS. Nomi generati e regole per memoria, sfollamento, contratti, crisi, patti ed elezioni appartengono a questa simulazione.
+!Apri un capitolo con un clic. Il collegamento in basso a destra riporta qui.
 ---
 La prima giornata
 @01-carta|Fig. 1  /  La campagna si apre in pausa, con Santa Helena selezionata.
@@ -53,14 +52,14 @@ Il consenso riguarda il movimento civile anche quando governa. Ogni simbolo segu
 |Triangolo verso l’alto|Valori alti. Consenso 55–100, tensione 61–100, servizi 60–100.
 Il laboratorio mostra dati esatti. In campagna le voci rendono meno precise le stime locali. Un’osservazione riuscita aggiorna le fonti. La qualità cala di un punto al giorno fino al minimo locale.
 #Il distretto visto da vicino
-Con I leggi scorte, danni, popolazione presente, unità e sfollati. Controlla se è in vigore un patto e quanti giorni restano di coprifuoco, sciopero, presidio o soccorso. I collegamenti contano per il movimento di persone, merci e informazioni.
+Con I leggi scorte, danni, presenti, unità e sfollati. Controlla patti e durata di coprifuoco, sciopero, presidio o soccorso. Persone, merci e notizie seguono i collegamenti. Nel laboratorio apri Continuità per seguire i servizi nel tempo (pagina 23).
 !Prima di spiegare una crisi, controlla i centri collegati e i dispacci precedenti.
 ---
 Civili, unità e memoria
 @04-persone|Fig. 3  /  Il pannello Persone elenca i presenti nel distretto selezionato.
 #Segui una persona
 Premi P. Cambia pagina con le frecce sotto l’elenco, scegli un nome e confronta casa, lavoro e attività. Una fonte è espressa da 0 a 5. Con almeno tre livelli conosci lealtà iniziale e corrente, timore, bisogno e memoria. Nel laboratorio i profili sono aperti.
-Il campione comprende 52 persone per centro e otto figure di vertice, in tutto 1.360. Il pendolarismo e le attività quotidiane sono aggregati per giorno. Le persone cambiano distretto.
+Il campione comprende 52 persone per centro e otto figure di vertice, in tutto 1.360. Il pendolarismo e le attività quotidiane sono aggregati per giorno. Per la previsione delle unità in laboratorio vedi pagina 21.
 #Decisioni che restano
 Il ricordo di uno sfollamento o di un coprifuoco aumenta l’indice di memoria. Gli aiuti lo riducono. L’effetto svanisce lentamente e può modificare la lealtà anche dopo il ritorno a casa. La percezione individuale dipende anche dalle voci e da casa, lavoro e luogo attuale.
 Polizia e guarnigioni reagiscono alle crisi vicine. I ribelli cercano zone favorevoli e rifornimenti. Medici, trasportatori, studenti e redazioni influenzano servizi, scorte e circolazione delle notizie. I consigli locali possono aderire spontaneamente alla coalizione.
@@ -118,7 +117,7 @@ Archivio e cronologia
 @09-archivio|Fig. 6  /  Ogni posizione identifica un archivio distinto. Il percorso è mostrato nel pannello.
 #Salvare un ramo e riprenderlo
 Apri F e scegli una delle tre posizioni. Salva sostituisce il contenuto precedente della posizione. Dalla carta F5 salva direttamente e F9 carica. Prima di scegliere Nuova partita o uscire salva i progressi che vuoi conservare.
-Campagna e laboratorio classico usano SAO_3. Con Legami personali si salvano anche fonti e percorsi in SAO_5. Nuclei in Osserva o Influenza richiede SAO_6. Tutti includono scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Puoi caricare da SAO_2 a SAO_6 nella lingua attiva. Le partite DOS usano un formato separato.
+Presidi usa SAO_7. Senza Presidi si salva in SAO_6 con Nuclei attivi, SAO_5 con i soli legami e SAO_3 altrimenti. Sono inclusi scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Puoi caricare da SAO_2 a SAO_7 nella lingua attiva. Le partite DOS usano un formato separato.
 #Dove trovare i dati
 Su Linux il percorso abituale è ~/.local/share/Melchior/Cintel/. Usa --data per una cartella diversa. I salvataggi si chiamano partita1.sav, partita2.sav e partita3.sav.
 Con C esporti cronologia.csv e sostituisci l’esportazione precedente. Il saldo di oggi include subito gli ordini confermati anche in pausa. Lo storico conserva fino a 7.300 giorni e il registro fino a 512 dispacci. Copia periodicamente il CSV altrove per conservare lunghe serie.
@@ -139,7 +138,7 @@ Sfollati indica il valore finale. Picco è il massimo simultaneo e Giorno la pri
 Creare uno scenario
 Duplica scenari/sao.cfg o scenari/crisi.cfg. Scrivi una chiave e un intero per riga. I commenti iniziano con #. I valori omessi restano invariati. Chiavi ignote, duplicate o valori fuori intervallo causano un errore.
 |seed, sandbox|Seme 0–4294967295. Laboratorio 1, campagna 0.
-|contacts|0 classico. 1 attiva i legami solo con sandbox=1.
+|contacts, coordination|Legami e Presidi. 0 spento, 1 attivo solo con sandbox=1.
 |households|0 Off, 1 Osserva, 2 Influenza. Richiede i legami se attivo.
 |difficulty, deadline|Classe 1–3. Ultimo giorno di campagna 10–3650.
 |crisis, repression, rumors|Crisi, repressione e voci di fondo da 0 a 100.
@@ -200,7 +199,7 @@ I due scenari differiscono soltanto per contacts=1. Con seme 1994 e Osservazione
 #Aprire una fonte
 Nel laboratorio con Legami personali, premi P e scegli un nome. Legami apre la scheda delle fonti. Profilo riporta ai dati della persona. Scegli il nome del vicino o del collega per seguirlo anche in un altro centro. Usa Indietro, Esc o il tasto destro per tornare alla persona e alla pagina di partenza. Puoi usare Tab e Invio.
 #Per approfondire offline
-F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi sette esempi nella cartella scenari.
+F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi otto esempi nella cartella scenari.
 ---
 Le notizie di Fabio Cruz
 @15-legami|Fig. 8  /  Los Verado, giorno 61. Due notizie da Santa Helena arrivano a Fabio Cruz.
@@ -240,7 +239,7 @@ Nel Profilo di un membro trovi anche Nucleo. La scheda evidenzia la persona scel
 $./cintel --scenario scenari/nuclei-controllo.cfg --seed 1994 --days 90 --compare 1 --csv A.csv
 $./cintel --scenario scenari/nuclei.cfg --seed 1994 --days 90 --compare 1 --csv B.csv
 Allinea le righe per politica. Con Osservazione i giorni-persona passano da 32.861 a 32.695. La politica decide gli ordini. La modalità dei nuclei decide se applicare il segnale. Prova altri semi prima di interpretare la differenza.
-!Le versioni precedenti non leggono SAO_6. Tieni separati i salvataggi precedenti. Questo esperimento descrive il gioco e non misura le decisioni di famiglie reali.
+!La versione 0.2.0 non legge SAO_6 né SAO_7. Tieni separati i salvataggi precedenti. Questo esperimento descrive il gioco e non misura le decisioni di famiglie reali.
 ---
 Il nucleo di Fabio
 @17-nucleo|Fig. 10  /  Influenza. Il giorno 61 Fabio è tornato a Santa Helena.
@@ -263,3 +262,55 @@ Si parte da zero nuclei separati. Ci sono 205 inizi e 3 ricongiungimenti in rifu
 Ogni sera conta una volta per nucleo. Su 441 nuclei per 30 giorni, 2.751 dei 13.230 giorni-nucleo trascorrono in separazione, pari al 20,8%. Per la sola quota finale dividi invece 202 per 441.
 $./cintel --scenario scenari/nuclei.cfg --days 90 --separations 1 --csv risultato.csv
 !Il comando copre 90 giorni. Per replicare la figura usa --days 30. Confronta le quote a parità di periodo e seme. Con zero giorni la quota di tempo è indisponibile.
+---
+Previsione dell’unità
+@19-previsione|Fig. 12  /  Juan Ferro a Santa Helena. La decisione prevista per il giorno 2.
+#Osservare il prossimo passo
+$./cintel --scenario scenari/nuclei.cfg --seed 1994 --place 0
+Con Presidi disattivati, resta in pausa al giorno 1. Premi P a Santa Helena e scegli Juan Ferro, polizia, quinta riga della prima pagina. Dal profilo apri Previsione. Usa Profilo o Esc per tornare. La scheda è disponibile in ogni laboratorio per polizia, guarnigioni, ribelli e generali, anche con legami e nuclei disattivati.
+#Dai punteggi alla destinazione
+Si parte da Santa Helena con 46 punti. Iguala ne ottiene 40 e Los Verado 42. Solo Ometepe, con 55, supera di oltre 5 punti la preferenza corrente. L’ordine di esame conta. Un vantaggio di 5 punti esatti lascia la scelta invariata.
+Il tiro va da 0 a 99. Se è inferiore alla soglia l’unità segue la preferenza. Negli altri casi torna alla base se il tiro supera 90, altrimenti resta sul posto. Qui 64 è inferiore a 93. Torna alla carta e avanza di un giorno senza nuovi ordini. A Ometepe troverai Juan.
+!Il laboratorio esegue un giorno su una copia con gli ordini in corso. La previsione descrive quella prova. Il personaggio non riceve queste informazioni. Nuovi ordini possono cambiare il risultato.
+---
+Coordinare i presidi
+#Un’alternativa per il laboratorio
+Da Nuova scegli Laboratorio sandbox e imposta Presidi su Sì. Funziona anche senza legami e nuclei. L’ordine militare Presidio resta un’azione separata. Per ripetere la prova a pagina 21 con questa sola modifica usa il comando seguente.
+$./cintel --scenario scenari/presidi.cfg --seed 1994 --place 0
+#Leggere la previsione
+In pausa al giorno 1, premi P a Santa Helena. Seleziona Juan Ferro, quinta riga, e apri Previsione. Polizia e guarnigioni valutano ogni centro, partenza compresa, dopo gli ordini in scadenza e prima che qualcuno si sposti.
+|Altri|Ogni altra unità dello stesso ruolo già sul posto costa 4 punti, fino a 12. Il numero mostrato include anche le unità oltre la terza.
+|Ritorno|Tornare subito nel centro lasciato ieri costa altri 8 punti.
+|Emergenza|Con tensione almeno 85 o servizi al massimo 25, entrambe le penalità si annullano solo in quel centro.
+|Netto|Punteggio dopo la penalità. Il tiro e il rientro diretto alla base seguono le regole di pagina 21.
+#Cinque punti non bastano
+Juan è l’unico poliziotto a Santa Helena e conserva 46 punti. Iguala, Los Verado e Ometepe hanno un collega ciascuna. Scendono a 36, 38 e 51. Il vantaggio di Ometepe è solo 5. Con lo stesso tiro di 64 su una soglia di 93, Juan resta a Santa Helena. Avanza di un giorno senza ordini per verificarlo.
+!Le unità osservano le stesse posizioni iniziali e possono scegliere lo stesso centro. La variante non interviene sulle scelte di generali, ribelli o civili. Nei file di scenario usa sandbox=1 e coordination=1.
+---
+Continuità dei servizi
+@20-continuita|Fig. 13  /  Nueva Laguana. Il giorno iniziale resta fuori dai conteggi.
+#Leggere una colonna
+$./cintel --scenario scenari/presidi.cfg --seed 1994 --place 6
+Nueva Laguana è il settimo centro (7/26). Da terminale usa --place 6 perché si conta da zero. In pausa al giorno 1, premi I e scegli Continuità. Funziona in ogni laboratorio, anche senza Presidi.
+Fai clic su una colonna per leggere i valori ingranditi. Da tastiera premi Su per +1, domani. Su avanza e Giù arretra. Sinistra e Destra cambiano distretto alla stessa data. N o Note ripristina la legenda. Esc torna allo Stato locale iniziale.
+#Due giorni sotto 40
+La copia completa gli ordini in corso senza riceverne altri. Oggi i servizi sono a 35, con un poliziotto e una guarnigione. Ogni colonna registra la situazione dopo gli spostamenti, fino a +30 o al giorno 1.000.000. Giorno +10 indica il giorno 11, con servizi a 50 e i due ruoli assenti.
+Nei giorni 2–31 i servizi sono sotto 40 solo al giorno 2 (37) e al 31 (38). Il 40 del giorno 3 è escluso. La serie più lunga dura un giorno. Polizia e guarnigioni mancano entrambe nei giorni 11, 12 e 24.
+!Al giorno 31 ci sono 13 poliziotti e 3 guarnigioni, eppure i servizi sono a 38. Nuovi ordini possono cambiare la proiezione. Dopo un caricamento riapri la scheda per ricalcolarla.
+---
+Presidi in 32 mondi
+#Che cosa cambia sull’isola?
+Scegli un seme fra 33001 e 33032. Apri le due partite qui sotto sostituendo 33001 con lo stesso seme in entrambi i comandi. La sola differenza fra gli scenari è Presidi, attivo nel secondo.
+$./cintel --scenario scenari/nuclei.cfg --seed 33001
+$./cintel --scenario scenari/presidi.cfg --seed 33001
+Dal giorno 1, senza ordini, apri Continuità e somma Entrambi assenti nei 26 distretti. Ogni giorno in un distretto senza polizia né guarnigioni conta una volta. Dividi per 780 (26 × 30) per ottenere la quota di assenze. Per ogni seme sottrai la quota del controllo da quella con Presidi.
+#Risultati delle 32 coppie
+La tabella riporta prima il controllo e poi Presidi. I 90 giorni includono i primi 30. Le due finestre coprono rispettivamente i giorni 2–31 e 2–91. Le quote sommano i dati delle 32 partite per scenario. La mediana è la media dei due valori centrali fra le 32 differenze ordinate.
+|Assenze a 30 giorni|Dal 36,71% al 25,34%. Calo in 32 coppie su 32. Differenza mediana di −11,67 punti percentuali.
+|Assenze a 90 giorni|Dal 40,90% al 33,83%. Calo in 32 coppie su 32. Differenza mediana di −7,01 punti percentuali.
+|Servizi sotto 40|A 90 giorni il totale passa da 14.017 a 14.246 giorni-distretto. In 15 coppie diminuisce, in 2 resta uguale e in 15 aumenta.
+|Sfollamento|A 90 giorni si passa da 999.918 a 999.288 giorni-persona. In 18 coppie diminuiscono, in 3 restano uguali e in 11 aumentano.
+|Concentrazione|Da 18 a 39 giornate su 2.880, contando ogni giorno una sola volta se almeno 13 delle 26 unità di uno stesso ruolo si trovano nello stesso distretto.
+#Come interpretare il confronto
+Le assenze diminuiscono spesso nel campione. Una distribuzione più continua delle unità può coesistere con concentrazioni locali e con servizi in difficoltà. I risultati civili variano da una partita all’altra. Trovi i dati in docs/ESPERIMENTO.md e la procedura di replica in docs/SIMULAZIONE.md.
+!Presidi è sperimentale e disattivato per impostazione predefinita. Il confronto riguarda questi scenari di gioco. Le giornate e i centri di una stessa partita si influenzano a vicenda.

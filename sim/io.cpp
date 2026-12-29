@@ -16,7 +16,7 @@ namespace fs = std::filesystem;
 bool valid(const Config &c, bool complete = true) {
     if (c.households < 0 || c.households > 2 || (complete && c.households && !c.contacts))
         return false;
-    if (complete && c.contacts && !c.sandbox)
+    if (complete && (c.contacts || c.coordination) && !c.sandbox)
         return false;
     for (auto &d : c.local)
         for (int v : {d.support, d.services, d.rumors, d.supply, d.tension})
@@ -373,6 +373,8 @@ bool readConfig(const string &path, Config &config, string &error) {
             c.sandbox = n;
         else if (key == "contacts" && n <= 1)
             c.contacts = n;
+        else if (key == "coordination" && n <= 1)
+            c.coordination = n != 0;
         else if (key == "households" && n <= 2)
             c.households = int(n);
         else if (key == "crisis")
@@ -399,6 +401,8 @@ bool readConfig(const string &path, Config &config, string &error) {
     if (c.households && (!c.contacts || !c.sandbox))
         return fail("I nuclei richiedono laboratorio e legami personali",
                     "Households require the sandbox and personal ties");
+    if (c.coordination && !c.sandbox)
+        return fail("I presidi richiedono il laboratorio", "Deployment requires the sandbox");
     if (c.contacts && !c.sandbox)
         return fail("I legami richiedono il laboratorio", "Contacts require the sandbox");
     config = c;
@@ -406,11 +410,15 @@ bool readConfig(const string &path, Config &config, string &error) {
     return true;
 }
 bool World::save(const string &path) const {
-    if (!valid(config) || (config.contacts && !sane(*this)) || !validHouseholds())
+    if (!valid(config) || ((config.contacts || config.coordination) && !sane(*this)) || !validHouseholds())
         return false;
     Writer f;
     configFields(f, config);
-    if (config.households)
+    // SAO_7 dichiara indipendentemente i tre modelli. Le posizioni
+    // district e previous sono già conservate nei campi di ciascuna persona.
+    if (config.coordination)
+        f.line(config.coordination, config.contacts, config.households);
+    else if (config.households)
         f.line(config.households);
     fields(f, *this);
     f.line(int(log.size()), int(history.size()), int(pending.size()));
@@ -424,7 +432,8 @@ bool World::save(const string &path) const {
                 f.line(p.household, p.householdBias);
     }
     auto data = f.stream.str();
-    const char *version = config.households ? "SAO_6 " : config.contacts ? "SAO_5 " : "SAO_3 ";
+    const char *version = config.coordination ? "SAO_7 " : config.households ? "SAO_6 "
+                           : config.contacts ? "SAO_5 " : "SAO_3 ";
     return writeFile(path, version + std::to_string(check(data)) + "\n" + data);
 }
 bool World::load(const string &path) {
@@ -438,25 +447,25 @@ bool World::load(const string &path) {
         if (!std::getline(file, magic))
             return false;
         string data((std::istreambuf_iterator<char>(file)), {});
-        bool previous = magic.starts_with("SAO_2 ");
-        bool households = magic.starts_with("SAO_6 ");
-        bool journal = households || magic.starts_with("SAO_5 ");
-        bool contacts = journal || magic.starts_with("SAO_4 ");
-        if (file.bad() || magic != (previous   ? "SAO_2 "
-                                    : households ? "SAO_6 "
-                                    : journal  ? "SAO_5 "
-                                    : contacts ? "SAO_4 "
-                                               : "SAO_3 ") +
-                                       std::to_string(check(data)))
+        if (file.bad() || magic.size() < 7 || !magic.starts_with("SAO_") ||
+            magic[4] < '2' || magic[4] > '7' || magic[5] != ' ' ||
+            magic.substr(6) != std::to_string(check(data)))
             return false;
+        const int version = magic[4] - '0';
         Reader f(data);
         Config c;
-        c.contacts = contacts;
-        configFields(f, c, !previous);
-        if (households) {
-            f.line(c.households);
-            if (c.households < 1 || c.households > 2)
+        configFields(f, c, version >= 3);
+        if (version == 7) {
+            f.line(c.coordination, c.contacts, c.households);
+            if (!c.coordination)
                 return false;
+        } else {
+            c.contacts = version >= 4;
+            if (version == 6) {
+                f.line(c.households);
+                if (c.households < 1 || c.households > 2)
+                    return false;
+            }
         }
         if (!valid(c))
             return false;
@@ -470,16 +479,16 @@ bool World::load(const string &path) {
         candidate.history.resize(days);
         candidate.pending.resize(effects);
         records(f, candidate);
-        if (contacts) {
+        if (c.contacts) {
             int nodes, degree;
             f.line(nodes, degree);
             if (nodes != int(candidate.people.size()) || degree != 2)
                 return false;
             contactFields(f, candidate);
-            if (!readJournal(f, candidate, !journal))
+            if (!readJournal(f, candidate, version == 4))
                 return false;
         }
-        if (households) {
+        if (c.households) {
             // Le identità devono coincidere anche con la partizione originale
             // generata dal seme, prima di interpretare i dati mutabili.
             for (auto &p : candidate.people) {

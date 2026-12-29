@@ -32,7 +32,7 @@ Edizione nativa sperimentale dello studio Melchior per Debian x86-64. Dirigi tre
 
 I pannelli mettono in pausa la simulazione. Salva prima di chiudere il programma. Non è previsto il salvataggio automatico. Il pulsante della lingua e il tasto L agiscono anche sui dispacci storici e sugli esiti. La preferenza è scritta in `lingua.txt`. Il parametro `--lang` agisce sulla singola esecuzione. Italiano predefinito.
 
-Il percorso di salvataggio, indicato in Archivio, proviene da `SDL_GetPrefPath("Melchior", "Cintel")`, di solito `~/.local/share/Melchior/Cintel/`. Si può specificare `--data DIR`. Le partite `partita1.sav`, `partita2.sav` e `partita3.sav` contengono il mondo, le decisioni pendenti e la configurazione dello scenario. Campagna e laboratorio classico salvano in SAO_3. Il laboratorio con legami personali e Nuclei Off usa SAO_5, anche a registro vuoto. Memorizza i due contatti di ciascuna persona, la fiducia, i resoconti con data di ricezione, gli effetti locali e i percorsi individuali. Osserva e Influenza salvano in SAO_6, che conserva anche il gruppo di ciascuna persona e il segnale dei conviventi. Puoi riaprire SAO_2 e SAO_3 nel modello classico, SAO_4 e SAO_5 con i legami e SAO_6 con i nuclei. La versione 0.2.0 legge SAO_4. Per conservare la compatibilità con quella versione usa una posizione diversa quando salvi in SAO_5 o SAO_6. Il caricamento conserva la lingua attiva e non richiede il file di scenario originario. La selezione corrente dell'interfaccia torna al Parlamento dopo il caricamento.
+Il percorso di salvataggio, indicato in Archivio, proviene da `SDL_GetPrefPath("Melchior", "Cintel")`, di solito `~/.local/share/Melchior/Cintel/`. Si può specificare `--data DIR`. Le partite `partita1.sav`, `partita2.sav` e `partita3.sav` contengono il mondo, le decisioni pendenti e la configurazione dello scenario. Campagna e laboratorio classico salvano in SAO_3. Il laboratorio con legami personali e Nuclei Off usa SAO_5, anche a registro vuoto. Memorizza i due contatti di ciascuna persona, la fiducia, i resoconti con data di ricezione, gli effetti locali e i percorsi individuali. Osserva e Influenza salvano in SAO_6, che conserva anche il gruppo di ciascuna persona e il segnale dei conviventi. Con Presidi attivi il formato è sempre SAO_7. Puoi riaprire SAO_2 e SAO_3 nel modello classico, SAO_4 e SAO_5 con i legami, SAO_6 con i nuclei e SAO_7 con i Presidi. La versione 0.3.0 legge fino a SAO_6. La versione 0.2.0 legge SAO_4. Per conservare la compatibilità con quella versione usa una posizione diversa quando salvi in SAO_5, SAO_6 o SAO_7. Il caricamento conserva la lingua attiva e non richiede il file di scenario originario. La selezione corrente dell'interfaccia torna al Parlamento dopo il caricamento.
 
 Effetti sonori PCM originali. Il tasto S o il pulsante in Archivio scrive `audio.txt`. Il volume si imposta all'avvio, ad esempio `CINTEL_VOLUME=35 ./cintel`. L'intervallo è 0–100 e il valore normale è 70. Zero disattiva l'audio per la sessione. In assenza di periferica la simulazione resta giocabile.
 
@@ -53,6 +53,52 @@ La legenda riporta gli intervalli del livello attivo e distingue **stime locali*
 Apri **Nuova → Laboratorio sandbox** e usa **Legami personali** con un clic oppure Tab e Invio. Alla prima apertura i legami sono disattivati. La scelta vale soltanto per la partita che avvii con **Inizia partita**. Esc o la chiusura del pannello lasciano intatto il mondo corrente. Se apri Nuova durante una partita, il pannello riprende la configurazione attiva. **Valori iniziali** ripristina i parametri e spegne i legami. Selezionare **Campagna** li disattiva e ripristina il controllo della scadenza.
 
 La testata della carta indica **LAB / CLASSICO**, **LAB / LEGAMI**, **Nuclei Osserva** o **Nuclei Influenza**. Il Dossier e il pannello di confronto mostrano anche il nome del modello. Nel modello a legami personali ogni residente e unità ha due fonti stabili, un vicino e un collega. Resoconti del giorno precedente possono modificare la percezione del consenso. Per chi è sfollato, contatti nel centro di origine possono modificare anche la probabilità di rientro. L'effetto può avere segni diversi.
+
+### Prevedere il prossimo spostamento
+
+In ogni laboratorio, premi **P** e apri il profilo di un membro della polizia, di una guarnigione, dei ribelli o di un generale. Scegli **Previsione** con il mouse o con Tab e Invio. Il gioco esegue il giorno successivo su una copia con le missioni in corso. La partita resta in pausa e il personaggio non acquisisce queste informazioni. La funzione è assente nella campagna e al limite di un milione di giorni.
+
+Il primo punteggio è quello di partenza. Ogni centro vicino sostituisce la preferenza corrente solo se la supera di oltre cinque punti. Leggi dall’alto al basso, usando **<** e **>** se ci sono più di sette righe. La riga in oro indica la preferenza finale. Il tiro da 0 a 99 decide lo spostamento.
+
+- Sotto la soglia, l’unità segue la preferenza anche se coincide con la partenza.
+- Se raggiunge o supera la soglia e il tiro supera 90, torna alla base.
+- Negli altri casi resta sul posto.
+
+**Profilo**, Esc e il tasto destro tornano alla stessa persona conservando la pagina e le visite. **L** traduce la scheda. **F5** salva la partita attiva e **F9** la ricarica tornando alla carta. La previsione non viene salvata. Se assegni nuovi ordini, riapri la scheda per conoscere l’esito aggiornato.
+
+### Coordinare i presidi
+
+In **Nuova → Laboratorio sandbox** scegli **Presidi** con il mouse o Tab e Invio. Il selettore indica **Sì** oppure **No** e rimane indipendente dai legami e dai nuclei. **Campagna** e **Valori iniziali** lo disattivano. La carta, il dossier e il confronto indicano quando è attivo. Nei file di scenario `coordination=1` richiede `sandbox=1`. Ometti la chiave o imposta `coordination=0` per disattivarla.
+
+La scheda **Previsione** mostra altri dettagli per polizia e guarnigioni. Ogni riga descrive un centro, compreso quello di partenza. I conteggi precedono tutti gli spostamenti.
+
+| Colonna | Interpretazione |
+|---|---|
+| Altri | Altre unità dello stesso ruolo già presenti. Si perdono 4 punti per ciascuna fino a 12 |
+| Ritorno | Tornare subito nel distretto lasciato ieri costa altri 8 punti |
+| Emergenza | Con tensione almeno 85 o servizi al massimo 25 dopo le missioni, entrambe le penalità si annullano |
+| Penalità | Correzione totale applicata al punteggio, da −20 a 0 |
+| Netto | Punteggio usato nel confronto progressivo |
+
+Il rientro diretto alla base con tiro alto conserva la regola ordinaria. Il selettore non modifica il tiro. Generali, ribelli e civili mantengono le proprie regole.
+
+Per ripetere l’esempio avvia `./cintel --scenario scenari/presidi.cfg`. Al giorno 1 seleziona Santa Helena e scegli **P → Juan Ferro → Previsione**. Ometepe ottiene 51 punti contro 46 di Santa Helena. La differenza è esattamente cinque e Juan resta a Santa Helena. Con `nuclei.cfg` Ometepe ottiene 55 punti e Juan vi si trasferisce.
+
+### Seguire la continuità dei servizi
+
+In ogni laboratorio, anche senza Presidi, seleziona un distretto sulla carta. Premi **I** e apri **Continuità** con il mouse o con Tab e Invio. Il gioco simula una sola volta i prossimi 30 giorni su una copia con gli ordini pendenti e senza nuovi interventi. In prossimità del giorno 1.000.000 il periodo si accorcia. A quel limite e in campagna il pulsante è assente.
+
+La riga **Oggi** mostra lo stato iniziale, escluso dai conteggi. Leggi nella riga **Giorno +** la distanza dalla data corrente. Ogni colonna registra i valori dopo gli spostamenti di fine giornata. Il grafico usa una scala da 0 a 100 per i servizi. Le cifre sotto ogni barra riportano servizi e numero di unità presenti per ruolo.
+
+- **Sotto 40** conta i giorni con servizi inferiori a 40. Li riconosci dal riquadro attorno al valore.
+- **Serie più lunga** indica i giorni consecutivi sotto soglia. Un valore di 40 interrompe la serie.
+- **Entrambi assenti** conta i giorni in cui polizia e guarnigioni sono entrambe a zero. Il riquadro verticale comprende i due zeri. La presenza di unità non misura la qualità dei servizi.
+
+Per leggere un singolo giorno in caratteri grandi fai clic sulla colonna o premi **Su** o **Giù**. La prima pressione di una freccia verticale seleziona il giorno +1. Poi **Su** avanza e **Giù** arretra di un giorno, fermandosi agli estremi della proiezione. Puoi anche scegliere la colonna con Tab e Invio. Il triangolo e la cornice segnalano la selezione. Il testo in basso indica la data, la distanza da oggi, il rapporto con la soglia e i ruoli presenti. **Note** o **N** ripristina la legenda.
+
+Passa da un distretto all’altro con **<**, **>** o le frecce orizzontali. La data selezionata rimane la stessa. **Stato locale**, Esc o il tasto destro tornano al distretto iniziale. Il cambio di lingua con **L** conserva i dati. **F5** salva la partita attiva, **F9** la carica e riapre la carta. La proiezione viene ricalcolata alla prossima apertura.
+
+Avvia `./cintel --scenario scenari/presidi.cfg --seed 1994 --place 6`. A Nueva Laguana i servizi valgono 35 al giorno 1. Dal giorno 2 al 31 il valore scende sotto 40 solo al giorno 2 e al giorno 31. La serie massima dura un giorno. Polizia e guarnigioni mancano insieme nei giorni 11, 12 e 24.
 
 ### Confrontare i nuclei di conviventi
 
@@ -107,7 +153,7 @@ Con i legami personali attivi apri **Persone** con **P** e seleziona **Percorsi*
 
 ## Scenari e prove sperimentali
 
-I sette file inclusi permettono di giocare la campagna e confrontare varianti del laboratorio.
+Gli otto file inclusi permettono di giocare la campagna e confrontare varianti del laboratorio.
 
 | Scenario | Uso |
 |---|---|
@@ -116,6 +162,7 @@ I sette file inclusi permettono di giocare la campagna e confrontare varianti de
 | `legami.cfg` | Stessa crisi, con `contacts=1` |
 | `nuclei-controllo.cfg` | Legami e nuclei in Osserva, `households=1` |
 | `nuclei.cfg` | Legami e nuclei in Influenza, `households=2` |
+| `presidi.cfg` | Come `nuclei.cfg` con `coordination=1` |
 | `controllo.cfg` | Carrillos con servizi iniziali a 75 |
 | `ospedale.cfg` | Carrillos con servizi iniziali a 15 |
 
@@ -168,12 +215,13 @@ La build con libreria locale cerca SDL nella propria directory tramite `$ORIGIN`
 ./build/cintel --data build/prova-en --lang en --gallery build/catture/en
 ./build/cintel --data build/prova-legami --lang it --scenario scenari/legami.cfg --gallery build/catture/legami
 ./build/cintel --data build/prova-nuclei --lang it --scenario scenari/nuclei.cfg --gallery build/catture/nuclei
+./build/cintel --data build/prova-presidi --lang it --scenario scenari/presidi.cfg --gallery build/catture/presidi
 ./build/cintel --place 24 --snapshot build/palazzo.bmp
 ./build/cintel --sandbox --days 35 --policy relief --snapshot build/isola.bmp
 CINTEL_VOLUME=0 ./build/cintel --data build/prova-muta --self-test
 ```
 
-Le catture sono BMP indicizzati 960 × 540. La galleria standard genera 14 viste. Con `--scenario scenari/legami.cfg` si aggiungono `15-legami.bmp` e `16-percorsi.bmp`. Entrambe mostrano Fabio Cruz al giorno 61 a Los Verado dopo 60 giorni senza ordini. La partenza da Santa Helena al giorno 21 porta il totale provvisorio a 41 giorni-persona. Gli scenari dei nuclei aggiungono `17-nucleo.bmp` e `18-separazioni.bmp` alle 16 schermate. Il primo scatto segue Fabio nel distretto effettivo. Il secondo mostra il confronto di 30 giorni dal giorno 1. In `legami.cfg` Fabio rientra a Santa Helena al giorno 63 con 42 giorni-persona complessivi. La prova verifica la navigazione fra le due fonti e il ritorno alla pagina iniziale senza far avanzare il generatore casuale. Controlla anche il selettore con mouse e tastiera, l’annullamento, il reset, il passaggio alla campagna e la ripresa in un’altra lingua dopo 35 giorni simulati. `--gallery` percorre le viste applicative con gli stessi comandi della prova `--self-test`. Il collaudo usa una sottocartella `test-ui/` separata dai salvataggi del giocatore. Prova le aree cliccabili dei 26 centri sui quattro livelli, un incarico, la ricarica in altra lingua, i pannelli, gli esiti e la tastiera. Esegui le prove di navigazione con la partita iniziale, senza avanzamenti da riga di comando e con fondi sufficienti per l'osservazione. I quattro test CTest comprendono l’interfaccia nelle due lingue, la simulazione generale e la verifica numerica di Fabio Cruz (`sim_legami`). Le asserzioni dei test restano attive anche in Release.
+Le catture sono BMP indicizzati 960 × 540. La galleria standard genera 14 viste. Con `--scenario scenari/legami.cfg` si aggiungono `15-legami.bmp` e `16-percorsi.bmp`. Entrambe mostrano Fabio Cruz al giorno 61 a Los Verado dopo 60 giorni senza ordini. La partenza da Santa Helena al giorno 21 porta il totale provvisorio a 41 giorni-persona. Gli scenari dei nuclei aggiungono `17-nucleo.bmp`, `18-separazioni.bmp` e `19-previsione.bmp` alle 16 schermate. Il primo scatto segue Fabio nel distretto effettivo. Il secondo mostra il confronto di 30 giorni dal giorno 1. Il terzo mostra la previsione del giorno 2 per Juan Ferro, quinto profilo di Santa Helena con il seme 1994. Con `presidi.cfg` la stessa schermata mostra le penalità e i punteggi netti. Con Presidi e nuclei attivi la galleria raggiunge 21 schermate. In `20-continuita.bmp` la proiezione per Nueva Laguana parte dal giorno 1, prima di assegnare ordini. In `21-lettura.bmp` si vede il giorno 11 della stessa partita, colonna +10, con servizi a 50 e nessuna unità dei due ruoli presente. In `legami.cfg` Fabio rientra a Santa Helena al giorno 63 con 42 giorni-persona complessivi. La prova verifica la navigazione fra le due fonti e il ritorno alla pagina iniziale senza far avanzare il generatore casuale. Controlla anche il selettore con mouse e tastiera, l’annullamento, il reset, il passaggio alla campagna e la ripresa in un’altra lingua dopo 35 giorni simulati. `--gallery` percorre le viste applicative con gli stessi comandi della prova `--self-test`. Il collaudo usa una sottocartella `test-ui/` separata dai salvataggi del giocatore. Prova le aree cliccabili dei 26 centri sui quattro livelli, un incarico, la ricarica in altra lingua, i pannelli, gli esiti e la tastiera. Esegui le prove di navigazione con la partita iniziale, senza avanzamenti da riga di comando e con fondi sufficienti per l'osservazione. I quattro test CTest comprendono l’interfaccia nelle due lingue, la simulazione generale e la verifica numerica di Fabio Cruz (`sim_legami`). Le asserzioni dei test restano attive anche in Release.
 
 Per aggiungere una voce dell'interfaccia usa `UI::t` con testo italiano e inglese negli stessi punti di disegno. Mantieni i caratteri accentati in UTF-8 nell'intervallo latino occidentale. I profili e le azioni dipendono dagli identificativi del modello. Ogni dispaccio ed esito conserva le due traduzioni. Dopo aver modificato il testo genera entrambe le gallerie e verifica i pannelli più densi.
 

@@ -44,6 +44,20 @@ struct UI : Pixels {
     };
     bool showTies = false, showJourneys = false, showHousehold = false;
     std::vector<Visit> visits;
+    ci::UnitForecast forecast;
+    bool showForecast = false;
+    int forecastPage = 0;
+    void forecastPanel();
+    // Gli indici del pannello non modificano il distretto sulla carta.
+    bool showContinuity = false;
+    int continuityDist = 0, continuityDay = -1; // -1 mostra le note
+    void closeContinuity() {
+        showContinuity = false;
+        continuityDay = -1;
+    }
+    std::array<ci::ServiceWindow, 26> continuity{};
+    void continuityPanel();
+    void browseContinuity(int delta) { continuityDist = (continuityDist + delta + 26) % 26; }
     bool showSeparations = false;
     struct Branch {
         ci::Stats final;
@@ -71,7 +85,8 @@ struct UI : Pixels {
         offset = 0;
         speed = 0;
         subject = -1;
-        showTies = showJourneys = showHousehold = false;
+        closeContinuity();
+        showForecast = showTies = showJourneys = showHousehold = false;
         visits.clear();
         until = 0;
     }

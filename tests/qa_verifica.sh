@@ -42,6 +42,18 @@ qa/nuclei ${QA_SAO5:+"$QA_SAO5"} | tee qa/esiti/nuclei.txt
 # CI-17C. La tabella indipendente è il riferimento per i due CSV localizzati.
 "${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_separazioni.cpp qa/build/libmodello.a -o qa/separazioni
 qa/separazioni | tee qa/esiti/separazioni.txt
+# CI-19C. Le misure usano le posizioni osservate a ogni chiusura.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_unita.cpp qa/build/libmodello.a -o qa/unita
+qa/unita | tee qa/esiti/unita.txt
+# CI-20C. Le due serie di misure sono già uscite da qa/unita.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_presidi.cpp qa/build/libmodello.a -o qa/presidi
+qa/presidi | tee qa/esiti/presidi.txt
+# CI-21C. Osservazione giornaliera dei servizi e delle presenze reali.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_continuita.cpp qa/build/libmodello.a -o qa/continuita
+qa/continuita | tee qa/esiti/continuita.txt
+# CI-22C. Il campione riservato è distinto dalle prove di sviluppo.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_campione.cpp qa/build/libmodello.a -o qa/campione
+qa/campione qa/esiti/campione | tee qa/esiti/campione.txt
 export SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy CINTEL_VOLUME=70
 {
     qa/indipendente

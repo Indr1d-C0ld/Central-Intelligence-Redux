@@ -27,6 +27,7 @@ struct Config {
         return false;
     }
     int density = 52; // civili campione per distretto
+    bool coordination = false;  // Presidi, solo laboratorio
     int households = 0; // 0 disattivato, 1 osservazione, 2 influenza sui rientri
 };
 struct District {
@@ -86,6 +87,25 @@ struct Stats {
     int day, support, tension, services, rumors, displaced, legitimacy, budget, pacts, transitions;
     int bySite, trade, trust, civilian;
 };
+struct ServiceDay {
+    int services = 0, police = 0, garrison = 0;
+    bool operator==(const ServiceDay &) const = default;
+};
+struct ServiceWindow {
+    std::vector<ServiceDay> days; // chiusure successive a oggi, al massimo 30
+    int lowDays = 0, longest = 0, uncovered = 0;
+    bool operator==(const ServiceWindow &) const = default;
+};
+struct UnitForecast {
+    bool available = false;
+    int day = 0, origin = -1, preferred = -1, destination = -1;
+    int roll = 0, drive = 0;
+    int reason = -1; // 0 segue la preferenza, 1 torna alla base, 2 resta
+    std::vector<int> places, scores; // origine, poi vicini in ordine di esame
+    bool coordinated = false; // Presidi attivi per il ruolo esaminato
+    std::vector<int> peers, backtrack, emergency; // paralleli a places solo con coordinated
+    bool operator==(const UnitForecast &) const = default;
+};
 struct World {
     Config config;
     int journalStart = 1; // inizio della copertura continua, anche dopo importazione di SAO_4
@@ -104,6 +124,8 @@ struct World {
     Offer offer(int agent, int action, int district) const;
     bool order(int agent, int action, int district); // nessun avanzamento implicito
     void advance(int days = 1);                      // può proseguire dopo l'esito
+    UnitForecast forecastUnit(int id) const; // solo laboratorio, copia indipendente
+    std::array<ServiceWindow, 26> serviceOutlook() const; // solo laboratorio, una copia per tutti
     Stats stats() const;
     std::string objective() const;
     District report(int district) const; // stime per il giocatore, esatte in sandbox
@@ -124,7 +146,8 @@ struct World {
     int random(int n);
     void event(int district, int severity, std::string it, std::string en);
     void missions();
-    void society();
+    void advanceDay(int subject = -1, UnitForecast *forecast = nullptr);
+    void society(int subject, UnitForecast *forecast);
     void government();
 };
 struct Displacement {

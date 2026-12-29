@@ -108,6 +108,10 @@ void UI::agents() {
 }
 void UI::people() {
     // Conserva l'intera selezione del profilo mentre si legge la tabella.
+    if (showForecast && forecast.available) {
+        forecastPanel();
+        return;
+    }
     if (showHousehold && hasHousehold()) {
         household();
         return;
@@ -187,6 +191,14 @@ void UI::people() {
                   t("Profilo riservato. L'osservazione locale può procurare le tre fonti necessarie.",
                     "Restricted profile. Local observation can secure the three sources required."),
                   12);
+    // Il calcolo avviene solo all'apertura. La simulazione resta in pausa
+    // durante la lettura, anche passando da una lingua all'altra.
+    if (world.config.sandbox && subject >= 2 && (p.unit || p.roleId == 3) && world.day < 1000000)
+        button(682, 376, 137, 25, t("Previsione", "Forecast"), [this] {
+            forecast = world.forecastUnit(subject);
+            forecastPage = 0;
+            showForecast = forecast.available;
+        }, "forecast", 2);
     button(
         450, 416,
         hasHousehold()          ? 81
@@ -206,6 +218,92 @@ void UI::people() {
         button(597, 416, 107, 27, t("Legami", "Ties"), [this] { showTies = true; }, "ties", 2);
         button(712, 416, 107, 27, t("Percorsi", "Journeys"), [this] { showJourneys = true; }, "journeys", 1);
     }
+}
+
+// I punteggi sono quelli letti durante la decisione sulla copia.
+// Ordine, preferenza e destinazione sono forniti direttamente dal modello.
+void UI::forecastPanel() {
+    const auto &p = world.people.at(subject);
+    const auto &f = forecast;
+    // Le colonne aggiuntive usano il conteggio grezzo prima degli spostamenti.
+    // Il netto e la scelta provengono sempre dalla simulazione.
+    const bool active = f.coordinated;
+    const int left = active ? 49 : 117, scoreX = active ? 533 : 458;
+    const int tableWidth = active ? 496 : 354, shift = active ? 67 : 0;
+    dialog(active ? 900 : 760, active ? 454 : 434, t("PREVISIONE   /   ", "FORECAST   /   ") + p.name + "   /   " + p.role);
+    text(left + 3, 108, t("Proiezione del giorno ", "Projection for day ") + to_string(f.day), gold, 2);
+    right(837 + shift, 109,
+          (active ? t("Presidi   /   ", "Deployment   /   ") : "") +
+              t("Ordini in corso inclusi", "Pending orders included"), cyan);
+    rect(left, 134, tableWidth, 28, 1);
+    if (active) {
+        text(60, 144, t("CENTRO", "DISTRICT"), muted, 0);
+        center(225, 144, t("ALTRI", "PEERS"), muted, 0);
+        center(280, 144, t("RITORNO", "RETURN"), muted, 0);
+        center(360, 144, t("EMERGENZA", "EMERGENCY"), muted, 0);
+        center(447, 144, t("PENALITÀ", "PENALTY"), muted, 0);
+        right(scoreX, 144, t("NETTO", "NET"), muted, 0);
+    } else {
+        text(128, 144, t("ORDINE DI ESAME", "EVALUATION ORDER"), muted, 0);
+        right(458, 144, t("PUNTI", "SCORE"), muted, 0);
+    }
+    constexpr int rows = 7;
+    const int count = int(f.places.size());
+    const int pages = (count + rows - 1) / rows;
+    for (int i = 0; i < rows && forecastPage * rows + i < count; ++i) {
+        const int j = forecastPage * rows + i, y = 164 + i * 27;
+        const bool picked = f.places[j] == f.preferred;
+        rect(left, y, tableWidth, 25, picked ? 24 : 2);
+        if (picked)
+            rect(left, y, 3, 25, gold);
+        if (active) {
+            const int penalty = f.emergency[j] ? 0 : 4 * std::min(f.peers[j], 3) + 8 * f.backtrack[j];
+            const auto yes = t("Sì", "Yes");
+            text(59, y + 9, name(f.places[j]), picked ? gold : ivory, 0, 144);
+            center(225, y + 8, to_string(f.peers[j]), ivory);
+            center(280, y + 8, f.backtrack[j] ? yes : "No", f.backtrack[j] ? gold : muted);
+            center(360, y + 8, f.emergency[j] ? yes : "No", f.emergency[j] ? cyan : muted);
+            center(447, y + 8, to_string(-penalty), penalty ? red : muted);
+        } else {
+            right(149, y + 8, to_string(j + 1), muted);
+            text(165, y + 8, name(f.places[j]), picked ? gold : ivory);
+        }
+        right(scoreX, y + 8, to_string(f.scores[j]), picked ? gold : ivory);
+    }
+    if (pages > 1) {
+        if (forecastPage)
+            button(left, 356, 68, 23, "<", [this] { --forecastPage; }, "fprev");
+        center(left + tableWidth / 2, 363, to_string(forecastPage + 1) + " / " + to_string(pages));
+        if (forecastPage + 1 < pages)
+            button(left + tableWidth - 68, 356, 68, 23, ">", [this] { ++forecastPage; }, "fnext");
+    }
+    rect(485 + shift, 134, 358, 245, 2);
+    auto place = [&](int y, const string &label, int id, int color) {
+        text(498 + shift, y, label, muted);
+        right(830 + shift, y, name(id), color);
+    };
+    place(148, t("Partenza", "Origin"), f.origin, ivory);
+    place(177, "Base", p.home, ivory);
+    place(206, t("Preferenza", "Preference"), f.preferred, gold);
+    rect(498 + shift, 231, 332, 1, 7);
+    text(498 + shift, 249, t("Tiro   ", "Roll   ") + to_string(f.roll), cyan, 2);
+    right(830 + shift, 249, t("Soglia   ", "Threshold   ") + to_string(f.drive), cyan, 2);
+    text(498 + shift, 278, f.reason == 0 ? t("Tiro sotto soglia", "Roll below threshold")
+                    : f.reason == 1 ? t("Soglia raggiunta e tiro > 90", "Threshold met and roll > 90")
+                                    : t("Soglia raggiunta e tiro <= 90", "Threshold met and roll <= 90"), muted);
+    text(498 + shift, 299, f.reason == 0 ? t("Segue la preferenza", "Follows preference")
+                    : f.reason == 1 ? t("Ritorno alla base", "Return to base")
+                                    : t("Resta sul posto", "Stays in place"), ivory);
+    rect(498 + shift, 325, 332, 1, 7);
+    place(345, t("Destinazione", "Destination"), f.destination, green);
+    text(left + 2, 391, t("La preferenza cambia solo se il nuovo punteggio supera di oltre 5 punti quello scelto.",
+                     "Preference changes only if the next score beats the current choice by more than 5 points."), ivory);
+    text(left + 2, 412, t("Simulazione su una copia. Nuovi ordini possono cambiare la destinazione.",
+                     "Simulated on a copy. New orders may change the destination."), cyan);
+    button(left, 435, 225, 29, t("Profilo", "Profile"), [this] { showForecast = false; }, "profile", 1);
+    right(833 + shift, 446, active ? t("Stesso ruolo -4 ciascuno, fino a -12. Ritorno -8. Emergenza 0.",
+                                     "Same role -4 each, up to -12. Return -8. Emergency 0.")
+                                   : t("Dati del laboratorio", "Sandbox data"), muted, 0);
 }
 
 // Lettura dello stato già simulato. Come nel controllo di coerenza di
@@ -486,6 +584,7 @@ void UI::setupForm() {
         117, 104, 360, 29, t("Campagna", "Campaign"),
         [this] {
             setup.sandbox = false;
+            setup.coordination = false;
             setup.contacts = false;
             setup.households = 0;
         },
@@ -560,6 +659,11 @@ void UI::setupForm() {
     text(117, 396,
          t("Attenzione. La partita non salvata verrà sostituita.", "Warning. Unsaved progress will be lost."),
          red);
+    if (setup.sandbox)
+        button(610, 390, 223, 27,
+               t("Presidi   ", "Deployment   ") + (setup.coordination ? t("Sì", "Yes") : "No"),
+               [this] { setup.coordination = !setup.coordination; }, "coordination",
+               setup.coordination ? 1 : 0);
     button(
         117, 428, 240, 32, t("Valori iniziali", "Defaults"),
         [this] {
@@ -571,8 +675,10 @@ void UI::setupForm() {
     button(
         369, 428, 473, 32, t("Inizia partita", "Start game"),
         [this] {
-            if (!setup.sandbox)
+            if (!setup.sandbox) {
+                setup.coordination = false;
                 setup.contacts = false;
+            }
             if (!setup.contacts)
                 setup.households = 0;
             world = World(setup);
@@ -634,9 +740,10 @@ void UI::brief() {
     if (world.config.sandbox) {
         text(416, 159, t("Modello", "Model"), muted);
         right(831, 159,
-              world.config.households ? householdMode(world.config.households)
+              (world.config.households ? householdMode(world.config.households)
               : world.config.contacts ? t("Legami personali", "Personal ties")
-                                      : t("Classico", "Classic"),
+                                      : t("Classico", "Classic")) +
+                  (world.config.coordination ? t(" + Presidi", " + Deployment") : ""),
               gold);
     } else {
         text(416, 159, t("Scadenza", "Deadline"), muted);
@@ -791,7 +898,8 @@ void UI::compare() {
            t("LABORATORIO   /   CONFRONTO   /   ", "SANDBOX   /   COMPARISON   /   ") +
                (world.config.households ? householdMode(world.config.households)
                 : world.config.contacts ? t("LEGAMI PERSONALI", "PERSONAL TIES")
-                                        : t("CLASSICO", "CLASSIC")));
+                                        : t("CLASSICO", "CLASSIC")) +
+               (world.config.coordination ? t(" + Presidi", " + Deployment") : ""));
     if (world.config.households) {
         text(49, 99,
              t("Stesse quattro copie. Il cambio di vista non fa avanzare il tempo.",
@@ -919,6 +1027,10 @@ void UI::compare() {
               muted);
 }
 void UI::local() {
+    if (showContinuity && world.config.sandbox) {
+        continuityPanel();
+        return;
+    }
     dialog(760, 434, t("STATO LOCALE   /   ", "LOCAL STATUS   /   ") + area().name);
     auto d = world.report(dist);
     int units = 0;
@@ -954,7 +1066,120 @@ void UI::local() {
     for (int j : d.links)
         links += (links.empty() ? "" : "   /   ") + name(j);
     paragraph(116, 367, 720, links, ivory);
+    if (world.config.sandbox && world.day < 1000000)
+        button(598, 324, 236, 31, t("Continuità", "Continuity"), [this] {
+            // Un unico esperimento per i 26 centri, senza altri ordini.
+            continuity = world.serviceOutlook();
+            continuityDist = dist;
+            continuityDay = -1;
+            showContinuity = !continuity[dist].days.empty();
+        }, "continuity", 1);
     button(117, 427, 236, 31, t("Persone", "People"), [this] { openPage(Page::People); }, "localpeople");
     button(361, 427, 236, 31, t("Carta", "Map"), [this] { openPage(Page::Map); });
     button(605, 427, 236, 31, t("Ordini", "Orders"), [this] { openPage(Page::Orders); }, "give", 2);
+}
+
+// Una colonna per ogni chiusura futura, senza interpolazioni né estrapolazioni.
+// Le cifre sotto il grafico restano leggibili anche senza distinguere i colori.
+void UI::continuityPanel() {
+    const auto &series = continuity.at(continuityDist);
+    const int count = int(series.days.size());
+    const auto day = to_string(world.day);
+    dialog(930, 488, t("CONTINUITÀ   /   ", "CONTINUITY   /   ") + name(continuityDist));
+    int police = 0, garrison = 0;
+    for (const auto &p : world.people)
+        if (p.district == continuityDist) {
+            police += p.roleId == 8;
+            garrison += p.roleId == 9;
+        }
+    text(36, 81, t("Oggi   G", "Today   D") + day, gold, 2);
+    text(235, 82, t("Servizi   ", "Services   ") + to_string(world.districts[continuityDist].services), ivory);
+    text(428, 82, t("Polizia   ", "Police   ") + to_string(police), ivory);
+    text(598, 82, t("Guarnigioni   ", "Garrisons   ") + to_string(garrison), ivory);
+    right(920, 82, world.config.coordination ? t("Presidi", "Deployment") : t("Laboratorio", "Sandbox"), cyan);
+    rect(34, 104, 892, 26, 1);
+    text(44, 112, t("Proiezione   /   Giorni ", "Projection   /   Days ") + to_string(world.day + 1) +
+                     " - " + to_string(world.day + count), gold);
+    right(914, 112, t("Valori di fine giornata dopo gli spostamenti",
+                      "End-of-day values after movement"), ivory);
+    rect(34, 136, 892, 197, 2);
+    text(44, 146, t("SERVIZI", "SERVICES"), muted, 0);
+    for (int n : {100, 80, 60, 40, 20, 0}) {
+        right(152, 240 - n, to_string(n), n == 40 ? gold : muted, 0);
+        rect(164, 244 - n, 750, 1, n == 40 ? 18 : 5);
+    }
+    text(44, 200, t("Soglia", "Threshold"), gold, 0);
+    text(44, 256, t("Servizi", "Services"), ivory, 0);
+    text(44, 276, t("Polizia", "Police"), cyan, 0);
+    text(44, 296, t("Guarnigioni", "Garrisons"), green, 0);
+    text(44, 316, t("Giorno +", "Day +"), muted, 0);
+    for (int i = 0; i < count; ++i) {
+        const auto &d = series.days[i];
+        const int x = 176 + i * 25;
+        if ((i / 5) % 2)
+            rect(x - 12, 251, 25, 78, 3);
+        if (d.services > 0)
+            rect(x - 7, 244 - d.services, 15, d.services, d.services < 40 ? red : cyan);
+        rect(x - 7, 244 - d.services, 15, 1, ivory);
+        if (d.services < 40)
+            frame(x - 11, 252, 23, 15, gold);
+        if (!d.police && !d.garrison)
+            frame(x - 10, 271, 21, 37, muted);
+        center(x, 256, to_string(d.services), ivory, 0);
+        center(x, 276, to_string(d.police), cyan, 0);
+        center(x, 296, to_string(d.garrison), green, 0);
+        center(x, 316, to_string(i + 1), muted, 0);
+    }
+    for (int x = 164; x < 914; x += 6)
+        rect(x, 204, 3, 1, gold);
+    auto summary = [&](int x, const string &label, int value) {
+        rect(x, 340, 292, 39, 1);
+        text(x + 10, 355, label, ivory);
+        right(x + 272, 354, to_string(value), gold, 2);
+    };
+    summary(34, t("Sotto 40", "Below 40"), series.lowDays);
+    summary(334, t("Serie più lunga", "Longest run"), series.longest);
+    summary(634, t("Entrambi assenti", "Both absent"), series.uncovered);
+    if (continuityDay < 0 || continuityDay >= count) {
+        text(37, 391, t("Totali in giorni. I riquadri indicano servizi sotto 40 o assenza di polizia e guarnigioni.",
+                        "Totals in days. Boxes mark services below 40 or the absence of both police and garrisons."), ivory);
+        text(37, 412, t("Osservazione su una copia con gli ordini in corso. Nessun nuovo ordine.",
+                        "Observation on a copy with pending orders included. No new orders."), muted);
+        text(37, 433, t("Per ingrandire un giorno fai clic sulla colonna o usa le frecce Su e Giù.",
+                        "Click a column or use the Up and Down arrows for a large-print view of one day."), cyan, 2);
+    } else {
+        const auto &d = series.days[continuityDay];
+        const int x = 176 + continuityDay * 25;
+        // Cornice a contrasto e indicatore triangolare, senza coprire i valori.
+        frame(x - 12, 136, 25, 197, ivory);
+        for (int i = 0; i < 6; ++i)
+            rect(x - 5 + i, 137 + i, 11 - 2 * i, 1, ivory);
+        rect(34, 386, 892, 64, 1);
+        rect(34, 386, 3, 64, gold);
+        const auto delta = continuityDay + 1;
+        text(44, 394, t("Giorno ", "Day ") + to_string(world.day + delta), ivory, 3);
+        text(44, 425, t("Oggi +", "Today +") + to_string(delta), cyan, 2);
+        text(285, 394, t("Servizi", "Services"), ivory, 2);
+        right(472, 392, to_string(d.services), gold, 4);
+        text(506, 394, t("Polizia", "Police"), ivory, 2);
+        right(655, 392, to_string(d.police), gold, 4);
+        text(684, 394, t("Guarnigioni", "Garrisons"), ivory, 2);
+        right(912, 392, to_string(d.garrison), gold, 4);
+        text(285, 425, d.services < 40 ? t("Sotto 40", "Below 40")
+                     : d.services > 40 ? t("Sopra 40", "Above 40")
+                                       : t("Sulla soglia 40", "At threshold 40"), ivory, 2);
+        text(506, 425, d.police && d.garrison ? t("Entrambi presenti", "Both present")
+                     : d.police              ? t("Solo polizia", "Police only")
+                     : d.garrison            ? t("Solo guarnigioni", "Garrisons only")
+                                             : t("Entrambi assenti", "Both absent"), ivory, 2);
+        button(265, 457, 190, 34, t("Note   N", "Notes   N"), [this] { continuityDay = -1; }, "cnotes", 1);
+    }
+    button(35, 457, 218, 34, t("Stato locale", "Local status"), [this] { closeContinuity(); },
+           "cback", 1);
+    button(480, 457, 99, 34, "<", [this] { browseContinuity(-1); }, "cprev");
+    center(702, 470, t("Distretto ", "District ") + to_string(continuityDist + 1) + " / 26");
+    button(825, 457, 99, 34, ">", [this] { browseContinuity(1); }, "cnext");
+    // I comandi esistenti precedono la tabella nella navigazione con Tab.
+    for (int i = 0; i < count; ++i)
+        hit({164 + i * 25, 136, 25, 197}, [this, i] { continuityDay = i; }, "cday" + to_string(i));
 }

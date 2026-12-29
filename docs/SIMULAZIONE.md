@@ -1,4 +1,4 @@
-# Modello nativo SAO_3, SAO_5 e SAO_6
+# Modello nativo SAO_3, SAO_5, SAO_6 e SAO_7
 
 Il contratto C++20 è in [sim.hpp](../sim/sim.hpp). Le transizioni si trovano in [sim.cpp](../sim/sim.cpp), il formato di persistenza e l'esportazione in [io.cpp](../sim/io.cpp). La libreria non richiede SDL. La tabella di progetto in [DESIGN.md](DESIGN.md) documenta azioni, esiti e bilanciamento.
 
@@ -30,6 +30,7 @@ Duplicare [sao.cfg](../scenari/sao.cfg) oppure [crisi.cfg](../scenari/crisi.cfg)
 | sandbox | 0–1 | 0 | 1 attiva il laboratorio senza scadenza |
 | contacts | 0–1 | 0 | Attiva i legami personali solo se sandbox vale 1 |
 | households | 0–2 | 0 | 1 osserva, 2 applica la correzione. Entrambi richiedono sandbox=1 e contacts=1 |
+| coordination | 0–1 | 0 | Attiva Presidi con sandbox=1. Indipendente da legami e nuclei |
 | difficulty | 1–3 | 2 | 1 difficile, 2 media, 3 facile |
 | crisis | 0–100 | 45 | Pressione strutturale sui servizi |
 | repression | 0–100 | 55 | Coprifuoco, tensione, legittimità, rischio degli agenti |
@@ -130,7 +131,7 @@ L'aggregazione alternativa si ispira ai riscontri del codice DOS. Le sedi indivi
 
 ## Archivi e localizzazione
 
-La campagna e il laboratorio classico continuano a scrivere SAO_3. Con legami attivi e nuclei disattivati il laboratorio scrive SAO_5, anche senza episodi. Con i nuclei scrive SAO_6. Legge anche SAO_4. La versione identifica la variante. Dopo gli effetti pendenti la sezione comune a SAO_4 e SAO_5 contiene il numero atteso di persone e il numero di contatti per persona, fissato a due. Seguono le due correzioni individuali e i valori dei contatti. Il caricatore controlla dimensioni, indici, domicilio e lavoro condivisi, assenza di collegamenti a se stessi e duplicati, date e intervalli. Eventuali errori lasciano intatta la partita. È possibile riprendere anche senza il file esterno dello scenario. Le versioni del programma precedenti alla variante non leggono SAO_4.
+La campagna e il laboratorio classico continuano a scrivere SAO_3. Senza Presidi, con legami attivi e nuclei disattivati il laboratorio scrive SAO_5, anche senza episodi. Con i nuclei senza Presidi scrive SAO_6. Legge anche SAO_4. La versione identifica la variante. Dopo gli effetti pendenti la sezione comune a SAO_4 e SAO_5 contiene il numero atteso di persone e il numero di contatti per persona, fissato a due. Seguono le due correzioni individuali e i valori dei contatti. Il caricatore controlla dimensioni, indici, domicilio e lavoro condivisi, assenza di collegamenti a se stessi e duplicati, date e intervalli. Eventuali errori lasciano intatta la partita. È possibile riprendere anche senza il file esterno dello scenario. Le versioni del programma precedenti alla variante non leggono SAO_4.
 
 SAO_5 aggiunge dopo l'intera rete il giorno `journalStart` di copertura continua, 1 per una partita nuova. Nell'ordine delle persone seguono una riga `earlierEvacuations numero` e da zero a quattro righe `departed origin shelter returned`. Il flag vale 1 solo quando una quinta partenza ha sostituito un episodio. Gli indici dei distretti vanno da 0 a 25. Una fuga parte da un centro collegato al rifugio e il rifugio deve differire da casa. La durata è `returned - departed`, oppure `giorno attuale + 1 - departed` per l'ultimo episodio ancora aperto con `returned = 0`.
 
@@ -258,3 +259,113 @@ Il quarto parametro opzionale di `ci::simulate` è un puntatore a `ci::Separatio
 L'osservatore registra i distretti occupati come insieme di 26 bit per nucleo. Il passaggio da più basi a una sola costituisce un ricongiungimento. Il saldo deve soddisfare `final = initial + starts - home - shelter`. Ogni giorno contribuisce una sola volta per gruppo. Il controllo della quota di tempo richiede `0 <= separatedDays <= groupDays` e `groupDays = groups × days`.
 
 Un salvataggio SAO_6 conserva lo stato da cui aprire una nuova finestra. La misura temporanea è esterna al mondo. Le due finestre contigue (A, B] e (B, C] sommano esattamente tempi e transizioni della finestra (A, C] se si prosegue lo stesso ramo con gli stessi ordini, anche dopo un caricamento. Usare lo stato iniziale della prima e quello finale della seconda. Due esecuzioni separate da terminale ripartono entrambe dal giorno 1. Le prove in [sim_tests.cpp](../tests/sim_tests.cpp) confrontano le quattro politiche, gli archivi, la ripresa, i limiti temporali e le intestazioni bilingui.
+
+## Previsione del prossimo giorno
+
+```sh
+./build/cintel --scenario scenari/nuclei.cfg --seed 1994 --place 0
+```
+
+Al giorno 1 premere P e selezionare Juan Ferro, quinto nome della prima pagina a Santa Helena. Aprire Previsione e tornare con Profilo o Esc. Se la lista supera sette righe, le frecce permettono di scorrerla. Avanzare di un giorno senza dare ordini e verificare la presenza a Ometepe. La funzione è disponibile anche nel laboratorio classico e con i soli legami.
+
+Il metodo `World::forecastUnit(int id) const` restituisce un valore `ci::UnitForecast`. In campagna, con indice invalido, soggetto non ammesso oppure giorno 1.000.000, `available` è falso e le liste sono vuote. Sono ammessi i soggetti con `unit` vero o `roleId == 3`. La base corrisponde a `Person::home`.
+
+| Campo | Significato |
+|---|---|
+| day | Giorno previsto, quello immediatamente successivo |
+| origin | Distretto prima della scelta |
+| places, scores | Vettori paralleli con origine e poi collegamenti nell'ordine di valutazione |
+| preferred | Centro scelto applicando il margine progressivo superiore a 5 |
+| roll, drive | Tiro 0–99 dal canale 33 e soglia personale |
+| reason | 0 segue la preferenza, 1 torna alla base, 2 resta |
+| destination | Distretto dopo la scelta |
+
+Il metodo copia il mondo e avanza quella copia di un giorno tramite lo stesso passo usato dalla partita. Include l'ascolto delle fonti quando previsto, gli ordini in scadenza e gli effetti differiti. In `society` un osservatore locale acquisisce i punteggi e la decisione esatta prima degli aggiornamenti successivi dei distretti. La copia viene poi scartata. La previsione non modifica lo stato casuale della partita e non aggiunge informazioni a salvataggi o CSV. Per interpretare punteggi e limiti vedere [DESIGN.md](DESIGN.md#prevedere-la-scelta-di-ununità).
+
+Le [prove della simulazione](../tests/sim_tests.cpp) includono l'esempio di Juan, il limite del calendario, l'esclusione dei civili, i quattro ruoli, punteggi a distanza esatta di cinque, tiro pari alla soglia, tiro 90, un ordine in scadenza e il caricamento in un'altra lingua. Un confronto tra salvataggi verifica che la sola consultazione lasci invariata la partita.
+
+## Coordinamento dei presidi
+
+In laboratorio `coordination=1` modifica solo polizia e guarnigioni. Dopo le missioni, prima dei movimenti, si contano le presenze per distretto e ruolo. Per ogni candidato, partenza inclusa, si calcola il netto come `punteggio − 4 × min(altri, 3) − 8 × ritorno`. Si esclude sempre il soggetto. Ritorno vale uno se il candidato è la posizione di ieri e questa differisce da quella attuale. Se la tensione raggiunge 85 oppure i servizi scendono a 25 o meno, entrambe le detrazioni si annullano nel solo candidato interessato. Il confronto progressivo richiede oltre cinque punti di vantaggio. Tiro e rientro diretto alla base rimangono invariati.
+
+Con Presidi si salva sempre SAO_7. Dopo le 26 righe locali compare una riga `1 contacts households`. Le combinazioni ammesse degli ultimi due valori sono 0 0, 1 0, 1 1 e 1 2. Le sezioni dei legami e dei nuclei sono presenti solo se attive. Le posizioni già registrate bastano per ricostruire il calcolo. Senza Presidi i formati precedenti rimangono identici.
+
+## Continuità dei servizi
+
+Avviare separatamente le due partite dalla radice del progetto.
+
+```sh
+./build/cintel --scenario scenari/nuclei.cfg --seed 1994 --place 6
+./build/cintel --scenario scenari/presidi.cfg --seed 1994 --place 6
+```
+
+Nueva Laguana è il settimo centro nella scheda (7/26). La riga di comando numera i distretti da zero. In pausa al giorno 1 premere I e scegliere Continuità. Le frecce orizzontali scorrono i 26 centri della stessa prova. Esc o Stato locale riapre il distretto iniziale. La lingua si cambia con L. F5 salva la partita corrente. Dopo F9, se il caricamento è riuscito, riaprire la scheda dalla carta per calcolare la nuova proiezione.
+
+Per leggere i valori ingranditi, fare clic sulla colonna desiderata o premere Su per partire da +1. Su e Giù passano al giorno successivo e al precedente, fermandosi agli estremi. Cambiando centro con Sinistra o Destra si conserva la data. Il pulsante Note o il tasto N ripristina la legenda. In presidi.cfg al giorno 1, con seme 1994 e distretto 6, la colonna +10 corrisponde al giorno 11. I servizi sono a 50, polizia e guarnigioni sono entrambe assenti.
+
+Il laboratorio, con o senza Presidi, mostra i valori esatti. La campagna usa le stime di `World::report` per consenso, tensione, servizi, scorte, voci e danni. In campagna la proiezione è disattivata.
+
+### Finestra di misura
+
+`World::serviceOutlook() const` restituisce un array di 26 `ci::ServiceWindow`, allineato a `districts`. La funzione avanza una sola copia della partita, una volta per ogni giornata osservata. Segue la politica Osservazione. Risolve ordini in corso ed effetti differiti senza inviare altri ordini. I dati sono raccolti a chiusura del giorno, dopo gli spostamenti. L'anteprima non consuma estrazioni della partita attiva e non viene salvata.
+
+Dato il giorno iniziale D, ogni distretto ha `min(30, 1000000 - D)` campioni. In campagna o al limite del calendario i vettori sono vuoti e i tre conteggi valgono zero. In una finestra non vuota, `days[0]` corrisponde al giorno D + 1 e `days[k]` al giorno D + k + 1. Il valore di oggi, mostrato separatamente, non contribuisce nemmeno alla durata della prima serie.
+
+| Campo | Definizione |
+|---|---|
+| `days[k].services` | Servizi del distretto a chiusura del giorno, da 0 a 100 |
+| `days[k].police`, `days[k].garrison` | Persone presenti nel distretto con ruolo 8 e 9, rispettivamente. Si usa la posizione corrente, indipendentemente da casa e lavoro |
+| `lowDays` | Numero di chiusure con servizi inferiori a 40 |
+| `longest` | Lunghezza massima di una sequenza consecutiva sotto 40. Vale zero se nessun giorno soddisfa la condizione |
+| `uncovered` | Numero di chiusure in cui entrambi i conteggi di ruolo sono zero |
+
+Per replicare la [tabella dei semi](DESIGN.md#confronto-tra-semi) ripetere i due comandi per i semi 1994–2001. Per ogni partita sommare `lowDays` e `uncovered` di tutti i distretti. Per l'intersezione contare ogni campione con `services < 40 && police == 0 && garrison == 0`. La serie più lunga si legge per distretto. Non si sommano le lunghezze di sequenze di centri diversi.
+
+La prova `checkContinuity` in [sim_tests.cpp](../tests/sim_tests.cpp) verifica le 26 serie confrontandole con partite effettivamente avanzate, la distinzione tra 39 e 40, gli ordini in corso e gli ultimi giorni di calendario. Verifica anche l'identità binaria dei salvataggi prima e dopo più consultazioni e la ripresa in inglese nei formati SAO_3, SAO_5, SAO_6 e SAO_7.
+
+## Replica su 32 coppie di partite
+
+Il programma [sim_presidi.cpp](../tests/sim_presidi.cpp) esegue il confronto con semi 33001–33032 e verifica la proiezione a 30 giorni. L'[esperimento](ESPERIMENTO.md) riporta i risultati completi. I semi 1994–2001 rimangono separati, perché usati durante lo sviluppo.
+
+### Esecuzione autonoma
+
+Dalla radice del progetto, con GCC e un ambiente di comandi compatibile con Linux, usare una cartella di destinazione dedicata. Il programma crea la cartella se manca e sostituisce i due file omonimi se presenti.
+
+```sh
+mkdir -p build/studio
+g++ -std=c++20 -O2 -Wall -Wextra -Wpedantic -Isim tests/sim_presidi.cpp sim/sim.cpp sim/io.cpp -o build/studio/sim_presidi
+build/studio/sim_presidi build/studio/dati
+wc -l build/studio/dati/*.csv
+```
+
+Per collegare una libreria già compilata dalla stessa revisione con lo stesso compilatore, sostituire `sim/sim.cpp sim/io.cpp` con `build/libmodello.a`. Il programma richiede soltanto il modello e la libreria standard C++20. I controlli restano attivi anche con `NDEBUG`.
+
+### Verifiche svolte
+
+Gli scenari [nuclei.cfg](../scenari/nuclei.cfg) e [presidi.cfg](../scenari/presidi.cfg) devono conservare i parametri della prova, compreso il seme predefinito 1994. Dopo la lettura, il programma sostituisce in memoria il seme con quello della coppia. Per ciascuno dei 32 semi avvia prima il controllo e poi Presidi, sempre con nuclei in Influenza. Il giorno iniziale è 1. Non emette ordini.
+
+Per ogni partita calcola Continuità una volta, poi avanza il mondo originario fino al giorno 91. Ricostruisce le presenze dai singoli personaggi. Verifica sia i valori giornalieri sia i totali della proiezione per tutti i centri. Conta di nuovo gli sfollati giornalieri dagli individui e verifica il totale con la cronologia e con `ci::displacement`. In caso di discordanza la prova termina con errore prima dell'esportazione.
+
+### Come leggere i CSV
+
+`mondi.csv` ha 65 righe, intestazione compresa. `centri.csv` ne ha 1.665. Ogni riga si identifica tramite `seme`, `scenario` e, per il secondo file, `distretto` da 0 a 25. I suffissi 30 e 90 indicano i giorni 2–31 e 2–91 inclusi. Il secondo intervallo comprende il primo.
+
+| Campo | Unità e criterio |
+|---|---|
+| `assenze30`, `assenze90` | Giorni in cui nel distretto mancano sia la polizia sia le guarnigioni |
+| `sotto30`, `sotto90` | Giorni con servizi inferiori a 40 |
+| `insieme30`, `insieme90` | Giorni in cui le due condizioni precedenti coincidono nello stesso distretto |
+| `massimo30`, `massimo90` | Sequenza più lunga di giorni consecutivi con servizi inferiori a 40 |
+| `sfollati90` | Giorni-persona di sfollamento, contando una persona per ogni giornata chiusa da sfollata |
+| `mov8`, `mov9` | Cambi di distretto di polizia e guarnigioni, rispettivamente |
+| `inv8`, `inv9` | Ritorni immediati A → B → A con A diverso da B, dal giorno 3. Sono un sottoinsieme dei movimenti |
+| `incroci8`, `incroci9` | Giorni con almeno 13 delle 26 unità di un ruolo nello stesso distretto |
+| `incroci` | Giorni con almeno una concentrazione. Anche se entrambi i ruoli superano o raggiungono la soglia, il giorno conta una volta |
+
+In `mondi.csv` assenze, servizi bassi e loro intersezione sono le somme dei 26 centri, espresse in giorni-distretto. La serie massima è il massimo delle 26 durate. I campi a partire da `sfollati90` si trovano solo in `mondi.csv`.
+
+### Esempio di controllo del calcolo
+
+Per il seme 33001, al trentesimo avanzamento la somma di `assenze30` dei 26 centri vale 287 nel controllo e 178 con Presidi. La differenza fra le quote in punti percentuali è `100 × (178 − 287) / 780`, cioè −13,97. Per il periodo di 90 avanzamenti il denominatore per mondo è 2.340.
+
+Per ciascuna durata conservare le 32 differenze appaiate senza arrotondare. Ordinare i valori e fare la media del sedicesimo e del diciassettesimo per la mediana. Confrontare poi le [indicazioni di lettura](DESIGN.md#verifica-di-presidi-su-32-coppie) e il [resoconto completo](ESPERIMENTO.md).

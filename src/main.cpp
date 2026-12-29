@@ -47,6 +47,50 @@ void UI::testRun(const fs::path &gallery) {
     shot("03-consenso");
     press("local");
     shot("14-stato");
+    check(std::any_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "continuity"; }) ==
+              world.config.sandbox, "continuity access");
+    if (world.config.sandbox) {
+        const auto rng = world.rng;
+        press("continuity");
+        check(showContinuity && continuityDist == 6 && continuity[6].days.size() == 30, "local series");
+        if (world.config.coordination && world.config.households)
+            shot("20-continuita");
+        const auto series = continuity;
+        check(continuityDay == -1, "initial notes");
+        key(SDLK_UP);
+        check(continuityDay == 0, "day one");
+        key(SDLK_DOWN);
+        check(continuityDay == 0, "first day limit");
+        press("cday29");
+        key(SDLK_UP);
+        check(continuityDay == 29, "last day limit");
+        press("cday9");
+        if (world.config.coordination && world.config.households)
+            shot("21-lettura");
+        check(continuityDay == 9, "day ten");
+        press("cprev");
+        check(continuityDist == 5 && dist == 6, "previous district");
+        press("cnext");
+        key(SDLK_RIGHT);
+        check(continuityDist == 7, "next district");
+        key(SDLK_LEFT);
+        press("lang");
+        press("lang");
+        check(continuityDay == 9 && continuityDist == 6, "retain selected day");
+        key(SDLK_N);
+        check(continuityDay == -1, "notes shortcut");
+        key(SDLK_DOWN);
+        check(continuityDay == 0, "backward entry");
+        press("cnotes");
+        check(continuityDay == -1, "notes button");
+        key(SDLK_UP);
+        key(SDLK_ESCAPE);
+        check(continuityDay == -1 && !showContinuity && dist == 6 && page == Page::Local && world.day == 1 && world.rng == rng &&
+                  continuity == series, "continuity read only");
+        press("continuity");
+        press("cback");
+        check(!showContinuity && dist == 6 && page == Page::Local, "continuity back");
+    }
     press("close");
     press("people");
     shot("04-persone");
@@ -179,12 +223,47 @@ void UI::testRun(const fs::path &gallery) {
     draw();
     press("lang");
     press("close");
+    // Il quinto profilo a Santa Helena è l'unità 9 al giorno iniziale.
+    // Verifica anche un laboratorio senza contatti o nuclei.
+    const int oldDistrict = dist;
+    press("place0");
+    press("people");
+    press("person4");
+    check(subject == 9 && world.day == 1, "forecast subject");
+    draw();
+    for (int i = 0; i < int(buttons.size()); ++i) {
+        key(SDLK_TAB);
+        if (buttons.at(focus).id == "forecast")
+            break;
+    }
+    check(focus >= 0 && buttons.at(focus).id == "forecast", "forecast keyboard");
+    key(SDLK_RETURN);
+    check(showForecast && forecast.available && forecast.day == 2 && forecast.origin == 0 &&
+              forecast.coordinated == initialConfig.coordination,
+          "unit forecast");
+    const auto projection = forecast;
+    if (initialConfig.households)
+        shot("19-previsione");
+    press("lang");
+    draw();
+    press("lang");
+    key(SDLK_ESCAPE);
+    check(!showForecast && subject == 9 && dist == 0 && forecast == projection, "forecast return");
+    press("forecast");
+    press("profile");
+    check(!showForecast && subject == 9 && offset == 0 && forecast == projection &&
+              world.day == 1 && world.rng == initialRng,
+          "forecast read only");
+    press("close");
+    press("place" + to_string(oldDistrict));
     // I legami appartengono alla nuova partita, senza mutare il laboratorio
     // attivo se il giocatore chiude il pannello o ripristina i valori di base.
     const bool previousContacts = world.config.contacts;
     press("setup");
     press("defaults");
-    check(setup.sandbox && !setup.contacts, "default contacts");
+    check(setup.sandbox && !setup.contacts && !setup.coordination, "sandbox defaults");
+    press("coordination");
+    check(setup.coordination && !setup.contacts && !setup.households, "independent deployment");
     draw();
     const auto offPixel = buf[339 * W + 124];
     press("contacts");
@@ -204,7 +283,7 @@ void UI::testRun(const fs::path &gallery) {
     press("contacts");
     press("households");
     press("campaign");
-    check(!setup.contacts && !setup.households, "households campaign");
+    check(!setup.contacts && !setup.households && !setup.coordination, "campaign defaults");
     press("sandbox");
     press("contacts");
     press("households");
@@ -237,18 +316,22 @@ void UI::testRun(const fs::path &gallery) {
     check(focus >= 0 && buttons.at(focus).id == "contacts", "keyboard contacts");
     key(SDLK_RETURN);
     check(setup.contacts, "confirm contacts");
+    if (initialConfig.coordination)
+        press("coordination");
     for (int i = 0; i < initialConfig.households; ++i)
         press("households");
     press("start");
     press("continue");
-    check(world.config.sandbox && world.config.contacts, "personal ties active");
+    check(world.config.sandbox && world.config.contacts &&
+              world.config.coordination == initialConfig.coordination, "personal ties active");
     days(35);
     const auto saved = world;
     slot = 2;
     key(SDLK_F5);
     string version;
     std::ifstream(data / "partita2.sav") >> version;
-    check(version == (initialConfig.households ? "SAO_6" : "SAO_5"), "contacts save");
+    check(version == (initialConfig.coordination ? "SAO_7" : initialConfig.households ? "SAO_6" : "SAO_5"),
+          "contacts save");
     press("setup");
     press("campaign");
     draw();
@@ -261,6 +344,7 @@ void UI::testRun(const fs::path &gallery) {
     key(SDLK_L);
     key(SDLK_F9);
     check(world.day == saved.day && world.config.contacts && world.english != saved.english &&
+              world.config.coordination == initialConfig.coordination &&
               world.english == en && world.people.size() == saved.people.size(),
           "restore contacts");
     for (size_t i = 0; i < world.people.size(); ++i) {

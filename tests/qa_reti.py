@@ -115,22 +115,40 @@ print("v0.2.0 | sei CSV identici su campagna, laboratorio classico e con legami 
 # navigazione indipendente del collaudo, anche dopo il rientro di Fabio.
 base = Path("qa/prove/ci16c")
 for lingua in ("it","en"):
-    for nome in ("nuclei-controllo","nuclei"):
+    for nome in ("nuclei-controllo","nuclei","presidi"):
         destinazione = base / f"galleria-{nome}-{lingua}"
         scheda = destinazione / "17-nucleo.bmp"
         confronto = destinazione / "18-separazioni.bmp"
+        previsione = destinazione / "19-previsione.bmp"
+        continuita = destinazione / "20-continuita.bmp"
+        lettura = destinazione / "21-lettura.bmp"
+        lettura.unlink(missing_ok=True)
+        continuita.unlink(missing_ok=True)
+        previsione.unlink(missing_ok=True)
         confronto.unlink(missing_ok=True)
         scheda.unlink(missing_ok=True)
         programma(lingua, Path("scenari")/f"{nome}.cfg", "--gallery", destinazione)
         tavole = list(destinazione.glob("*.bmp"))
-        assert len(tavole)==18 and scheda in tavole and confronto in tavole
+        assert len(tavole)==(21 if nome=="presidi" else 19) and previsione in tavole and scheda in tavole and confronto in tavole
         for tavola in tavole:
             assert struct.unpack_from("<iiHHI", tavola.read_bytes(), 18)==(960,540,1,8,0)
+        assert (continuita in tavole)==(nome=="presidi")
+        assert (lettura in tavole)==(nome=="presidi")
+        if nome=="presidi":
+            estesa = Path("qa/prove/ci21c") / f"lettura-{lingua}.bmp"
+            assert estesa.read_bytes()==lettura.read_bytes(), (nome, lingua, "Lettura G11")
+            diretta = Path("qa/prove/ci21c") / f"continuita-{lingua}.bmp"
+            assert diretta.read_bytes()==continuita.read_bytes(), (nome, lingua, "Continuità")
+            visita = Path("qa/prove/ci19c") / f"{nome}-{lingua}.bmp"
+            assert visita.read_bytes()==previsione.read_bytes(), (nome, lingua, "Presidi")
+            continue
         visita = base / f"{nome}-fabio-{lingua}.bmp"
         assert visita.read_bytes()==scheda.read_bytes(), (nome, lingua, "Nucleo di Fabio")
         visita = Path("qa/prove/ci17c") / f"{nome}-{lingua}.bmp"
         assert visita.read_bytes()==confronto.read_bytes(), (nome, lingua, "Separazioni")
-print("Gallerie 14/16/18 | schede Nucleo di Fabio e viste Separazioni identiche alle visite indipendenti.")
+        visita = Path("qa/prove/ci19c") / f"{nome}-{lingua}.bmp"
+        assert visita.read_bytes()==previsione.read_bytes(), (nome, lingua, "Previsione")
+print("Gallerie 14/16/19/21 | Nucleo, Separazioni, Previsione, Continuità e Lettura identiche alle visite indipendenti.")
 
 # CI-17C. Le nove misure dopo seme e politica derivano dalle chiusure
 # giornaliere di qa_separazioni.cpp. Il file esportato è controllato per intero.

@@ -22,29 +22,34 @@ def produce(lang,tmp):
     en=lang=='en'
     path=ROOT/f'Sao-Madrigal-{lang.upper()}.pdf'
     pages=(ROOT/f'{lang}.txt').read_text(encoding='UTF-8').replace('−','-').strip().split('\n---\n')
-    if len(pages)!=20:raise ValueError('Attese 20 pagine')
-    if not any(s.startswith('|') for s in pages[17].splitlines()) or any(s.startswith('@') for s in pages[17].splitlines()):
-        raise ValueError('A pagina 18 sono richiesti testo e tabella senza immagini')
-    captures={16:'15-legami',17:'16-percorsi',19:'17-nucleo',20:'18-separazioni'}
+    if len(pages)!=24:raise ValueError('Attese 24 pagine')
+    for number in (18, 22, 24):
+        lines=pages[number-1].splitlines()
+        if not any(s.startswith('|') for s in lines) or any(s.startswith('@') for s in lines):
+            raise ValueError(f'A pagina {number} sono richiesti testo e tabella senza immagini')
+    captures={16:'15-legami',17:'16-percorsi',19:'17-nucleo',20:'18-separazioni',21:'19-previsione',23:'20-continuita'}
     for number,name in captures.items():
         images=[line[1:].split('|',1)[0] for line in pages[number-1].splitlines() if line.startswith('@')]
         if images!=[name]:raise ValueError(f'Attesa {name} a pagina {number}')
-    for key in ('SAO_2','SAO_3','SAO_4','SAO_5','SAO_6','contacts=1','scenari/legami.cfg','scenari/crisi.cfg'):
+    for key in ('SAO_2','SAO_3','SAO_4','SAO_5','SAO_6','SAO_7','contacts=1','scenari/legami.cfg','scenari/crisi.cfg'):
         if not any(key in p for p in pages):raise ValueError('Riferimento mancante '+key)
     titles=[p.splitlines()[0] for p in pages]
     gallery=tmp/lang
     ties=tmp/f'{lang}-legami'
     households=tmp/f'{lang}-nuclei'
+    deployment=tmp/f'{lang}-presidi'
     def scenario(file):
         source=ROOT.parents[1]/'scenari'/file
         return source if source.is_file() else EXE.parent/'scenari'/file
-    sources={'15-legami':ties,'16-percorsi':ties,'17-nucleo':households,'18-separazioni':households}
+    sources={'15-legami':ties,'16-percorsi':ties,'17-nucleo':households,'18-separazioni':households,'19-previsione':households,'20-continuita':deployment}
     for target,options,expected in [(gallery,[],14),
                                     (ties,['--scenario',scenario('legami.cfg')],16),
-                                    (households,['--scenario',scenario('nuclei.cfg')],18)]:
+                                    (households,['--scenario',scenario('nuclei.cfg')],19),
+                                    (deployment,['--scenario',scenario('presidi.cfg'),'--seed','1994'],21)]:
         subprocess.run([EXE,'--lang',lang,'--gallery',target,'--data',f'data-{target.name}',*options],cwd=tmp,check=True)
         if len(list(target.glob('*.bmp')))!=expected:
             raise ValueError(f'Numero di schermate inatteso in {target}')
+    if not (deployment/'21-lettura.bmp').is_file():raise ValueError('Schermata assente 21-lettura')
     for name in captures.values():
         if not (sources[name]/(name+'.bmp')).is_file():raise ValueError('Schermata assente '+name)
     c=Canvas(str(path),pagesize=A4,invariant=1,lang='en-GB' if en else 'it-IT')
@@ -87,7 +92,7 @@ def produce(lang,tmp):
         label(43,H-93,title,'Helvetica-Bold',26)
         assert pdfmetrics.stringWidth(title,'Helvetica-Bold',26)<W-86,title
         rect(44,47,W-88,1,light)
-        label(44,28,titles[0]+'    /    SAO_3 + SAO_5 + SAO_6','Courier',8.4,teal)
+        label(44,28,titles[0]+'    /    SAO_3 + SAO_5 + SAO_6 + SAO_7','Courier',8.4,teal)
         label(W-44,28,('Contents' if en else 'Indice')+'    '+str(n).zfill(2)+' / '+str(len(pages)),'Courier',8.4,teal,True)
         c.linkRect('',dest(2),(W-190,20,W-39,45),relative=0,thickness=0)
         y=H-118

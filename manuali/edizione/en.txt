@@ -1,14 +1,13 @@
 Player’s guide
 Campaign and sandbox. Follow a local crisis, compare four policies and discover how personal ties can change life on the island.
-X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5 AND SAO_6 SAVES
+X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5, SAO_6, SAO_7
 ---
 Contents
 #An island after a coup
-The junta enjoys genuine public support. In Nueva Laguana the rival tries to unite the opposition. Oil and chemicals sustain the economy while China and Western interests compete for concessions. You direct three departments. Your mandate is to secure a lasting transition to civilian rule.
-In the sandbox, you can also leave the island to its own devices. Save a single day and compare different paths. A country can change governments repeatedly while its services remain in poor shape.
-#From the disc to the new model
-The DOS edition provides the setting, locations, departments and Palace objective. This edition introduces its own rules for individual memory, displacement, contracts, crises, pacts and elections. Personal names are generated. Each experiment describes how the game behaves.
-!Select a chapter in the contents to open it. The link at the bottom right brings you back here.
+The junta has public support. Your rival rallies the opposition in Nueva Laguana. China and the West compete for petrochemical concessions. Lead three departments to secure lasting civilian rule.
+In the sandbox, save a day and compare paths, including one without intervention.
+Locations, departments and the Palace objective come from DOS. Generated names and rules for memory, displacement, contracts, crises, pacts and elections belong to this simulation.
+!Click a chapter to open it. The link at the bottom right brings you back.
 ---
 Your first day
 @01-carta|Fig. 1  /  The campaign opens paused with Santa Helena selected.
@@ -53,14 +52,14 @@ Support tracks the civilian movement even while it governs. Symbols match each l
 |Upward triangle|High values. Support 55–100, tension 61–100, services 60–100.
 Sandbox data are exact. In the campaign, rumours distort local estimates. Observation updates your sources. Intel drops one point a day to a local minimum.
 #Looking closer
-Press I to review supplies, damage, people present, units and displaced residents. Check for an active civic pact and the days left on any curfew, strike, protection or relief effort. Links matter for travel, trade and the flow of information.
+Press I for supplies, damage, people, units and displaced residents. Check pacts and time left on curfews, strikes, protection or relief. People, goods and news travel along links. In the sandbox open Continuity to track services over time (page 23).
 !Before attributing a crisis to an intervention, check neighbouring districts and earlier dispatches.
 ---
 Civilians, units and memory
 @04-persone|Fig. 3  /  People lists everyone currently in the selected district.
 #Follow one person
 Press P. Use the arrows below the list to turn pages, select a name and compare home, work and activity. Source coverage ranges from 0 to 5. At level three you can read initial and current loyalty, fear, need and memory. All profiles are open in the sandbox.
-The default sample has 52 people per settlement and eight senior figures, 1,360 in all. Commuting and routine activities are aggregated by day. People can move between districts.
+The default sample has 52 people per settlement and eight senior figures, 1,360 in all. Commuting and routine activities are aggregated by day. See page 21 to forecast unit moves in the sandbox.
 #Decisions that last
 Displacement and curfews raise the memory score. Aid reduces it. The effect fades slowly and can still influence loyalty after a return home. Personal perceptions also reflect rumours and conditions at home, at work and in the current district.
 Police and garrisons respond to nearby crises. Rebels seek friendly districts and supplies. Doctors, transport workers, students and newsrooms influence services, stocks and the flow of information. Local councils can join the coalition on their own initiative.
@@ -118,7 +117,7 @@ Files and history
 @09-archivio|Fig. 6  /  Each slot has a separate save file. The panel displays its folder.
 #Save a branch and return to it
 Press F and choose one of the three slots. Save replaces its previous contents. From the map, F5 saves directly and F9 loads. Save the progress you want to keep before starting a new game or quitting.
-The campaign and classic sandbox use SAO_3. Personal ties also stores sources and journeys in SAO_5. Households in Observe or Influence mode requires SAO_6. All include the scenario, memory, log, orders, delayed effects and random state. Saves from SAO_2 to SAO_6 load in your active language. The DOS game uses a separate format.
+Deployment uses SAO_7. With Deployment off, saves use SAO_6 for active households, SAO_5 for ties alone and SAO_3 otherwise. All include the scenario, memory, log, orders, delayed effects and random state. Saves from SAO_2 to SAO_7 load in your active language. The DOS game uses a separate format.
 #Finding the data
 On Linux the usual location is ~/.local/share/Melchior/Cintel/. Choose a different folder with --data. Save files are named partita1.sav, partita2.sav and partita3.sav.
 Press C to export cronologia.csv and replace the previous export. Today’s balance immediately reflects confirmed orders, even while paused. History stores up to 7,300 days and the log retains up to 512 dispatches. Periodically copy the CSV elsewhere to keep longer series.
@@ -139,7 +138,7 @@ Displaced is the final count. Peak is the largest simultaneous count and Day is 
 Creating a scenario
 Copy scenari/sao.cfg or scenari/crisi.cfg. Write one key and an integer per line. Comments begin with #. Omitted values stay unchanged. Unknown keys, duplicates and out-of-range values cause an error.
 |seed, sandbox|Seed 0–4294967295. Sandbox 1, campaign 0.
-|contacts|0 for Classic. 1 enables ties only with sandbox=1.
+|contacts, coordination|Ties and Deployment. 0 off, 1 on only with sandbox=1.
 |households|0 Off, 1 Observe, 2 Influence. Requires ties when enabled.
 |difficulty, deadline|Class 1–3. Final campaign day 10–3650.
 |crisis, repression, rumors|Background crisis, repression and rumours from 0 to 100.
@@ -200,7 +199,7 @@ The two scenarios differ only by contacts=1. With seed 1994 and Observe, total p
 #Opening a source
 In the sandbox with Personal ties enabled, press P and select a name. Ties opens the sources panel. Profile returns to that person’s details. Select the neighbour’s or co-worker’s name to follow them, even to another district. Use Back, Esc or right click to return to the original person and page. You can also use Tab and Enter.
 #Further offline material
-Press F1 for quick help. README.md, docs/DESIGN.md and docs/SIMULAZIONE.md cover this edition in Italian. The scenari folder contains seven examples.
+Press F1 for quick help. README.md, docs/DESIGN.md and docs/SIMULAZIONE.md cover this edition in Italian. The scenari folder contains eight examples.
 ---
 News for Fabio Cruz
 @15-legami|Fig. 8  /  Los Verado, day 61. Two reports from Santa Helena reach Fabio Cruz.
@@ -240,7 +239,7 @@ A member’s Profile also offers Household. The panel highlights the selected pe
 $./cintel --scenario scenari/nuclei-controllo.cfg --seed 1994 --days 90 --compare 1 --csv A.csv
 $./cintel --scenario scenari/nuclei.cfg --seed 1994 --days 90 --compare 1 --csv B.csv
 Match rows by policy. Under the Observe policy, person-days fall from 32,861 to 32,695. The policy sets orders. The household mode determines whether to apply the signal. Try other seeds before interpreting the difference.
-!Earlier versions cannot read SAO_6. Keep your older saves separate. This experiment describes the game and cannot measure how real families make decisions.
+!Version 0.2.0 cannot read SAO_6 or SAO_7. Keep your older saves separate. This experiment describes the game and cannot measure how real families make decisions.
 ---
 Fabio’s household
 @17-nucleo|Fig. 10  /  Influence. On day 61 Fabio is back in Santa Helena.
@@ -263,3 +262,55 @@ No households start apart. There are 205 starts and 3 reunions in shelter, leavi
 Each evening counts once per household. Over 30 days with 441 households, 2,751 of 13,230 household-days are spent apart, or 20.8%. To find the final share alone divide 202 by 441.
 $./cintel --scenario scenari/nuclei.cfg --days 90 --separations 1 --csv risultato.csv
 !The command covers 90 days. Use --days 30 to reproduce the figure. Compare shares over the same period and seed. With zero days the share of time is unavailable.
+---
+Unit forecast
+@19-previsione|Fig. 12  /  Juan Ferro in Santa Helena. The forecast for day 2.
+#Looking one day ahead
+$./cintel --scenario scenari/nuclei.cfg --seed 1994 --place 0
+With Deployment off, stay paused on day 1. Press P in Santa Helena and select Juan Ferro, police, in the fifth row on page one. Open Forecast from his profile. Choose Profile or press Esc to return. Every sandbox offers this view for police, garrisons, rebels and generals, even with ties and households off.
+#From scores to destination
+Santa Helena starts with 46 points. Iguala scores 40 and Los Verado 42. Only Ometepe, with 55, beats the current preference by more than 5 points. Evaluation order matters. An advantage of exactly 5 points leaves the choice unchanged.
+The roll ranges from 0 to 99. Below the threshold the unit follows its preference. If the roll reaches or exceeds the threshold, the unit returns to base above 90 and stays in place at 90 or below. Here 64 is below 93. Return to the map and advance one day without issuing new orders. Find Juan in Ometepe.
+!The sandbox runs one day on a copy with pending orders included. The forecast describes that run. The character has no access to this information. New orders may change the result.
+---
+Coordinating deployment
+#An alternative for the sandbox
+Choose New, then Sandbox laboratory and set Deployment to Yes. It also works without ties or households. Protection remains a separate military order. To repeat the test on page 21 with this single change, run the following command.
+$./cintel --scenario scenari/presidi.cfg --seed 1994 --place 0
+#Reading the forecast
+Pause on day 1 and press P in Santa Helena. Select Juan Ferro in the fifth row and open Forecast. Police and garrisons evaluate every district, including their starting point, after pending orders due that day resolve and before anyone moves.
+|Peers|Each other unit of the same role already there costs 4 points, up to 12. The count includes any units beyond the third.
+|Return|Going straight back to the district left yesterday costs an extra 8 points.
+|Emergency|At tension of 85 or above or services of 25 or below, both penalties disappear in that district alone.
+|Net|Score after the penalty. The roll and direct return to base follow the rules on page 21.
+#Five points fall short
+Juan is the only police officer in Santa Helena and keeps 46 points. Iguala, Los Verado and Ometepe each have one peer. Their scores drop to 36, 38 and 51. Ometepe leads by just 5. With the same roll of 64 against a threshold of 93, Juan stays in Santa Helena. Advance one day without orders to check.
+!Units see the same starting positions and may choose the same district. This option leaves the rules for generals, rebels and civilians unchanged. Use sandbox=1 and coordination=1 in scenario files.
+---
+Service continuity
+@20-continuita|Fig. 13  /  Nueva Laguana. The totals exclude the starting day.
+#Reading a column
+$./cintel --scenario scenari/presidi.cfg --seed 1994 --place 6
+Nueva Laguana is the seventh district (7/26). Use --place 6 because the command line counts from zero. Pause on day 1, press I and select Continuity. It works in any sandbox, even with Deployment off.
+Click a column to see larger figures. On the keyboard, press Up for +1, tomorrow. Up moves forward and Down moves back. Left and Right switch districts on the same date. N or Notes restores the key. Esc returns to the original Local status view.
+#Two days below 40
+A copy completes pending orders and receives no new ones. Today services are at 35 with one police officer and one garrison. Each column shows values after movement, up to +30 or day 1,000,000. Day +10 is day 11, with services at 50 and both roles absent.
+From day 2 through day 31, services are below 40 only on day 2 (37) and day 31 (38). The score of 40 on day 3 does not count. The longest run lasts one day. Police and garrisons are both absent on days 11, 12 and 24.
+!On day 31 there are 13 police officers and 3 garrisons, yet services are at 38. New orders may change the projection. After loading a save, reopen this view to recalculate it.
+---
+Deployment in 32 worlds
+#What changes across the island?
+Choose a seed from 33001 to 33032. Start both games below, replacing 33001 with the same seed in each command. Only the second scenario enables Deployment. All other settings match.
+$./cintel --scenario scenari/nuclei.cfg --seed 33001
+$./cintel --scenario scenari/presidi.cfg --seed 33001
+On day 1, issue no orders. Open Continuity and add up Both absent across the 26 districts. Each day in a district with neither police nor garrisons counts once. Divide by 780 (26 × 30) to obtain the share of district-days with both roles absent. For each seed subtract the control share from the Deployment share.
+#Results across 32 pairs
+Each row shows the control first, followed by Deployment. The 90 days include the first 30. The two windows cover days 2–31 and 2–91 respectively. Overall shares pool the 32 games for each scenario. The median is the average of the two middle differences after sorting all 32.
+|Absence over 30 days|From 36.71% to 25.34%. Lower in all 32 pairs. Median difference of −11.67 percentage points.
+|Absence over 90 days|From 40.90% to 33.83%. Lower in all 32 pairs. Median difference of −7.01 percentage points.
+|Services below 40|Over 90 days the total rises from 14,017 to 14,246 district-days. Lower in 15 pairs, unchanged in 2 and higher in 15.
+|Displacement|Over 90 days the total falls from 999,918 to 999,288 person-days. Lower in 18 pairs, unchanged in 3 and higher in 11.
+|Concentration|From 18 to 39 days out of 2,880. Count a day once if at least 13 of the 26 units of either role are in the same district.
+#Reading the results
+Absence often falls in this sample. More regular coverage can coexist with local concentrations and strained services. Civilian outcomes vary across games. See docs/ESPERIMENTO.md for results and docs/SIMULAZIONE.md for instructions in Italian on repeating the experiment.
+!Deployment is experimental and off by default. These findings describe the game scenarios tested. Districts and successive days in one game influence one another.

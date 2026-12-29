@@ -77,7 +77,11 @@ void UI::key(SDL_Keycode k) {
     if (k == SDLK_ESCAPE) {
         // Il registro appartiene al profilo. Chiuderlo non consuma la
         // cronologia delle visite alle fonti personali.
-        if (page == Page::People && showHousehold)
+        if (page == Page::Local && showContinuity)
+            closeContinuity();
+        else if (page == Page::People && showForecast)
+            showForecast = false;
+        else if (page == Page::People && showHousehold)
             showHousehold = false;
         else if (page == Page::People && showJourneys)
             showJourneys = false;
@@ -93,12 +97,26 @@ void UI::key(SDL_Keycode k) {
         openPage(Page::Help);
         return;
     }
-    if ((page == Page::File || (page == Page::People && showHousehold)) && k == SDLK_F5) {
-        useFile(true);
+    const bool timeline = page == Page::Local && showContinuity;
+    if (timeline && k == SDLK_N) {
+        continuityDay = -1;
         return;
     }
-    if ((page == Page::File || (page == Page::People && showHousehold)) && k == SDLK_F9) {
-        useFile(false);
+    if (timeline && (k == SDLK_UP || k == SDLK_DOWN)) {
+        // Si può passare a un'altra data solo se la colonna esiste.
+        const int last = int(continuity[continuityDist].days.size()) - 1;
+        if (last >= 0)
+            continuityDay = clamp(continuityDay + (k == SDLK_UP ? 1 : -1), 0, last);
+        return;
+    }
+    if (timeline && (k == SDLK_LEFT || k == SDLK_RIGHT)) {
+        browseContinuity(k == SDLK_LEFT ? -1 : 1);
+        return;
+    }
+    const bool files = page == Page::File || timeline ||
+                       (page == Page::People && (showHousehold || showForecast));
+    if (files && (k == SDLK_F5 || k == SDLK_F9)) {
+        useFile(k == SDLK_F5);
         return;
     }
     if (page != Page::Map)
@@ -254,9 +272,17 @@ void UI::header() {
     text(67, 9, title, 0, 3, 300, -1);
     text(66, 8, title, ivory, 3, 300, -1);
     const int mode = world.config.households;
-    text(mode ? 65 : 68, 30, "SAO MADRIGAL", gold, 0, 140, mode ? 0 : 1);
-    rect(mode ? 167 : 186, 30, 1, 7, 9);
-    if (mode)
+    const bool deployment = world.config.coordination;
+    const bool compact = mode || deployment;
+    text(compact ? 65 : 68, 30, deployment ? "Sao Madrigal" : "SAO MADRIGAL", gold, 0, 140, compact ? 0 : 1);
+    rect(deployment ? 153 : mode ? 167 : 186, 30, 1, 7, 9);
+    if (world.config.coordination) {
+        const auto model = mode == 2 ? t("Influenza", "Influence")
+                           : mode == 1 ? t("Osserva", "Observe")
+                           : world.config.contacts ? t("Legami", "Ties")
+                                                   : t("Classico", "Classic");
+        text(158, 30, t("Presidi / ", "Deployment / ") + model, green, 0, 155);
+    } else if (mode)
         text(173, 30, householdMode(mode), green, 0, 140);
     else if (world.config.sandbox) {
         const string model =

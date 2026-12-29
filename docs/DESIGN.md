@@ -1,6 +1,6 @@
 # Sao Madrigal · Progetto di gioco
 
-Edizione nativa, modelli SAO_3, SAO_5 e SAO_6. I dati di campagna provengono dal disco fornito. I numeri del modello sono parametri ludici. La simulazione permette di confrontare ipotesi all'interno dello stesso sistema di regole.
+Edizione nativa, modelli SAO_3, SAO_5, SAO_6 e SAO_7. I dati di campagna provengono dal disco fornito. I numeri del modello sono parametri ludici. La simulazione permette di confrontare ipotesi all'interno dello stesso sistema di regole.
 
 ## Il mandato
 
@@ -249,3 +249,92 @@ Con [nuclei.cfg](../scenari/nuclei.cfg), seme 1994 e politica Osservazione, i pr
 | Quanti nuclei sono separati alla fine, in proporzione al totale? | 202 nuclei separati / 441 nuclei | 45,8% |
 
 Ogni gruppo pesa allo stesso modo, indipendentemente dal numero di membri. I giorni-persona di sfollamento rispondono a un'altra domanda. I conteggi finali non descrivono l'intero intervallo. Confrontando scenari, abbinare la stessa politica, il seme e la durata, e verificare la popolazione e la composizione dei nuclei. Se le numerosità variano tra semi, calcolare prima le quote di ciascun mondo. Una media tra mondi pesa ciascun seme allo stesso modo, mentre il rapporto tra somme assegna un peso maggiore ai mondi con più giorni-nucleo. Con zero giornate osservate la quota di tempo è indefinita.
+
+## Prevedere la scelta di un'unità
+
+Il laboratorio permette di leggere la decisione del giorno successivo per generali, polizia, guarnigioni e ribelli. Lo strumento serve a controllare le regole del modello. L'unità continua a scegliere fra il distretto di partenza e i suoi vicini con le informazioni del giorno simulato. Il giocatore vede il risultato del calcolo su una copia. Le informazioni della previsione non vengono trasmesse ai personaggi.
+
+### Due criteri di valutazione
+
+Per generali, polizia e guarnigioni il punteggio somma la tensione, il doppio dei giorni di sciopero, 15 punti in caso di coprifuoco e un terzo dei danni. Sottrae quattro volte i giorni di presidio. Per i ribelli conta il consenso civile più metà delle scorte, meno cinque volte i giorni di coprifuoco, più quattro volte i giorni di aiuto e meno i giorni di presidio. Entrambi aggiungono metà dell'influenza ricevuta dai contatti solo nei distretti di casa o lavoro. La divisione intera tronca verso zero. I punteggi sono valori di confronto e possono uscire dall'intervallo 0–100.
+
+La preferenza parte dal centro corrente. Il modello esamina i collegamenti nell'ordine della rete. Per cambiare preferenza serve un vantaggio superiore a 5 sul candidato scelto finora. Nell'esempio sintetico 10, 15, 16, 21, il primo 15 guadagna solo 5. Il 16 guadagna 6 e sostituisce il 10. Il 21 resta a 5 punti dal 16. Vince quindi il terzo centro con 16. Cambiando l'ordine dei collegamenti può cambiare la scelta.
+
+| Condizione, valutata in ordine | Decisione |
+|---|---|
+| Tiro inferiore alla soglia personale | Segue la preferenza, anche quando coincide con la partenza |
+| Soglia raggiunta o superata e tiro maggiore di 90 | Ritorna direttamente alla base, anche se esterna alla lista dei vicini |
+| Soglia raggiunta o superata e tiro fino a 90 incluso | Rimane nel centro corrente |
+
+Il tiro è un intero da 0 a 99. Una soglia molto alta può far seguire la preferenza anche con un tiro maggiore di 90. Restare nella stessa località può corrispondere a decisioni diverse. La motivazione è registrata al momento della scelta.
+
+### Juan Ferro al giorno 1
+
+In [nuclei.cfg](../scenari/nuclei.cfg), seme 1994, Juan Ferro è un poliziotto a Santa Helena. La previsione del giorno 2 esamina Santa Helena, Iguala, Los Verado e Ometepe con punteggi 46, 40, 42 e 55. Il vantaggio di Ometepe è 9. Il tiro 64 è inferiore alla soglia 93. La destinazione è Ometepe anche nella partita effettiva avanzata senza ulteriori interventi. Una missione in scadenza può cambiare i valori rispetto alla carta del giorno di partenza.
+
+## Presidi
+
+La variante cerca di limitare gli spostamenti ripetuti e l’accumulo di unità dello stesso ruolo. Quattro punti per collega lasciano passare un vantaggio iniziale di dieci punti, mentre otto punti per il ritorno immediato lo bloccano. L’esenzione nelle emergenze consente la convergenza. Le unità osservano la stessa distribuzione iniziale e possono ancora scegliere insieme una meta vuota. Nessuna garanzia di copertura uniforme o beneficio sociale.
+
+Ripetere la prova di Juan Ferro con [presidi.cfg](../scenari/presidi.cfg), identico a nuclei.cfg salvo `coordination=1`. I netti diventano 46, 36, 38 e 51. I cinque punti di vantaggio di Ometepe non bastano. Il tiro resta 64 e al giorno 2 Juan rimane a Santa Helena.
+
+## Continuità dei servizi
+
+Una presenza più regolare di polizia o guarnigioni coincide con meno giornate di servizi bassi? La scheda distingue il livello dei servizi, la durata delle difficoltà e la presenza di unità statali sul posto. La soglia è quella del livello basso della carta, da 0 a 39 inclusi. Un giorno a 40 chiude una sequenza sotto soglia. Se una crisi è iniziata prima della finestra, si conta soltanto la parte osservata.
+
+### Nueva Laguana dal giorno 2 al 31
+
+Avviare prima [nuclei.cfg](../scenari/nuclei.cfg) e poi [presidi.cfg](../scenari/presidi.cfg), seme 1994, senza inviare ordini. Entrambi i mondi iniziano il giorno 1 a Nueva Laguana con servizi a 35, un poliziotto e una guarnigione. Il giorno iniziale resta fuori dai totali.
+
+| Indicatore nel distretto 6 | Nuclei | Nuclei con Presidi |
+|---|---:|---:|
+| Giorni con servizi sotto 40 | 1 | 2 |
+| Serie più lunga sotto 40, in giorni | 1 | 1 |
+| Giorni senza polizia né guarnigioni | 6 | 3 |
+| Giorni che soddisfano insieme le due condizioni | 0 | 0 |
+| Servizi il giorno 31 | 52 | 38 |
+
+Con Presidi, il giorno 2 i servizi sono a 37 e il giorno 3 raggiungono 40. Tornano sotto soglia il giorno 31, quando il centro ospita 13 poliziotti e 3 guarnigioni. Le tre giornate senza entrambe le unità sono invece l'11, il 12 e il 24, con servizi a 50, 50 e 52. La selezione delle mete dipende anche dalle condizioni locali. Una crisi può richiamare unità mentre i servizi sono già in difficoltà.
+
+### Confronto tra semi
+
+Per ciascuno dei semi da 1994 a 2001 ripetere la stessa coppia e sommare, nei 26 distretti, i giorni sotto 40 e i giorni con assenza simultanea dei due ruoli. Ogni seme offre 26 × 30 = 780 giorni-distretto per scenario. La colonna finale conta l'intersezione nello stesso distretto e nella stessa giornata. Ogni coppia di numeri riporta prima Nuclei, poi Nuclei con Presidi.
+
+| Seme | Servizi sotto 40 | Entrambi assenti | Entrambe le condizioni |
+|---|---:|---:|---:|
+| 1994 | 42 / 44 | 315 / 222 | 11 / 9 |
+| 1995 | 35 / 35 | 322 / 196 | 11 / 6 |
+| 1996 | 23 / 23 | 323 / 193 | 3 / 3 |
+| 1997 | 34 / 34 | 242 / 122 | 10 / 8 |
+| 1998 | 60 / 60 | 323 / 214 | 11 / 9 |
+| 1999 | 46 / 46 | 278 / 207 | 8 / 8 |
+| 2000 | 36 / 36 | 285 / 140 | 14 / 7 |
+| 2001 | 36 / 36 | 359 / 264 | 0 / 0 |
+| Totale su 6.240 per scenario | 312 / 314 | 2.447 / 1.558 | 68 / 50 |
+
+In queste otto coppie i giorni senza polizia né guarnigioni diminuiscono ogni volta. I giorni con servizi sotto 40 restano invariati in sette coppie e aumentano di due nel seme 1994. L'uguaglianza dei totali può nascondere differenze di calendario o di distretto. Ogni distretto pesa allo stesso modo, qualunque sia la sua popolazione. I giorni successivi di un distretto e i centri collegati si influenzano reciprocamente. Le 6.240 osservazioni per scenario dipendono da otto mondi iniziali. Il confronto riguarda queste partite e questo periodo. Non identifica un effetto causale della presenza locale sui servizi.
+
+Le [istruzioni di replica](SIMULAZIONE.md#continuità-dei-servizi) descrivono i comandi e il calcolo giornaliero.
+
+## Verifica di Presidi su 32 coppie
+
+La domanda fissata prima della raccolta era se, con Presidi attivo, diminuisse la quota di giornate in cui un distretto non ospita né polizia né guarnigioni. Il campione comprende 32 coppie di partite, semi da 33001 a 33032, distinte dalle otto usate per lo sviluppo. Ogni coppia condivide il seme e tutte le impostazioni salvo Presidi. Le partite procedono senza ordini. La finestra principale va dal giorno 2 al 31, quella di 90 giorni comprende i primi 30 e arriva al giorno 91.
+
+Il criterio fissato per parlare di riduzione frequente a 30 giorni richiedeva almeno 24 diminuzioni su 32 coppie e una mediana negativa per la differenza Presidi meno controllo. È una convenzione descrittiva del progetto. Ogni coppia contribuisce una differenza. Le giornate e i centri di uno stesso mondo sono collegati.
+
+| Giorni senza entrambi i ruoli | Controllo | Presidi | Mediana delle differenze |
+|---|---:|---:|---:|
+| 30 giorni, 24.960 giorni-distretto per scenario | 9.163 (36,71%) | 6.325 (25,34%) | −11,67 punti percentuali |
+| 90 giorni, 74.880 giorni-distretto per scenario | 30.626 (40,90%) | 25.330 (33,83%) | −7,01 punti percentuali |
+
+Le assenze diminuiscono in tutte le 32 coppie per entrambe le durate. Le concentrazioni locali restano possibili. Su 2.880 giornate di partita per scenario, i giorni in cui almeno metà di un ruolo si trova nello stesso centro passano da 18 a 39. La mobilità aumenta nel totale per entrambi i ruoli, mentre le inversioni immediate diminuiscono.
+
+### Due controlli sugli esiti civili
+
+A 90 giorni i giorni-distretto con servizi sotto 40 aumentano di 229 in totale. Calano in 15 coppie, rimangono stabili in 2 e crescono in 15. Il seme 33001 mostra come la copertura e i servizi possano muoversi in direzioni diverse. Le assenze scendono da 938 a 732 giorni-distretto e i servizi bassi passano da 339 a 441 giorni-distretto.
+
+I giorni-persona di sfollamento diminuiscono di 630 nel totale, con una riduzione in 18 coppie, parità in 3 e aumento in 11. Due casi illustrano l'ampiezza delle variazioni. Il seme 33013 passa da 21.133 a 23.691 giorni-persona, il seme 33014 da 31.936 a 30.637. Le differenze riguardano il tempo trascorso fuori casa. Una stessa persona può contribuire in molte giornate.
+
+Presidi rimane un'opzione sperimentale, disattivata per impostazione predefinita. Il criterio sulle assenze è soddisfatto in queste partite. I due indicatori civili richiedono una valutazione separata e non mostrano un miglioramento uniforme. Cambiando i costi della variante occorrerà selezionare un nuovo campione prima della prova.
+
+Per le distribuzioni complete vedere [Esperimento](ESPERIMENTO.md). I comandi per ripetere la verifica e le definizioni delle colonne sono nella [procedura di replica](SIMULAZIONE.md#replica-su-32-coppie-di-partite).

@@ -71,7 +71,7 @@ Per le prove estese servono anche `python3` e `pkg-config`. Lo [script di collau
 
 **Tastiera e accessibilità.** Tab e Maiusc+Tab scorrono i comandi. Invio attiva la selezione. I pannelli fermano il tempo. I dispacci restano leggibili senza audio. Il pulsante IT/EN o il tasto L traduce anche lo storico e conserva la preferenza. L'italiano è la lingua iniziale.
 
-**Salvataggi.** Scegli una delle tre posizioni in Archivio. F5 sovrascrive quella attiva. Salva prima di chiudere o iniziare una nuova partita. L'archivio mostra la cartella dei dati, modificabile con `--data DIR`. La campagna e il laboratorio classico usano SAO_3 per conservare scenario, ordini pendenti e stato casuale. Con i legami attivi e Nuclei Off si usa SAO_5, che conserva anche contatti, fiducia, notizie e percorsi individuali. Osserva e Influenza usano SAO_6 per conservare anche i nuclei e il loro ultimo segnale. Il gioco legge SAO_2, SAO_3, SAO_4, SAO_5 e SAO_6. Per tenere una copia compatibile con la versione 0.2.0, salva la partita importata da SAO_4 in un’altra posizione. I salvataggi DOS sono incompatibili.
+**Salvataggi.** Scegli una delle tre posizioni in Archivio. F5 sovrascrive quella attiva. Salva prima di chiudere o iniziare una nuova partita. L'archivio mostra la cartella dei dati, modificabile con `--data DIR`. La campagna e il laboratorio classico usano SAO_3 per conservare scenario, ordini pendenti e stato casuale. Con i legami attivi e Nuclei Off si usa SAO_5, che conserva anche contatti, fiducia, notizie e percorsi individuali. Osserva e Influenza usano SAO_6 per conservare anche i nuclei e il loro ultimo segnale. Con Presidi attivi il formato è sempre SAO_7. Il gioco legge tutti i formati da SAO_2 a SAO_7. Per tenere una copia compatibile con la versione 0.2.0, salva la partita importata da SAO_4 in un’altra posizione. I salvataggi DOS sono incompatibili.
 
 ### Laboratorio
 
@@ -79,7 +79,7 @@ Scegli **Nuova → Laboratorio sandbox** per osservare l'isola senza scadenza, c
 
 **Legami personali.** Nella nuova partita puoi attivare questa opzione con un clic o con Tab e Invio. Il modello classico è quello iniziale. Con i legami attivi ogni abitante e ogni unità ha due contatti stabili, un vicino e un collega. I loro resoconti imperfetti e la fiducia nelle fonti possono cambiare le opinioni e la decisione di tornare a casa dopo uno sfollamento. La carta indica il modello attivo. **Valori iniziali** e **Campagna** disattivano i legami. Esc annulla le modifiche.
 
-Ci sono sette scenari. `sao.cfg` avvia la campagna. `crisi.cfg` e `legami.cfg` differiscono soltanto per i legami personali. `controllo.cfg` e `ospedale.cfg` isolano l'effetto dei servizi a Carrillos. Per esplorare la variante a legami attivi esegui `./build/cintel --scenario scenari/legami.cfg`. Nei file personalizzati `contacts=1` richiede `sandbox=1`.
+Ci sono otto scenari. `sao.cfg` avvia la campagna. `crisi.cfg` e `legami.cfg` differiscono soltanto per i legami personali. `controllo.cfg` e `ospedale.cfg` isolano l'effetto dei servizi a Carrillos. Per esplorare la variante a legami attivi esegui `./build/cintel --scenario scenari/legami.cfg`. Nei file personalizzati `contacts=1` richiede `sandbox=1`.
 
 **Nuclei.** Attiva **Legami personali** per vedere il selettore. Con un clic o Tab e Invio passa da **Off** a **Osserva**, poi a **Influenza** e di nuovo a **Off**. I nuclei sono gruppi sintetici di due, tre o quattro civili che abitano nello stesso distretto. Il gioco non attribuisce rapporti di parentela.
 
@@ -102,6 +102,30 @@ Per esportare il confronto a 90 giorni esegui `./build/cintel --lang it --scenar
 **Quanto conta il seme?** Nei primi otto mondi di prova (1994–2001) senza ordini, l’influenza dei conviventi ha sempre ridotto il tempo di separazione. Abbiamo poi fissato altri 32 semi prima di guardare i risultati. In 16 mondi la quota di tempo è diminuita, in quattro è rimasta uguale e in 12 è aumentata. La differenza mediana è stata di −0,0013 punti percentuali, con valori da −1,27 a +0,73. Il risultato del primo campione dipendeva molto dalle condizioni di partenza.
 
 Per ripetere la prova a 90 giorni su entrambi gli scenari, usa `--seed 32001 --separations 32` e scegli due nomi diversi per i CSV. Confronta le righe della politica Osservazione a parità di seme. Dividi `giorni_separati` per `giorni_nucleo` in ogni mondo, poi sottrai la quota di Osserva da quella di Influenza.
+
+**Dove andrà Juan Ferro?** Avvia `nuclei.cfg` con il seme 1994. Al giorno 1 seleziona Santa Helena e premi **P → Juan Ferro → Previsione**. La pattuglia preferisce Ometepe. Il tiro di 64 è inferiore alla soglia di 93, quindi segue la preferenza. Torna alla carta e avanza di un giorno senza nuovi ordini. A Ometepe troverai Juan.
+
+![Previsione del giorno 2 per Juan Ferro. Ometepe supera Santa Helena di 9 punti.](docs/PREVISIONE-IT.png)
+
+La scheda è disponibile in ogni laboratorio, anche con legami e nuclei disattivati. Esegue un giorno su una copia con gli ordini in corso. Il personaggio non riceve queste informazioni. Nuovi ordini possono cambiare il risultato.
+
+**Che cosa cambia con i Presidi?** Ripeti la prova con [presidi.cfg](scenari/presidi.cfg), lo stesso seme e gli stessi ordini. A Ometepe c’è già un’altra unità di polizia. Il punteggio scende da 55 a 51. Il vantaggio di cinque punti esatti su Santa Helena non basta a cambiare preferenza. Il tiro resta 64 e Juan rimane a Santa Helena.
+
+![Con Presidi attivi la previsione distingue le presenze, le penalità e il punteggio netto.](docs/PRESIDI-IT.png)
+
+Attiva **Presidi** in **Nuova → Laboratorio sandbox** anche senza legami e nuclei. L’opzione modifica la scelta delle destinazioni di polizia e guarnigioni. In emergenza le penalità si annullano. **Campagna** e **Valori iniziali** disattivano l’opzione.
+
+**Quando scendono i servizi?** Avvia `presidi.cfg` con il seme 1994. Al giorno 1 seleziona Nueva Laguana e premi **I → Continuità**. La prima colonna indica domani. Nei 30 giorni della proiezione i servizi scendono sotto 40 due volte, al giorno 2 e al giorno 31. Al giorno 3 valgono esattamente 40 e interrompono la serie.
+
+![Continuità dei servizi a Nueva Laguana. I riquadri distinguono i due giorni sotto soglia dai tre senza polizia né guarnigioni.](docs/CONTINUITA-IT.png)
+
+La scheda è disponibile in ogni laboratorio. Le frecce orizzontali mostrano gli altri distretti della stessa simulazione, con gli ordini in corso e senza nuovi interventi. Esc torna al distretto di partenza. La presenza di unità non misura la qualità dei servizi.
+
+**Leggi un giorno in grande.** Fai clic sulla decima colonna o premi dieci volte Su. Al giorno 11, dieci giorni dopo la data di partenza, i servizi valgono 50 anche se polizia e guarnigioni sono entrambe assenti. Su avanza di un giorno e Giù arretra. Sinistra e Destra cambiano distretto mantenendo la data. Scegli **Note** o premi **N** per tornare alla legenda.
+
+![Lettura ingrandita a Nueva Laguana. Una cornice e un triangolo indicano la colonna del giorno 11.](docs/LETTURA-IT.png)
+
+Leggi il [resoconto completo dello studio sui Presidi](docs/ESPERIMENTO.md) per conoscere il metodo, i risultati e i limiti del confronto fra 32 coppie di partite.
 
 **Segui una notizia.** Avvia `legami.cfg` e lascia passare 60 giorni senza impartire ordini. Al giorno 61 seleziona Los Verado, apri **Persone** con **P** e scegli **Fabio Cruz → Legami**. Il vicino e la collega, entrambi a Santa Helena, riferiscono oggi le loro impressioni di ieri. Stimano il consenso al movimento civile al 35% e al 36%. Il segnale che Fabio usa per formarsi un'opinione aumenta di 8 punti. La probabilità di tornare a casa, se le condizioni lo consentono, scende di 10 punti percentuali.
 
@@ -209,7 +233,7 @@ Extended testing also requires `python3` and `pkg-config`. The [test script](tes
 
 **Keyboard and accessibility.** Tab and Shift+Tab cycle through controls. Enter activates the selection. Panels pause the clock. Dispatches remain readable with sound off. IT/EN or L translates past reports and saves your language preference. The default language is Italian.
 
-**Saving.** Select one of three slots in Files. F5 overwrites the active slot. Save before quitting or starting a new game. Files shows the data directory. Override it with `--data DIR`. The campaign and classic sandbox use SAO_3 to preserve the scenario, pending orders and random state. With personal ties enabled and Households Off, SAO_5 also stores contacts, trust, past reports and individual journeys. Observe and Influence use SAO_6 to preserve households and their latest signal. The game reads SAO_2, SAO_3, SAO_4, SAO_5 and SAO_6. To keep a copy compatible with version 0.2.0, save an imported SAO_4 game in a different slot. DOS saves are incompatible.
+**Saving.** Select one of three slots in Files. F5 overwrites the active slot. Save before quitting or starting a new game. Files shows the data directory. Override it with `--data DIR`. The campaign and classic sandbox use SAO_3 to preserve the scenario, pending orders and random state. With personal ties enabled and Households Off, SAO_5 also stores contacts, trust, past reports and individual journeys. Observe and Influence use SAO_6 to preserve households and their latest signal. Deployment always uses SAO_7 when enabled. The game reads all formats from SAO_2 through SAO_7. To keep a copy compatible with version 0.2.0, save an imported SAO_4 game in a different slot. DOS saves are incompatible.
 
 ### Sandbox
 
@@ -217,7 +241,7 @@ Select **New → Sandbox laboratory** to observe the island with exact local dat
 
 **Personal ties.** Click this option in New Game or use Tab and Enter. Classic mode is the default. With ties enabled, each resident and unit has two persistent contacts, a neighbour and a co-worker. Their imperfect reports and the trust placed in each source can shape opinions and decisions to return home after displacement. The map shows the active model. **Defaults** and **Campaign** turn ties off. Esc discards changes.
 
-There are seven scenarios. `sao.cfg` starts the campaign. `crisi.cfg` and `legami.cfg` differ only in personal ties. `controllo.cfg` and `ospedale.cfg` isolate the effect of services in Carrillos. Run `./build/cintel --scenario scenari/legami.cfg` to explore personal ties. In custom files, `contacts=1` requires `sandbox=1`.
+There are eight scenarios. `sao.cfg` starts the campaign. `crisi.cfg` and `legami.cfg` differ only in personal ties. `controllo.cfg` and `ospedale.cfg` isolate the effect of services in Carrillos. Run `./build/cintel --scenario scenari/legami.cfg` to explore personal ties. In custom files, `contacts=1` requires `sandbox=1`.
 
 **Households.** Enable **Personal ties** to reveal the selector. Click it or use Tab and Enter to cycle from **Off** to **Observe**, **Influence** and back to **Off**. Each simulated household groups two to four civilians with the same home district. The model assumes no family relationship.
 
@@ -240,6 +264,30 @@ To export a 90-day comparison run `./build/cintel --lang en --scenario scenari/n
 **How much does the seed matter?** In our first eight test worlds (1994–2001), with no orders, household influence always reduced the time spent apart. We then selected 32 more seeds before looking at their results. The share of time spent apart fell in 16 worlds, stayed the same in four and rose in 12. The median difference was −0.0013 percentage points, ranging from −1.27 to +0.73. The initial result depended heavily on the starting conditions.
 
 To repeat the 90-day test with both scenarios, use `--seed 32001 --separations 32` and give each CSV a different name. Match the observation policy rows by seed. Divide `separated_days` by `household_days` in each world, then subtract the Observe share from the Influence share.
+
+**Where will Juan Ferro go?** Start `nuclei.cfg` with seed 1994. On day 1 select Santa Helena and choose **P → Juan Ferro → Forecast**. The patrol prefers Ometepe. Its roll of 64 falls below the threshold of 93, so Juan follows that preference. Return to the map and advance one day without issuing new orders. You will find Juan in Ometepe.
+
+![Day 2 forecast for Juan Ferro. Ometepe scores 9 points more than Santa Helena.](docs/PREVISIONE-EN.png)
+
+The panel works in every sandbox, even with ties and households disabled. It runs one day on a copy with pending orders included. The character receives none of this information. New orders may change the outcome.
+
+**What changes with Deployment?** Repeat the test with [presidi.cfg](scenari/presidi.cfg), keeping the seed and orders the same. Another police unit is already in Ometepe. Its score falls from 55 to 51. A lead of exactly five points over Santa Helena is too small to change the preference. The roll stays at 64 and Juan remains in Santa Helena.
+
+![With Deployment enabled the forecast shows other units, penalties and net scores separately.](docs/PRESIDI-EN.png)
+
+Enable **Deployment** in **New → Sandbox laboratory**, even with ties and households disabled. It changes how police and garrisons choose their destinations. Emergencies waive the penalties. Selecting **Campaign** or **Defaults** switches it off.
+
+**When do services fall below 40?** Start `presidi.cfg` with seed 1994. On day 1 select Nueva Laguana and press **I → Continuity**. The first column represents tomorrow. Over the next 30 days, services fall below 40 twice, on days 2 and 31. Day 3 scores exactly 40 and breaks the run.
+
+![Service continuity in Nueva Laguana. Boxes distinguish the two days below the threshold from the three without police or garrisons.](docs/CONTINUITA-EN.png)
+
+The panel works in every sandbox. Use the left and right arrows to inspect other districts in the same simulation with pending orders included and no new interventions. Esc returns to the original district. Unit presence does not measure service quality.
+
+**Read one day in large print.** Click the tenth column or press Up ten times. On day 11, ten days after the starting date, services score 50 even though both police and garrisons are absent. Up moves forward one day and Down moves back. Left and Right change districts while keeping the date. Choose **Notes** or press **N** to return to the legend.
+
+![Large-print view of Nueva Laguana. A border and triangle mark the column for day 11.](docs/LETTURA-EN.png)
+
+Read the [full Deployment study](docs/ESPERIMENTO.md) for the methods, results and limitations of the comparison across 32 pairs of games.
 
 **Trace a report.** Start `legami.cfg` and let 60 days pass without issuing orders. On day 61, select Los Verado, press **P** to open **People** and choose **Fabio Cruz → Ties**. His neighbour and co-worker, both in Santa Helena, report yesterday's impressions today. They estimate support for the civilian movement at 35% and 36%. The signal shaping Fabio's opinion rises by 8 points. His chance of returning home, if local conditions allow, falls by 10 percentage points.
 

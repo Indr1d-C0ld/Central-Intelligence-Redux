@@ -4,6 +4,17 @@
 
 ## Italiano
 
+### v0.4.0 · 29 dicembre 2026
+
+[Scarica v0.4.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.4.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf) illustra le novità alle pagine 21–24.
+
+- **[Lettura ingrandita](docs/LETTURA-IT.png).** In Continuità fai clic su una colonna o premi Su e Giù per leggere un giorno. Con Sinistra e Destra cambi centro mantenendo la data. Premi N per tornare alle note.
+- **[Presidi in 32 mondi](docs/ESPERIMENTO.md).** Nelle prime 30 giornate la quota di giorni in cui un distretto resta senza polizia né guarnigioni scende dal 36,71% al 25,34%. A 90 giorni le giornate con servizi sotto 40 diminuiscono in 15 mondi e aumentano in altri 15. La pagina 24 del manuale spiega come ripetere la prova.
+- **[Continuità](docs/CONTINUITA-IT.png).** Sulla carta del laboratorio seleziona un distretto e premi **I → Continuità**. Esamina i prossimi 30 giorni e passa da un centro all’altro con le frecce. Ogni colonna mostra i servizi e le presenze a fine giornata, con gli ordini in corso e senza nuovi interventi. La pagina 23 spiega il caso di Nueva Laguana.
+- Nel laboratorio, apri **Persone → Profilo → [Previsione](docs/PREVISIONE-IT.png)** per seguire la scelta di un’unità. La scheda simula il giorno seguente su una copia con gli ordini già impartiti. Nuovi ordini possono cambiare la destinazione. Prova con Juan Ferro a pagina 21 del [manuale](manuali/edizione/Sao-Madrigal-IT.pdf).
+- **[Presidi](docs/PRESIDI-IT.png).** Attiva l’opzione in Nuova → Laboratorio sandbox oppure avvia [presidi.cfg](scenari/presidi.cfg). Polizia e guarnigioni tengono conto dei colleghi presenti e del distretto appena lasciato. La penalità decade dove la tensione raggiunge 85 o i servizi scendono a 25. Per ripetere la prova a pagina 22, confronta Juan Ferro con e senza Presidi.
+- Solo le partite con Presidi usano il nuovo formato SAO_7. La campagna e il laboratorio con l’opzione disattivata conservano i formati precedenti. Il [test di mobilità](tests/qa_unita.cpp) confronta otto coppie di partite.
+
 ### v0.3.0 · 29 dicembre 2026
 
 [Scarica il gioco](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.3.0) per Windows, Debian 13 o Linux generico x86-64. Le [guide](manuali/edizione/Sao-Madrigal-IT.pdf) illustrano la nuova prova alle pagine 17–20.
@@ -28,6 +39,17 @@ La campagna di Sao Madrigal e il laboratorio condividono una simulazione a giorn
 - **Verifiche.** La prova [Fabio Cruz](tests/sim_legami.cpp) segue una decisione di rientro nella stessa situazione descritta nella [guida italiana](manuali/edizione/Sao-Madrigal-IT.pdf). Il [protocollo del modello](docs/SIMULAZIONE.md) descrive i limiti degli esperimenti.
 
 ## English
+
+### v0.4.0 · 29 December 2026
+
+[Download v0.4.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.4.0) for Windows, Debian 13 or generic Linux x86-64. The [player’s guide](manuali/edizione/Sao-Madrigal-EN.pdf) covers the new features on pages 21–24.
+
+- **[Large-print view](docs/LETTURA-EN.png).** In Continuity, click a column or use Up and Down to read one day. Left and Right switch districts while keeping the date. Press N to return to the notes.
+- **[Deployment in 32 worlds](docs/ESPERIMENTO.md#english).** The share of district-days with neither police nor a garrison fell from 36.71% to 25.34% over 30 days. At 90 days, district-days with services below 40 fell in 15 worlds and rose in another 15. Page 24 of the guide explains how to repeat the experiment.
+- **[Continuity](docs/CONTINUITA-EN.png).** Select a district on the sandbox map and press **I → Continuity**. Use the arrow keys to browse all 26 districts for the next 30 days. Each column shows end-of-day services and unit counts with pending orders included and no new orders. Page 23 walks through Nueva Laguana.
+- In the sandbox, open **People → Profile → [Forecast](docs/PREVISIONE-EN.png)** to see how a unit chooses its destination. The game runs tomorrow on a copy with your existing orders. New orders can change the outcome. Follow Juan Ferro on page 21 of the [guide](manuali/edizione/Sao-Madrigal-EN.pdf).
+- **[Deployment](docs/PRESIDI-EN.png).** Turn it on in New → Sandbox laboratory or start [presidi.cfg](scenari/presidi.cfg). Police and garrisons consider colleagues already present and the district they just left. At 85 or more tension or 25 or less services, that district is exempt from penalties. Compare Juan Ferro’s two decisions on page 22.
+- Only games with Deployment enabled use SAO_7. The campaign and sandbox games with this option off keep their previous save formats. The [mobility test](tests/qa_unita.cpp) compares eight pairs of runs.
 
 ### v0.3.0 · 29 December 2026
 
