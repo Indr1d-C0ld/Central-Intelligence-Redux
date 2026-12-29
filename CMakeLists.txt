@@ -63,15 +63,18 @@ endforeach()
 foreach(i RANGE 0 2)
   install(FILES "arte/ritratto${i}.idx" "arte/vista${i}.idx" DESTINATION arte)
 endforeach()
-install(FILES scenari/controllo.cfg scenari/crisi.cfg scenari/legami.cfg
+install(FILES scenari/ospitalita.cfg scenari/controllo.cfg scenari/crisi.cfg scenari/legami.cfg
               scenari/nuclei-controllo.cfg scenari/nuclei.cfg
               scenari/turni.cfg scenari/mutuo.cfg scenari/provenienza.cfg scenari/presidi.cfg scenari/ospedale.cfg scenari/sao.cfg DESTINATION scenari)
 install(FILES docs/ESPERIMENTO.md DESTINATION docs OPTIONAL)
-install(FILES docs/MEDIAZIONE.md docs/ASSISTENZA.md docs/SOLIDARIETA.md docs/NOTIZIE.md docs/AUDIO.md docs/AVVIO.md docs/DESIGN.md docs/GRAFICA.md
+install(FILES docs/OSPITI.md docs/MEDIAZIONE.md docs/ASSISTENZA.md docs/SOLIDARIETA.md docs/NOTIZIE.md docs/AUDIO.md docs/AVVIO.md docs/DESIGN.md docs/GRAFICA.md
               docs/SIMULAZIONE.md docs/CARTA.png docs/VEDUTE.png DESTINATION docs)
 foreach(lingua IT EN)
   install(FILES "docs/CONFRONTO-${lingua}.png" "docs/LEGAMI-${lingua}.png"
                 "docs/TENSIONE-${lingua}.png" "docs/PERCORSI-${lingua}.png" DESTINATION docs)
+  install(FILES "docs/SOCCORSI-OSPITI-${lingua}.png" DESTINATION docs OPTIONAL)
+  install(FILES "docs/OSPITALITA-${lingua}.png" DESTINATION docs OPTIONAL)
+  install(FILES "docs/MOVIMENTI-${lingua}.png" DESTINATION docs OPTIONAL)
   install(FILES "docs/RISPOSTA-${lingua}.png" DESTINATION docs OPTIONAL)
   install(FILES "docs/PASSAGGI-${lingua}.png" DESTINATION docs OPTIONAL)
   install(FILES "docs/GOVERNO-${lingua}.png" DESTINATION docs OPTIONAL)
@@ -89,10 +92,11 @@ install(FILES src/ui.hpp src/ui.cpp src/main.cpp src/panels.cpp src/pixel.hpp sr
               src/icone_legami.hpp src/simboli_carta.hpp DESTINATION src)
 install(FILES src/sound.cpp src/sound.hpp DESTINATION src OPTIONAL)
 install(FILES sim/sim.hpp sim/sim.cpp sim/io.cpp sim/luoghi.inc DESTINATION sim)
-install(FILES tests/sim_mediazione.cpp tests/qa_mediazione.cpp
+install(FILES tests/sim_ospiti.cpp tests/qa_ospiti.cpp
+              tests/sim_mediazione.cpp tests/qa_mediazione.cpp
               tests/sim_assistenza.cpp tests/qa_assistenza.cpp
               tests/sim_solidarieta.cpp tests/qa_solidarieta.cpp
-              tests/qa_risposta.cpp tests/qa_passaggi.cpp tests/qa_governo.cpp tests/qa_confronto.cpp tests/qa_turni.cpp tests/qa_lavoro.cpp tests/qa_richieste.cpp tests/qa_mutuo.cpp tests/qa_giornata.cpp tests/sim_notizie.cpp tests/qa_notizie.cpp
+              tests/qa_soccorsi.cpp tests/qa_ospitalita.cpp tests/qa_risposta.cpp tests/qa_passaggi.cpp tests/qa_governo.cpp tests/qa_confronto.cpp tests/qa_turni.cpp tests/qa_lavoro.cpp tests/qa_richieste.cpp tests/qa_mutuo.cpp tests/qa_giornata.cpp tests/sim_notizie.cpp tests/qa_notizie.cpp
               tests/qa_impatto.py tests/qa_indipendente.cpp tests/qa_percorsi.cpp tests/qa_nuclei.cpp
               tests/sim_presidi.cpp tests/qa_provenienza.cpp tests/qa_ascolto.cpp tests/qa_campione.cpp tests/qa_continuita.cpp tests/qa_presidi.cpp tests/qa_unita.cpp tests/qa_separazioni.cpp tests/qa_reti.cpp tests/qa_reti.py
               tests/qa_scenari.py tests/qa_verifica.sh tests/sim_balance.cpp tests/sim_balance_100.csv

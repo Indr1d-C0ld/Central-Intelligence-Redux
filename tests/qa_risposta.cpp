@@ -3,6 +3,8 @@
 #include "sim.hpp"
 #include <algorithm>
 #include <array>
+#include <bitset>
+#include <vector>
 #include <cassert>
 #include <filesystem>
 #include <fstream>
@@ -30,6 +32,55 @@ string salva(const World &w,const string &nome) {
     ifstream in(dir/nome,ios::binary);
     return string(istreambuf_iterator<char>(in),{});
 }
+// CI-44C. Conserviamo le posizioni alle chiusure, poi leggiamo ogni storia
+// per persona. Il codice -1 comprende tutti i casi fuori dallo sfollamento.
+using Traccia=array<int,8>;
+using Registro=vector<Traccia>;
+using Centri=array<DisplacementFlow,26>;
+void osserva(const World &w,Registro &dati,int sera) {
+    assert(w.people.size()==dati.size());
+    for(size_t p=0;p<dati.size();++p){
+        const auto &persona=w.people[p];
+        dati[p][sera]=persona.displacedDays>0 ? persona.district : -1;
+    }
+}
+int entrati=0,usciti=0,trasferiti=0,ripetuti=0;
+Centri misura(const Registro &dati,int giorni) {
+    Centri totale{};
+    array<int,26> presenti{};
+    for(const auto &persona:dati){
+        bitset<26> visti;
+        if(persona[0]>=0)++totale[persona[0]].initial;
+        if(persona[giorni]>=0)++presenti[persona[giorni]];
+        for(int sera=0;sera<=giorni;++sera){
+            const int ora=persona[sera];
+            if(ora>=0 && !visti.test(ora)){
+                ++totale[ora].unique;
+                visti.set(ora);
+            }
+            if(!sera)continue;
+            const int ieri=persona[sera-1];
+            if(ora==ieri)continue;
+            if(ieri<0)++totale[ora].arrivals;
+            else if(ora<0)++totale[ieri].returns;
+            else {
+                ++totale[ieri].transfersOut;
+                ++totale[ora].transfersIn;
+            }
+        }
+    }
+    int isola=0,interni=0;
+    for(int k=0;k<26;++k){
+        const auto &v=totale[k];
+        int saldo=v.initial+v.arrivals-v.returns;
+        int transito=v.transfersIn-v.transfersOut;
+        assert(saldo+transito==presenti[k]);
+        assert(v.unique>=max(v.initial,presenti[k]) && v.unique<=v.initial+v.arrivals+v.transfersIn);
+        isola+=saldo-presenti[k];interni+=transito;
+    }
+    assert(isola==0 && interni==0);
+    return totale;
+}
 ResponseOutlook verifica(const World &w,int d,bool stampa=false) {
     auto rng=w.rng;
     int g=w.day,saldo=w.budget;
@@ -51,7 +102,7 @@ ResponseOutlook verifica(const World &w,int d,bool stampa=false) {
             if(!o.allowed){
                 assert(!o.reason.empty());
                 ResponseBranch vietato{};vietato.cost=o.cost;
-                assert(vietato==r && b.budget==saldo);
+                assert(vietato==r && b.budget==saldo && f.flows[i]==DisplacementFlow{});
                 ++esclusi;
                 continue;
             }
@@ -60,11 +111,15 @@ ResponseOutlook verifica(const World &w,int d,bool stampa=false) {
             assert(b.pending.size()==mandati+1 && b.pending.back().due==g+durata);
         }
         ++rami;
+        const int giorniAttesi=min(7,1000000-g);
+        Registro dati(w.people.size());
+        osserva(w,dati,0);
         int tensione=0,passaggi=0;
         if(stampa) cout<<"G"<<g<<" "<<w.districts[d].name<<" ramo "<<i<<" costo "<<r.cost<<" tensioni";
-        while(b.day<g+f.days) {
+        while(b.day<g+giorniAttesi) {
             bool civile=b.oppositionRules;
             b.advance();
+            osserva(b,dati,b.day-g);
             passaggi+=b.oppositionRules!=civile;
             tensione+=b.districts[d].tension;
             if(stampa) cout<<" "<<b.districts[d].tension;
@@ -77,6 +132,12 @@ ResponseOutlook verifica(const World &w,int d,bool stampa=false) {
             assert(b.agents[agente].action==azione && b.agents[agente].busy==durata-f.days);
             ++inCorso;
         }
+        auto flussi=misura(dati,giorniAttesi);
+        const auto &v=flussi[d];
+        assert(f.flows[i]==v);
+        assert(v.initial+v.arrivals+v.transfersIn-v.returns-v.transfersOut==r.displaced);
+        entrati+=v.arrivals;usciti+=v.returns;trasferiti+=v.transfersIn;
+        ripetuti+=v.initial+v.arrivals+v.transfersIn-v.unique;
         int sfollati=0;
         for(const auto &p:b.people) sfollati+=p.district==d && p.displacedDays>0;
         assert(r.tensionSum==tensione && r.services==b.districts[d].services && r.displaced==sfollati);
@@ -87,6 +148,21 @@ ResponseOutlook verifica(const World &w,int d,bool stampa=false) {
     return f;
 }
 void casi() {
+    // Solo controllo del contatore. Una persona si trasferisce due volte
+    // e inizia un secondo episodio nello stesso centro entro la finestra.
+    auto prova=misura({Traccia{1,2,1,-1,1}},4);
+    assert((prova[1]==DisplacementFlow{1,1,1,1,1,1}));
+    assert((prova[2]==DisplacementFlow{0,0,1,0,1,1}));
+    World morelos(cfg(37030));morelos.advance(38);
+    assert(centro(morelos)==3 && morelos.districts[3].name=="Morelos");
+    auto stato=salva(morelos,"morelos.sav");
+    auto casiReali=verifica(morelos,3,true);
+    assert(salva(morelos,"morelos-dopo.sav")==stato);
+    for(int i=0;i<3;++i){
+        int n=i==0?0:16;
+        assert((casiReali.flows[i]==DisplacementFlow{8,n,0,0,0,8+n}));
+        assert(casiReali.branches[i].displaced==8+n);
+    }
     World campagna;
     assert(campagna.responseOutlook(0)==ResponseOutlook{});
     World w(cfg(1994));w.advance(43);
@@ -143,7 +219,9 @@ int main(int argc,char **argv){
             else if(g==1 || g==43 || g==74 || g==91 || g%10==0)verifica(w,centro(w));
         }
     }
-    assert(cambi && fallimenti && esclusi && inCorso);
+    assert(cambi && fallimenti && esclusi && inCorso && entrati && usciti);
+    cout<<"Centri scelti nelle finestre sovrapposte, episodi "<<entrati<<", rientri "<<usciti
+        <<", trasferimenti in ingresso "<<trasferiti<<", presenze ripetute "<<ripetuti<<"."<<endl;
     cout<<finestre<<" finestre, "<<rami<<" partite, "<<esclusi<<" rami esclusi, "<<fallimenti
         <<" insuccessi, "<<inCorso<<" ordini in corso, "<<cambi<<" passaggi di governo."<<endl;
 }

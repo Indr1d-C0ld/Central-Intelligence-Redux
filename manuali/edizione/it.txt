@@ -1,6 +1,6 @@
 Guida del giocatore
 Campagna e laboratorio. Segui una crisi locale, confronta quattro politiche e scopri come i legami personali possono cambiare la vita dell’isola.
-X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10
+X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10, SAO_11
 ---
 Indice
 #Un’isola dopo il golpe
@@ -116,7 +116,7 @@ Archivio e cronologia
 @09-archivio|Fig. 6  /  Ogni posizione identifica un archivio distinto. Il percorso è mostrato nel pannello.
 #Salvare un ramo e riprenderlo
 Apri F e scegli una delle tre posizioni. Salva sostituisce il contenuto precedente della posizione. Dalla carta F5 salva direttamente e F9 carica. Prima di scegliere Nuova partita o uscire salva i progressi che vuoi conservare.
-In ordine di precedenza, SAO_10 con Turni, SAO_9 con Mutuo aiuto, SAO_8 con Provenienza, SAO_7 con Presidi, SAO_6 con Nuclei, SAO_5 con i soli legami e SAO_3 negli altri casi. Sono inclusi scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Si caricano archivi da SAO_2 a SAO_10 nella lingua attiva. Le partite DOS usano un formato separato.
+In ordine di precedenza, SAO_11 con Ospitalità, SAO_10 con Turni, SAO_9 con Mutuo aiuto, SAO_8 con Provenienza, SAO_7 con Presidi, SAO_6 con Nuclei, SAO_5 con i soli legami e SAO_3 negli altri casi. Sono inclusi scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Si caricano archivi da SAO_2 a SAO_11 nella lingua attiva. Le partite DOS usano un formato separato.
 #Dove trovare i dati
 Su Linux il percorso abituale è ~/.local/share/Melchior/Cintel/. Usa --data per una cartella diversa. I salvataggi si chiamano partita1.sav, partita2.sav e partita3.sav.
 Con C esporti cronologia.csv e sostituisci l’esportazione precedente. Il saldo di oggi include subito gli ordini confermati anche in pausa. Lo storico conserva fino a 7.300 giorni e il registro fino a 512 dispacci. Copia periodicamente il CSV altrove per conservare lunghe serie.
@@ -138,7 +138,7 @@ Creare uno scenario
 Duplica scenari/sao.cfg o scenari/crisi.cfg. Scrivi una chiave e un intero per riga. I commenti iniziano con #. I valori omessi restano invariati. Chiavi ignote, duplicate o valori fuori intervallo causano un errore.
 |seed, sandbox|Seme 0–4294967295. Laboratorio 1, campagna 0.
 |contacts, coordination|Legami e Presidi. 0 spento, 1 attivo solo con sandbox=1.
-|households, provenance, mutual, shifts|Nuclei 0–2. Provenienza, Mutuo aiuto e Turni 0–1. Servono i legami.
+|households, provenance, mutual, shifts, hosting|Nuclei 0–2, altre opzioni 0–1. Servono i legami. Ospitalità richiede anche i nuclei. Vedi pagina 42.
 |difficulty, deadline|Classe 1–3. Ultimo giorno di campagna 10–3650.
 |crisis, repression, rumors|Crisi, repressione e voci di fondo da 0 a 100.
 |budget, density|Fondi iniziali 0–10000. Persone per centro 8–128, più otto vertici per tutta l’isola.
@@ -198,7 +198,7 @@ I due scenari differiscono soltanto per contacts=1. Con seme 1994 e Osservazione
 #Aprire una fonte
 Nel laboratorio con Legami personali, premi P e scegli un nome. Legami apre la scheda delle fonti. Profilo riporta ai dati della persona. Scegli il nome del vicino o del collega per seguirlo anche in un altro centro. Usa Indietro, Esc o il tasto destro per tornare alla persona e alla pagina di partenza. Puoi usare Tab e Invio.
 #Per approfondire offline
-F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi undici esempi nella cartella scenari.
+F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi dodici esempi nella cartella scenari.
 ---
 Le notizie di Fabio Cruz
 @15-legami|Fig. 8  /  Los Verado, giorno 61. Due notizie da Santa Helena arrivano a Fabio Cruz.
@@ -379,7 +379,7 @@ Da Nuova scegli Laboratorio, attiva Legami personali e Mutuo aiuto. Per ripetere
 Il bisogno di Mar scende da 71 a 67. Quello di Luis sale da 50 a 54. I conteggi personali sommano le donazioni e gli aiuti ricevuti dall’inizio della partita. Lo scambio indicato riguarda solo il giorno appena concluso.
 #Chi resta senza aiuto
 Dopo gli spostamenti e l’aggiornamento dei bisogni, un civile sopra 68 può ricevere aiuto da un vicino o collega civile con bisogno fino a 60 nello stesso distretto. Ha la precedenza chi ha più bisogno. A parità decide un sorteggio ripetibile. Ciascuno partecipa al massimo una volta al giorno. Se entrambi i contatti sono assenti, non idonei o già impegnati, la richiesta resta scoperta.
-!Giornata mostra la decisione prima dello scambio. Senza Turni si salva in SAO_9. Vedi le richieste a pagina 31 e il confronto con legami.cfg a pagina 32.
+!Giornata mostra la decisione prima dello scambio. Con mutuo.cfg si salva in SAO_9. Vedi le richieste a pagina 31 e il confronto con legami.cfg a pagina 32.
 ---
 Richieste di aiuto
 @19-richieste|Fig. 19  /  Los Verado, giorno 2. La sola richiesta è stata soddisfatta. Sotto, i prossimi sette giorni.
@@ -428,7 +428,7 @@ In Nuova scegli Laboratorio, attiva Legami personali e Turni. Per ripetere l’e
 Prima del turno Marsala ha 13 sfollati, servizi a 37 e un solo attivo nella salute. Da Los Melinos arriva il medico Juan Lira. I due centri passano da sette e uno a sei e due attivi. Los Melinos conserva il contributo massimo di +4.
 #Chi può partire
 Con servizi sotto 45, sfollati e meno di quattro attivi nella salute si può chiedere aiuto a un vicino con servizi migliori e almeno tre attivi. Parte un medico o ingegnere diretto al lavoro, con bisogno fino a 68. Sciopero o coprifuoco bloccano i centri coinvolti.
-!Un turno dura un giorno. Nei due successivi si può lavorare senza altri turni. Al giorno 38 parte Isabel Costa. Per confrontare usa provenienza.cfg. Con shifts=1 si salva in SAO_10.
+!Un turno dura un giorno. Nei due successivi si può lavorare senza altri turni. Al giorno 38 parte Isabel Costa. Per confrontare usa provenienza.cfg. Turni senza Ospitalità usa SAO_10.
 ---
 Confronto soccorsi
 @23-confronto|Fig. 22  /  Marsala e Los Melinos dal giorno 38 al 44. Ogni riga parte dalla sera del giorno 37.
@@ -508,3 +508,51 @@ Per ogni seme sottrai alla somma con Mediazione quella senza nuovi ordini. Uno s
 #Quando l’ultima sera cambia il giudizio
 Con il seme 37003 il primo passaggio avviene al giorno 32. A Nueva Laguana la mediazione porta il totale dei giorni 33–39 da 583 a 594. Al giorno 39 la tensione scende invece da 78 a 77. Guardando solo l’ultima sera si perderebbe l’aumento di 11 punti-giorno nella settimana.
 Le due verifiche concordano su tutte le 96 alternative. La soglia è una scelta di design. I risultati riguardano il gioco e dipendono dalle sue regole. Vedi docs/MEDIAZIONE.md per i dati e i programmi.
+---
+Movimenti degli sfollati
+@27-movimenti|Fig. 26  /  Morelos dal giorno 39 al 46. I due ordini attirano le stesse 16 persone.
+#Da dove arrivano?
+$./cintel --scenario scenari/turni.cfg --seed 37030 --place 0
+Avanza di 38 giorni senza ordini. Premi D e scegli Risposta, Centro più teso e Movimenti. Risposta o Esc riapre il confronto su Morelos. La previsione dura sette giorni, meno se il calendario finisce prima.
+Oggi ci sono 8 sfollati. Senza nuovi ordini restano 8. Il giorno 41 la mediazione abbassa la tensione e i soccorsi aumentano le scorte nelle rispettive copie. In entrambi i casi 16 persone scelgono Morelos come rifugio. Partono da Mesa Grande (8), Monte Atacama (4), Porta Loreto (3) e Mesa Caldera (1). Il totale sale a 24.
+Senza ordini i 16 non sono sfollati. Sull’isola, senza ordini, con mediazione e con soccorsi, gli sfollati sono rispettivamente 458, 474 e 452 al giorno 41, poi 464, 480 e 481 al giorno 46.
+#Episodi e persone
+Un nuovo episodio inizia quando una persona che ieri non era sfollata cerca rifugio qui. Un trasferimento cambia il rifugio senza chiudere l’episodio. Aggiungi nuovi episodi ed entrate, poi sottrai rientri e uscite. A Morelos trasferimenti e rientri sono zero.
+!Persone distinte conta una volta chi è sfollato qui in almeno una delle chiusure, inclusa quella di oggi. Chi rientra a casa e poi torna qui come sfollato apre un altro episodio.
+---
+Ospitalità
+@28-ospitalita|Fig. 27  /  Santa Helena, giorno 31. Joao Bravo accoglie Mario Ramos.
+#Un posto per nucleo
+$./cintel --scenario scenari/ospitalita.cfg --seed 1994 --place 0
+Nel laboratorio attiva Legami personali, Nuclei e Ospitalità. Oppure usa il comando qui sopra. Avanza di 30 giorni senza ordini. Premi D, scegli Ospitalità e poi Più ospiti. Santa Helena ha 15 ospiti su 219 nell’isola. A riposo conta le persone, 162 sull’isola.
+Usa sinistra e destra per scorrere i centri attivi, su e giù per le pagine di sei coppie. Dossier o Esc torna al Dossier.
+#Leggere i segni
+Il nucleo offre un posto se un civile non sfollato è a casa con bisogno fino a 55. Tra gli sfollati presenti con bisogno da 45 in su ha priorità chi ha più bisogno. Il primo giorno Joao sostiene un costo di +2 sul bisogno e Mario beneficia di −2. Lo scambio si ripete ogni giorno prima del Mutuo aiuto.
+!La coppia dura fino a tre giorni se restano i requisiti. Il rientro è autonomo. Alla fine entrambi riposano per due giorni. Un altro convivente può offrire il posto.
+---
+Soccorsi agli sfollati
+@29-soccorsi|Fig. 28  /  Santa Helena. I 16 sfollati del giorno 31 nei sette giorni successivi.
+#Chi seguiamo?
+$./cintel --scenario scenari/ospitalita.cfg --seed 1994 --place 0
+Avanza di 30 giorni senza ordini. Premi D e scegli Ospitalità, Più ospiti e Soccorsi. Ospitalità o Esc torna allo stesso centro e alla stessa pagina.
+Oggi 15 dei 16 sfollati hanno un ospitante. Segui tutti e 16, anche chi rientra a casa. Dal giorno 32 al 38 sono 112 giornate-persona per alternativa. Il bisogno medio si calcola su tutte e 112. Nessun nuovo arrivo si aggiunge al gruppo.
+#Leggere la previsione
+Con un invio il bisogno medio passa da 83,0 a 68,5. Le giornate oltre 68 scendono da 112 a 64, quelle da ospite salgono da 1 a 44. Nessuno rientra. In altre partite chi rientra e poi riparte può comparire sia in Rientri sia in Sfollati alla fine.
+!Le missioni in corso proseguono. Qui l’invio dura 4 giorni e il rischio è del 35%. Prepara soccorsi apre Ordini. Solo Conferma ordine impegna l’agente e i 9 crediti, anche se la missione fallisce.
+---
+Soccorsi in 32 partite
+#Scegliere il gruppo
+Avvia scenari/ospitalita.cfg con uno dei semi da 38001 a 38032. Avanza di 30 giorni senza ordini. Al giorno 31 premi D e scegli Ospitalità, Più ospiti e Soccorsi. A parità di ospiti prevale il centro con indice minore, da 0 a 25.
+Segui tutti gli sfollati presenti nel centro quella sera, anche chi non ha un ospitante. Ogni partita confronta due copie dello stesso gruppo, senza ordini e con un solo invio. Mantieni nel gruppo chi si trasferisce o torna a casa. Escludi gli arrivi successivi.
+#Misurare il bisogno
+Somma i bisogni individuali dal giorno 32 al 38. Sottrai la somma senza ordini da quella con i soccorsi e dividi per sette volte il numero iniziale di persone. Ogni partita ha lo stesso peso. Usa i valori esatti in docs/OSPITI.md prima di arrotondare.
+|Indicatore|Esito|Soccorsi rispetto a nessun ordine
+|Partite valide|32 su 32|22 cali, 10 parità, nessun aumento.
+|Scarto mediano|−13,706349|Punti di bisogno per persona al giorno.
+|Scarto medio|−10,073015|Media dei 32 scarti, con lo stesso peso.
+|Calo maggiore|−19,476190|Seme 38004, centro di Paranos.
+|Costo totale|288 crediti|9 per ordine, anche in caso di insuccesso.
+!Il criterio fissato prima della prova richiedeva almeno 24 cali e una mediana pari o inferiore a −2 punti. La mediana soddisfa la soglia. Mancano due cali. Le dieci parità coincidono con le dieci missioni fallite, verificate alla scadenza.
+#Il bisogno e il ritorno a casa
+Nei 32 gruppi ci sono 567 persone, per 3.969 giornate-persona in ogni alternativa. Con i soccorsi le giornate con bisogno oltre 68 passano da 3.349 a 1.643. Quelle da ospite salgono da 1.211 a 1.726. Le persone rientrate almeno una volta scendono da 7 a 4. Gli sfollati dei gruppi iniziali alla fine salgono da 561 a 564.
+Nel seme 38019, a Carrillos, le giornate oltre 68 calano da 123 a 54, ma i rientri passano da tre a zero. Chi rientra può ripartire. Il confronto riguarda un ordine nel gioco. L’ospitalità è attiva in entrambe le copie. I risultati non si estendono a comunità reali.

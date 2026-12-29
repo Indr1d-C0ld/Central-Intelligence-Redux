@@ -121,6 +121,24 @@ qa/sim_mediazione qa/prove/ci42c/modello >> qa/esiti/mediazione.txt
 cmp qa/prove/ci42c/qa/risposta.csv qa/prove/ci42c/modello/risposta.csv
 cp qa/prove/ci42c/qa/risposta.csv qa/esiti/risposta.csv
 echo "Mediazione, 96 alternative con conteggi indipendenti identici." | tee -a qa/esiti/mediazione.txt
+# CI-45C. Ricostruzione delle offerte sulle chiusure prive di scambi.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_ospitalita.cpp qa/build/libmodello.a -o qa/ospitalita
+qa/ospitalita qa/prove/ci45c | tee qa/esiti/ospitalita.txt
+cp qa/prove/ci45c/ospitalita.csv qa/esiti/ospitalita.csv
+# CI-46C. Verifica del gruppo iniziale nelle partite con e senza soccorsi.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_soccorsi.cpp qa/build/libmodello.a -o qa/soccorsi
+qa/soccorsi qa/prove/ci46c | tee qa/esiti/soccorsi.txt
+cp qa/prove/ci46c/soccorsi.csv qa/esiti/soccorsi.csv
+# CI-47C. Campione riservato. Conservare separati i risultati di studio e sviluppo.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_ospiti.cpp qa/build/libmodello.a -o qa/ospiti
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/sim_ospiti.cpp qa/build/libmodello.a -o qa/sim_ospiti
+qa/ospiti qa/prove/ci47c/qa
+qa/sim_ospiti qa/prove/ci47c/modello
+cmp qa/prove/ci47c/qa/soccorsi.csv qa/prove/ci47c/modello/soccorsi.csv
+cmp qa/prove/ci47c/qa/isola.csv qa/prove/ci47c/modello/isola.csv
+cp qa/prove/ci47c/qa/soccorsi.csv qa/esiti/ospiti.csv
+cp qa/prove/ci47c/qa/isola.csv qa/esiti/ospiti-isola.csv
+echo "Soccorsi agli sfollati, 64 alternative e 64 letture nazionali coincidenti." | tee qa/esiti/ospiti.txt
 export SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy CINTEL_VOLUME=70
 for lingua in it en; do
     galleria="qa/prove/ci31c/galleria-$lingua"

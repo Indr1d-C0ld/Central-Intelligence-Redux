@@ -40,6 +40,8 @@ void UI::testRun(const fs::path &gallery) {
     shot("01-carta");
     press("brief");
     shot("02-dossier");
+    check(std::any_of(buttons.begin(), buttons.end(), [](const auto &b){return b.id == "hostingList";}) ==
+          world.config.hosting, "hosting access");
     check(std::any_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "government"; }) ==
               world.config.sandbox, "government access");
     check(std::any_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "response"; }) ==
@@ -290,7 +292,7 @@ void UI::testRun(const fs::path &gallery) {
     const bool previousContacts = world.config.contacts;
     press("setup");
     press("defaults");
-    check(setup.sandbox && !setup.contacts && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts, "sandbox defaults");
+    check(setup.sandbox && !setup.contacts && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts && !setup.hosting, "sandbox defaults");
     press("coordination");
     check(setup.coordination && !setup.contacts && !setup.households, "independent deployment");
     draw();
@@ -307,10 +309,13 @@ void UI::testRun(const fs::path &gallery) {
     for (int expected : {1, 2, 0, 1}) {
         press("households");
         check(setup.households == expected, "households cycle");
+        if (expected == 1)
+            press("hosting");
+        check(setup.hosting == bool(expected), "hosting selection");
     }
     press("contacts");
     draw();
-    check(!setup.households && !setup.provenance && !setup.mutual && !setup.shifts &&
+    check(!setup.hosting && !setup.households && !setup.provenance && !setup.mutual && !setup.shifts &&
               std::none_of(buttons.begin(), buttons.end(), [](auto &b) { return b.id == "households"; }),
           "households hidden");
     press("contacts");
@@ -318,8 +323,9 @@ void UI::testRun(const fs::path &gallery) {
     press("provenance");
     press("mutual");
     press("shifts");
+    press("hosting");
     press("campaign");
-    check(!setup.contacts && !setup.households && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts, "campaign defaults");
+    check(!setup.contacts && !setup.households && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts && !setup.hosting, "campaign defaults");
     press("sandbox");
     press("contacts");
     press("households");
@@ -362,6 +368,8 @@ void UI::testRun(const fs::path &gallery) {
         press("provenance");
     for (int i = 0; i < initialConfig.households; ++i)
         press("households");
+    if (initialConfig.hosting)
+        press("hosting");
     press("start");
     press("continue");
     check(world.config.sandbox && world.config.contacts &&
@@ -372,7 +380,7 @@ void UI::testRun(const fs::path &gallery) {
     key(SDLK_F5);
     string version;
     std::ifstream(data / "partita2.sav") >> version;
-    check(version == (initialConfig.shifts ? "SAO_10" : initialConfig.mutual ? "SAO_9" : initialConfig.provenance ? "SAO_8" : initialConfig.coordination ? "SAO_7" : initialConfig.households ? "SAO_6" : "SAO_5"),
+    check(version == (initialConfig.hosting ? "SAO_11" : initialConfig.shifts ? "SAO_10" : initialConfig.mutual ? "SAO_9" : initialConfig.provenance ? "SAO_8" : initialConfig.coordination ? "SAO_7" : initialConfig.households ? "SAO_6" : "SAO_5"),
           "contacts save");
     press("setup");
     press("campaign");
@@ -387,6 +395,7 @@ void UI::testRun(const fs::path &gallery) {
     key(SDLK_F9);
     check(world.day == saved.day && world.config.contacts && world.english != saved.english &&
               world.config.coordination == initialConfig.coordination &&
+              world.config.hosting == initialConfig.hosting &&
               world.config.shifts == initialConfig.shifts &&
               world.config.mutual == initialConfig.mutual &&
               world.config.provenance == initialConfig.provenance &&
@@ -403,6 +412,8 @@ void UI::testRun(const fs::path &gallery) {
               "restored households");
         check(p.aidPartner == q.aidPartner && p.aidBefore == q.aidBefore && p.aidDelta == q.aidDelta &&
                   p.aidReceived == q.aidReceived && p.aidGiven == q.aidGiven, "restored aid");
+        check(p.hostPartner == q.hostPartner && p.hostDays == q.hostDays && p.hostRest == q.hostRest &&
+              p.hostTotal == q.hostTotal && p.hostDelta == q.hostDelta, "restored hosting");
         check(p.shiftFrom == q.shiftFrom && p.shiftDay == q.shiftDay && p.shiftCount == q.shiftCount,
               "restored shifts");
         check(p.contacts == q.contacts && p.influence == q.influence && p.returnBias == q.returnBias,
@@ -620,6 +631,47 @@ void UI::testRun(const fs::path &gallery) {
                 check(sum == b.tensionSum && area().services == b.services && area().displaced == b.displaced &&
                       world.trust == b.trust && world.transitions - start44.transitions == b.transitions,
                       "response actual history");
+            }
+            // Il caso Morelos usa un mondo separato. Non sovrascrive lo
+            // slot di G82 né cambia il seme delle prove successive.
+            openPage(Page::Map);
+            auto morelos = initialConfig;
+            morelos.seed = 37030;
+            world = World(morelos);
+            world.advance(38);
+            const auto prior39 = world.rng;
+            dist = 0;
+            key(SDLK_D);
+            press("response");
+            press("hottest");
+            const auto current = response;
+            const int selected39 = responseDist;
+            press("flows");
+            shot("27-movimenti");
+            check(showFlows && current.available, "flows start");
+            key(SDLK_L);
+            draw();
+            key(SDLK_L);
+            key(SDLK_ESCAPE);
+            check(!showFlows && showResponse && responseDist == selected39, "flows escape");
+            draw();
+            for (size_t i = 0; i < buttons.size(); ++i) {
+                key(SDLK_TAB);
+                if (buttons.at(focus).id == "flows")
+                    break;
+            }
+            check(focus >= 0 && buttons.at(focus).id == "flows", "flows keyboard");
+            key(SDLK_RETURN);
+            check(showFlows, "flows return");
+            press("flowBack");
+            check(!showFlows && showResponse && responseDist == selected39 && dist == 0 &&
+                  response == current && world.rng == prior39 && world.day == 39, "flows back");
+            for (int i = 0; i < 3; ++i) {
+                const auto &f = current.flows[i];
+                const auto &b = current.branches[i];
+                check(b.available ? f.initial + f.arrivals + f.transfersIn - f.returns - f.transfersOut ==
+                                        b.displaced && f.unique >= std::max(f.initial, b.displaced)
+                                  : f == ci::DisplacementFlow{}, "flows totals");
             }
             action = oldAction;
             agent = oldAgent;
@@ -949,6 +1001,113 @@ void UI::testRun(const fs::path &gallery) {
             key(SDLK_L);
             slot = 1;
             layer = oldLayer;
+        }
+        if (initialConfig.hosting) {
+            // Lettura su una partita pulita, indipendente dalle prove degli altri sistemi.
+            world = World(initialConfig);
+            world.advance(30);
+            const auto prior = world.rng;
+            dist = 0;
+            key(SDLK_D);
+            draw();
+            for (size_t i = 0; i < buttons.size(); ++i) {
+                key(SDLK_TAB);
+                if (buttons.at(focus).id == "hostingList")
+                    break;
+            }
+            key(SDLK_RETURN);
+            check(showHosting && hostDist == 0, "hosting keyboard");
+            if (islandGuests)
+                press("hostingMax");
+            shot("28-ospitalita");
+            const int d = hostDist;
+            const auto previous = hosts;
+            // Tastiera e mouse aprono la stessa proiezione. La lingua
+            // e le frecce non devono cambiare il gruppo o il centro.
+            draw();
+            for (size_t i = 0; i < buttons.size(); ++i) {
+                key(SDLK_TAB);
+                if (buttons.at(focus).id == "hostRelief")
+                    break;
+            }
+            check(focus >= 0 && buttons.at(focus).id == "hostRelief", "hosting relief keyboard");
+            key(SDLK_RETURN);
+            shot("29-soccorsi");
+            check(showHostRelief && hostRelief.available, "hosting relief open");
+            const auto projection = hostRelief;
+            key(SDLK_L);
+            key(SDLK_RIGHT);
+            key(SDLK_DOWN);
+            draw();
+            key(SDLK_L);
+            key(SDLK_ESCAPE);
+            check(!showHostRelief && showHosting && hostDist == d && hostPage == 0 &&
+                  hostRelief == projection && world.rng == prior, "hosting relief escape");
+            press("hostRelief");
+            press("hostReliefBack");
+            check(!showHostRelief && hostDist == d && hostPage == 0, "hosting relief back");
+            key(SDLK_L);
+            draw();
+            if (hosts[d].size() > 6) {
+                key(SDLK_DOWN);
+                check(hostPage == 1, "hosting page");
+                press("hostUp");
+            }
+            if (islandGuests) {
+                key(SDLK_RIGHT);
+                check(!hosts[hostDist].empty(), "active district");
+                press("hostPrev");
+                check(hostDist == d, "hosting previous");
+            }
+            key(SDLK_ESCAPE);
+            check(!showHosting && page == Page::Brief, "hosting escape");
+            press("hostingList");
+            key(SDLK_F5);
+            key(SDLK_L);
+            key(SDLK_F9);
+            check(page == Page::Map && world.day == 31 && world.rng == prior, "hosting load");
+            key(SDLK_D);
+            press("hostingList");
+            check(hosts == previous, "hosting pairs restored");
+            press("hostingBack");
+            press("continue");
+            // Verifica l'invio su una copia senza sovrascrivere i salvataggi.
+            const auto oldWorld = world;
+            const int oldAction = action, oldAgent = agent, oldDist = dist;
+            for (bool send : {false, true}) {
+                dist = (d + 1) % 26;
+                key(SDLK_D);
+                press("hostingList");
+                if (islandGuests)
+                    press("hostingMax");
+                else
+                    hostDist = d;
+                press("hostRelief");
+                check(hostRelief == projection && hostDist == d, "hosting relief selected");
+                if (!projection.branches[1].available) {
+                    draw();
+                    check(std::none_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "hostOrder"; }),
+                          "hosting relief denied");
+                    openPage(Page::Map);
+                    break;
+                }
+                press("hostOrder");
+                check(page == Page::Orders && agent == 2 && action == 3 && dist == d &&
+                      world.budget == oldWorld.budget && world.rng == prior, "hosting relief prepared");
+                if (!send) {
+                    key(SDLK_ESCAPE);
+                    check(page == Page::Map && world.budget == oldWorld.budget && world.rng == prior,
+                          "hosting relief cancel");
+                } else {
+                    press("confirm");
+                    check(page == Page::Map && world.budget == oldWorld.budget - projection.branches[1].cost &&
+                          world.agents[2].busy > 0 && world.day == 31, "hosting relief confirmed");
+                }
+            }
+            world = oldWorld;
+            dist = oldDist;
+            agent = oldAgent;
+            action = oldAction;
         }
         world = saved;
     }

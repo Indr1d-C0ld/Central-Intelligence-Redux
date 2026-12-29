@@ -1039,7 +1039,7 @@ void UI::setupForm() {
         [this] {
             setup.sandbox = false;
             setup.coordination = false;
-            setup.contacts = setup.provenance = setup.mutual = setup.shifts = false;
+            setup.contacts = setup.provenance = setup.mutual = setup.hosting = setup.shifts = false;
             setup.households = 0;
         },
         "campaign", setup.sandbox ? 0 : 1);
@@ -1048,7 +1048,12 @@ void UI::setupForm() {
         "sandbox", setup.sandbox ? 1 : 0);
     paragraph(
         117, 148, 705,
-        setup.sandbox && setup.contacts && setup.shifts
+        setup.hosting
+            ? t("Ospitalità. Un nucleo accoglie uno sfollato fino a tre giorni.\n"
+                "Bisogno giornaliero +2 per chi ospita e -2 per l'ospite. Poi due giorni di riposo.",
+                "Hosting. A household shelters one displaced person for up to three days.\n"
+                "Daily need +2 for the host and -2 for the guest. Two days of rest follow.")
+        : setup.sandbox && setup.contacts && setup.shifts
             ? t("Turni di assistenza. Medici e ingegneri aiutano un centro vicino per un giorno.\n"
                 "Il centro di partenza rinuncia al loro contributo. Seguono due giorni senza turni.",
                 "Relief shifts. Doctors and engineers assist a neighbouring district for one day.\n"
@@ -1099,20 +1104,29 @@ void UI::setupForm() {
                 setup.contacts = !setup.contacts;
                 if (!setup.contacts) {
                     setup.households = 0;
-                    setup.provenance = setup.mutual = setup.shifts = false;
+                    setup.provenance = setup.mutual = setup.hosting = setup.shifts = false;
                 }
             },
             "contacts", setup.contacts ? 1 : 0, setup.contacts ? 0 : 1);
         if (setup.contacts) {
             button(
                 297, 333, 163, 27, householdMode(setup.households),
-                [this] { setup.households = (setup.households + 1) % 3; }, "households",
+                [this] {
+                    setup.households = (setup.households + 1) % 3;
+                    if (!setup.households)
+                        setup.hosting = false;
+                }, "households",
                 setup.households ? 1 : 0, 0);
         }
     } else {
         row(6, t("Scadenza", "Deadline"), setup.deadline, 10, 3650, 10);
     }
-    text(490, 342, t("Seme", "Seed"));
+    if (setup.households) {
+        button(466, 333, 144, 27, t("Ospitalità  ", "Hosting  ") + (setup.hosting ? t("Sì", "Yes") : "No"),
+               [this] { setup.hosting = !setup.hosting; }, "hosting", setup.hosting ? 1 : 0);
+        text(619, 342, t("Seme", "Seed"), ivory, 0);
+    } else
+        text(490, 342, t("Seme", "Seed"));
     button(669, 333, 32, 27, "-", [this] { --setup.seed; });
     center(749, 342, to_string(setup.seed), green, 0);
     button(800, 333, 32, 27, "+", [this] { ++setup.seed; });
@@ -1158,8 +1172,10 @@ void UI::setupForm() {
             }
             if (!setup.contacts) {
                 setup.households = 0;
-                setup.provenance = setup.mutual = setup.shifts = false;
+                setup.provenance = setup.mutual = setup.hosting = setup.shifts = false;
             }
+            if (!setup.households)
+                setup.hosting = false;
             world = World(setup);
             agent = dist = action = layer = 0;
             openPage(Page::Brief);
@@ -1332,6 +1348,7 @@ void UI::handoversPanel() {
 // I tre rami partono dallo stesso giorno. La lingua cambia solo le etichette
 // e le motivazioni dell'offerta. La simulazione avviene soltanto alla scelta.
 void UI::readResponse(int district) {
+    showFlows = false;
     responseDist = district;
     response = world.responseOutlook(responseDist);
     showResponse = response.available;
@@ -1363,6 +1380,7 @@ void UI::responsePanel() {
         if (maximum != responseDist)
             readResponse(maximum);
     }, "hottest", 2);
+    button(688, 408, 223, 28, t("Movimenti", "Movements"), [this] { showFlows = true; }, "flows", 1);
     text(344, 137, t("DISTRETTO", "DISTRICT"), muted, 0, 170, 1);
     text(706, 137, t("ISOLA", "ISLAND"), muted, 0, 170, 1);
     text(62, 162, t("Piano", "Plan"), muted);
@@ -1410,7 +1428,57 @@ void UI::responsePanel() {
                [this] { prepareResponse(2); }, "reliefOrder", 1);
 }
 
+// Il dettaglio legge lo stesso confronto di Risposta. Cambiare lingua o
+// aprire e chiudere la scheda non genera altre traiettorie.
+void UI::flowsPanel() {
+    const auto &d = world.districts[responseDist];
+    dialog(900, 486, t("MOVIMENTI   /   ", "MOVEMENTS   /   ") + d.name +
+                    t("      Oggi G", "      Today D") + to_string(world.day));
+    copy(49, 77, 278, 70, views[responseDist]);
+    text(344, 82, t("Sfollati nel distretto", "Displaced in the district"), gold, 2);
+    text(344, 109, t("Previsione   G", "Forecast   D") + to_string(world.day + 1) +
+                     t(" - G", " - D") + to_string(world.day + response.days), cyan);
+    const string labels[] = {t("Oggi", "Today"), t("+  Nuovi episodi", "+  New episodes"),
+        t("+  Trasferimenti in entrata", "+  Transfers in"), t("-  Rientri", "-  Returns"),
+        t("-  Trasferimenti in uscita", "-  Transfers out"),
+        t("=  Totale finale", "=  Final count"), t("Persone distinte", "Distinct people")};
+    for (int j = 0; j < 7; ++j) {
+        const int y = 177 + j * 31;
+        rect(49, y - 7, 862, 28, j == 5 ? 6 : 2);
+        text(63, y, labels[j], j == 5 ? gold : j == 6 ? cyan : ivory);
+    }
+    for (int i = 0; i < 3; ++i) {
+        const auto &b = response.branches[i];
+        const auto &f = response.flows[i];
+        const int x = 482 + 200 * i;
+        right(x, 144, i ? actions()[i == 1 ? 5 : 3].name : t("Nessun nuovo ordine", "No new order"), ivory);
+        const int values[] = {f.initial, f.arrivals, f.transfersIn, f.returns, f.transfersOut,
+                              b.displaced, f.unique};
+        for (int j = 0; j < 7; ++j)
+            right(x, 177 + j * 31, b.available ? to_string(values[j]) : "-",
+                  !b.available ? muted : j == 5 ? gold : j == 6 ? cyan : ivory);
+        if (!b.available)
+            right(x, 120, t("Non disponibile", "Unavailable"), red, 0);
+    }
+    text(49, 398, t("Tra due chiusure contiamo i movimenti. Un trasferimento continua lo stesso episodio.",
+                    "Each move is counted between daily closes. A transfer continues the same episode."), ivory);
+    text(49, 422, t("Persone distinte   /   ogni sfollato presente qui conta una volta, compreso oggi.",
+                    "Distinct people   /   each person displaced here counts once, including today."), muted);
+    button(49, 455, 220, 30, t("Risposta", "Response"), [this] { showFlows = false; }, "flowBack", 1);
+}
+
 void UI::brief() {
+    if (showHosting) {
+        if (showHostRelief)
+            hostReliefPanel();
+        else
+            hostingPanel();
+        return;
+    }
+    if (showResponse && showFlows) {
+        flowsPanel();
+        return;
+    }
     if (showResponse) {
         responsePanel();
         return;
@@ -1491,7 +1559,10 @@ void UI::brief() {
             handoverIndex = 0;
             showHandovers = true;
         }, "handovers", 1);
-    button(117, 428, 236, 33, t("Guida", "Help"), [this] { openPage(Page::Help); });
+    const bool hosting = world.config.sandbox && world.config.hosting;
+    button(117, 428, hosting ? 103 : 236, 33, t("Guida", "Help"), [this] { openPage(Page::Help); });
+    if (hosting)
+        button(226, 428, 127, 33, t("Ospitalità", "Hosting"), [this] { readHosting(); }, "hostingList", 1);
     button(361, 428, 236, 33, t("Palazzo", "Palace"), [this] { select(24); });
     button(605, 428, 236, 33, t("Prosegui", "Continue"), [this] { openPage(Page::Map); }, "continue", 2);
 }
@@ -2173,4 +2244,166 @@ void UI::continuityPanel() {
     // I comandi esistenti precedono la tabella nella navigazione con Tab.
     for (int i = 0; i < count; ++i)
         hit({164 + i * 25, 136, 25, 197}, [this, i] { continuityDay = i; }, "cday" + to_string(i));
+}
+
+// Il registro è una fotografia della chiusura. Una riga per ospitante,
+// senza ricontare l'ospite né cambiare la selezione della carta.
+void UI::readHosting() {
+    showHostRelief = false;
+    showHosting = world.config.hosting && world.config.sandbox;
+    hostDist = dist;
+    hostPage = islandGuests = islandRest = 0;
+    resting.fill(0);
+    for (auto &row : hosts)
+        row.clear();
+    for (int i = 0; i < int(world.people.size()); ++i) {
+        const auto &p = world.people[i];
+        if (p.hostPartner >= 0 && p.hostDelta > 0) {
+            hosts[p.district].push_back(i);
+            ++islandGuests;
+        } else if (p.hostRest > 0) {
+            ++resting[p.district];
+            ++islandRest;
+        }
+    }
+}
+
+void UI::browseHosting(int step) {
+    for (int i = 1; i <= 26; ++i) {
+        int d = (hostDist + 26 + step * i) % 26;
+        if (!hosts[d].empty()) {
+            hostDist = d;
+            hostPage = 0;
+            break;
+        }
+    }
+}
+
+void UI::hostingPanel() {
+    const auto &rows = hosts[hostDist];
+    int pages = std::max(1, (int(rows.size()) + 5) / 6);
+    dialog(900, 486, t("OSPITALITÀ   /   ", "HOSTING   /   ") + name(hostDist) +
+                     t("     G", "     D") + to_string(world.day));
+    copy(49, 77, 278, 70, views[hostDist]);
+    text(344, 82, t("Ospiti qui  ", "Guests here  ") + to_string(rows.size()) +
+                  t("     A riposo  ", "     Resting  ") + to_string(resting[hostDist]), gold, 2);
+    text(344, 110, t("Ospiti sull'isola  ", "Island guests  ") + to_string(islandGuests) +
+                   t("     A riposo  ", "     Resting  ") + to_string(islandRest), cyan);
+    text(344, 134, t("Riposo in persone, dopo la fine del soggiorno.", "Rest counts people after a stay."), muted, 0);
+    if (islandGuests)
+        button(733, 81, 178, 30, t("Più ospiti", "Most guests"), [this] {
+            hostDist = 0;
+            for (int d = 1; d < 26; ++d)
+                if (hosts[d].size() > hosts[hostDist].size())
+                    hostDist = d;
+            hostPage = 0;
+        }, "hostingMax", 2);
+    // Le due copie evolvono solo all'apertura. La selezione resta locale
+    // al registro fino a quando il giocatore prepara l'ordine.
+    if (world.day > 0 && world.day < 1000000)
+        button(733, 117, 178, 30, t("Soccorsi", "Relief"), [this] {
+            hostRelief = world.hostingOutlook(hostDist);
+            showHostRelief = hostRelief.available;
+        }, "hostRelief", 1);
+    text(62, 165, t("Ospitante", "Host"), muted);
+    right(344, 165, t("Bisogno", "Need"), muted);
+    text(394, 165, t("Ospite", "Guest"), muted);
+    right(678, 165, t("Bisogno", "Need"), muted);
+    right(896, 165, t("Giorno del soggiorno", "Day of stay"), muted);
+    for (int i = 0; i < 6 && hostPage * 6 + i < int(rows.size()); ++i) {
+        const auto &h = world.people[rows[hostPage * 6 + i]];
+        const auto &g = world.people[h.hostPartner];
+        int y = 194 + i * 31;
+        rect(49, y - 7, 862, 28, 2);
+        text(62, y, h.name, ivory, 1, 237);
+        right(344, y, "+" + to_string(h.hostDelta), gold);
+        text(394, y, g.name, ivory, 1, 237);
+        right(678, y, to_string(g.hostDelta), green);
+        right(896, y, to_string(h.hostDays) + " / 3", cyan);
+    }
+    if (rows.empty())
+        center(480, 268, t("Nessuna coppia attiva qui oggi.", "No active pairs here today."), ivory, 2);
+    text(49, 389, t("Una persona per nucleo. Il bisogno cambia ogni giorno prima del mutuo aiuto.",
+                    "One guest per household. Need changes daily before mutual aid."), ivory);
+    text(49, 416, t("Fino a tre giorni insieme. Poi due giorni di riposo per entrambi.",
+                    "Up to three days together. Both rest for two days afterwards."), muted);
+    button(49, 455, 157, 30, t("Dossier", "Briefing"), [this] { showHosting = false; }, "hostingBack", 1);
+    if (islandGuests) {
+        button(218, 455, 196, 30, t("< Centro attivo", "< Active district"), [this] { browseHosting(-1); }, "hostPrev");
+        button(420, 455, 196, 30, t("Centro attivo >", "Active district >"), [this] { browseHosting(1); }, "hostNext");
+    }
+    if (hostPage)
+        button(638, 455, 52, 30, "<", [this] { --hostPage; }, "hostUp");
+    center(768, 465, t("Pagina ", "Page ") + to_string(hostPage + 1) + " / " + to_string(pages));
+    if (hostPage + 1 < pages)
+        button(852, 455, 59, 30, ">", [this] { ++hostPage; }, "hostDown");
+}
+
+// Persone inizialmente sfollate nel centro. Il denominatore resta fisso
+// durante l'intera finestra, anche dopo un rientro o un trasferimento.
+void UI::hostReliefPanel() {
+    const auto &r = hostRelief;
+    dialog(900, 486, t("SOCCORSI   /   ", "RELIEF   /   ") + name(hostDist) +
+                     t("     G", "     D") + to_string(world.day));
+    copy(49, 77, 278, 70, views[hostDist]);
+    text(344, 82, t("Sfollati qui oggi   ", "Displaced here today   ") + to_string(r.members), gold, 2);
+    text(344, 109, t("Previsione   G", "Forecast   D") + to_string(world.day + 1) +
+                  t(" - G", " - D") + to_string(world.day + r.days), cyan);
+    button(49, 455, 193, 30, t("Ospitalità", "Hosting"),
+           [this] { showHostRelief = false; }, "hostReliefBack", 1);
+    if (!r.members) {
+        center(480, 236, t("Nessuno sfollato oggi in questo distretto.", "No displaced people here today."), ivory, 2);
+        center(480, 274, t("Torna a Ospitalità e scegli un altro centro.",
+                           "Return to Hosting and choose another district."), muted);
+        return;
+    }
+    const int total = r.members * r.days;
+    right(893, 109, to_string(total) + t(" giornate-persona", " person-days"), cyan);
+    text(344, 134, t("Il gruppo comprende anche chi non ha un ospitante.",
+                     "The group includes people without hosts."), muted, 0);
+    text(63, 165, t("Indicatore", "Measure"), muted);
+    right(454, 165, t("Unità", "Unit"), muted);
+    right(684, 165, t("Nessun nuovo ordine", "No new order"), ivory);
+    right(890, 165, t("Soccorsi", "Relief"), ivory);
+    const string labels[] = {t("Bisogno medio", "Mean need"), t("Bisogno oltre 68", "Need above 68"),
+        t("Ospitalità", "Hosted"), t("Rientri", "Returned"), t("Sfollati alla fine", "Displaced at end"),
+        t("Costo", "Cost")};
+    const string units[] = {t("punti", "points"), t("giornate-persona", "person-days"),
+        t("giornate-persona", "person-days"), t("persone", "people"), t("persone", "people"),
+        t("crediti", "credits")};
+    for (int i = 0; i < 6; ++i) {
+        const int y = 193 + 29 * i;
+        rect(49, y - 6, 862, 26, 2);
+        text(63, y, labels[i], ivory);
+        right(454, y, units[i], muted);
+    }
+    for (int i = 0; i < 2; ++i) {
+        const auto &b = r.branches[i];
+        // Arrotondamento al decimo, senza conversioni dipendenti dal locale.
+        const int mean = (10 * b.needSum + total / 2) / total;
+        string values[] = {to_string(mean / 10) + t(",", ".") + to_string(mean % 10),
+            to_string(b.highNeedDays), to_string(b.hostedDays), to_string(b.returned),
+            to_string(b.finalDisplaced), to_string(b.cost)};
+        for (int j = 0; j < 6; ++j)
+            right(i ? 890 : 684, 193 + 29 * j, b.available || j == 5 ? values[j] : "-",
+                  j == 5 ? gold : i ? cyan : ivory);
+    }
+    text(49, 364, t("Seguiamo le stesse persone ovunque. Ogni rientro conta una volta per persona, anche se riparte.",
+                    "We track the same people everywhere. A return counts once per person, even if they leave again."),
+         muted, 1, 862);
+    const auto offer = world.offer(2, 3, hostDist);
+    if (!r.branches[1].available) {
+        text(49, 400, t("Soccorsi non disponibili   /   ", "Relief unavailable   /   ") + offer.reason, red, 1, 862);
+        return;
+    }
+    text(49, 394, world.agents[2].name + "    /    " + to_string(offer.days) +
+                  t(" giorni     Rischio di insuccesso   ", " days     Risk of failure   ") + pc(offer.risk), gold);
+    text(49, 420, t("Le missioni in corso proseguono. Solo la conferma in Ordini impegna agente e crediti.",
+                    "Pending missions continue. Only confirmation in Orders commits the agent and credits."), muted);
+    button(610, 455, 301, 30, t("Prepara soccorsi", "Prepare relief"), [this] {
+        agent = 2;
+        action = 3;
+        dist = hostDist;
+        openPage(Page::Orders);
+    }, "hostOrder", 2);
 }

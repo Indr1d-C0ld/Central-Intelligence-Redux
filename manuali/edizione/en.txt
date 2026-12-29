@@ -1,6 +1,6 @@
 Player’s guide
 Campaign and sandbox. Follow a local crisis, compare four policies and discover how personal ties can change life on the island.
-X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10
+X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10, SAO_11
 ---
 Contents
 #An island after a coup
@@ -116,7 +116,7 @@ Files and history
 @09-archivio|Fig. 6  /  Each slot has a separate save file. The panel displays its folder.
 #Save a branch and return to it
 Press F and choose one of the three slots. Save replaces its previous contents. From the map, F5 saves directly and F9 loads. Save the progress you want to keep before starting a new game or quitting.
-In order of priority, saves use SAO_10 for Shifts, SAO_9 for Mutual aid, SAO_8 for Origins, SAO_7 for Deployment, SAO_6 for households, SAO_5 for ties alone and SAO_3 in all other cases. All include the scenario, memory, log, orders, delayed effects and random state. Saves from SAO_2 to SAO_10 load in your active language. DOS saves use a separate format.
+In order of priority, saves use SAO_11 for Hosting, SAO_10 for Shifts, SAO_9 for Mutual aid, SAO_8 for Origins, SAO_7 for Deployment, SAO_6 for households, SAO_5 for ties alone and SAO_3 in all other cases. All include the scenario, memory, log, orders, delayed effects and random state. Saves from SAO_2 to SAO_11 load in your active language. DOS saves use a separate format.
 #Finding the data
 On Linux the usual location is ~/.local/share/Melchior/Cintel/. Choose a different folder with --data. Save files are named partita1.sav, partita2.sav and partita3.sav.
 Press C to export cronologia.csv and replace the previous export. Today’s balance immediately reflects confirmed orders, even while paused. History stores up to 7,300 days and the log retains up to 512 dispatches. Periodically copy the CSV elsewhere to keep longer series.
@@ -138,7 +138,7 @@ Creating a scenario
 Copy scenari/sao.cfg or scenari/crisi.cfg. Write one key and an integer per line. Comments begin with #. Omitted values stay unchanged. Unknown keys, duplicates and out-of-range values cause an error.
 |seed, sandbox|Seed 0–4294967295. Sandbox 1, campaign 0.
 |contacts, coordination|Ties and Deployment. 0 off, 1 on only with sandbox=1.
-|households, provenance, mutual, shifts|Households 0–2. Origins, Mutual aid and Shifts 0–1. All require ties.
+|households, provenance, mutual, shifts, hosting|Households 0–2, other options 0–1. All require ties. Hosting also requires households. See page 42.
 |difficulty, deadline|Class 1–3. Final campaign day 10–3650.
 |crisis, repression, rumors|Background crisis, repression and rumours from 0 to 100.
 |budget, density|Initial funds 0–10000. People per settlement 8–128, plus eight senior figures for the island.
@@ -198,7 +198,7 @@ The two scenarios differ only by contacts=1. With seed 1994 and Observe, total p
 #Opening a source
 In the sandbox with Personal ties enabled, press P and select a name. Ties opens the sources panel. Profile returns to that person’s details. Select the neighbour’s or co-worker’s name to follow them, even to another district. Use Back, Esc or right click to return to the original person and page. You can also use Tab and Enter.
 #Further offline material
-Press F1 for quick help. README.md, docs/DESIGN.md and docs/SIMULAZIONE.md cover this edition in Italian. The scenari folder contains eleven examples.
+Press F1 for quick help. README.md, docs/DESIGN.md and docs/SIMULAZIONE.md cover this edition in Italian. The scenari folder contains twelve examples.
 ---
 News for Fabio Cruz
 @15-legami|Fig. 8  /  Los Verado, day 61. Two reports from Santa Helena reach Fabio Cruz.
@@ -379,7 +379,7 @@ From New select the sandbox and enable Personal ties and Mutual aid. To reproduc
 Mar’s need drops from 71 to 67. Luis’s rises from 50 to 54. The personal counters track donations made and help received since the start of the game. The exchange shown covers only the day just completed.
 #Who goes without help
 After movement and the daily needs update, a civilian above 68 may receive help from a civilian neighbour or co-worker whose need is at most 60 in the same district. Higher need takes priority. A repeatable draw breaks ties. Each person can take part only once per day. If both contacts are away, ineligible or already committed, the request goes unmet.
-!Day plan shows the decision before the exchange. Without Shifts these saves use SAO_9. See requests on page 31 and the comparison with legami.cfg on page 32.
+!Day plan shows the decision before the exchange. With mutuo.cfg saves use SAO_9. See requests on page 31 and the comparison with legami.cfg on page 32.
 ---
 Requests for aid
 @19-richieste|Fig. 19  /  Los Verado, day 2. The only request was met. The next seven days appear below.
@@ -428,7 +428,7 @@ In New select the sandbox and enable Personal ties and Shifts. To reproduce the 
 Marsala has 13 displaced people, services at 37 and just one active health worker before the shift. Doctor Juan Lira arrives from Los Melinos. The two districts go from seven and one active workers to six and two. Los Melinos keeps its maximum contribution of +4.
 #Who can go
 A district with services below 45, displaced people and fewer than four active health workers can request help from a neighbour with better services and at least three active workers. A doctor or engineer heading to work with need at most 68 can go. Strikes and curfews block participation.
-!A shift lasts one day. Normal work can continue for the next two days without another shift. Isabel Costa goes on day 38. Compare with provenienza.cfg. With shifts=1 saves use SAO_10.
+!A shift lasts one day. Normal work can continue for the next two days without another shift. Isabel Costa goes on day 38. Compare with provenienza.cfg. Shifts without Hosting uses SAO_10.
 ---
 Compare relief
 @23-confronto|Fig. 22  /  Marsala and Los Melinos on days 38–44. Every row starts on the evening of day 37.
@@ -508,3 +508,51 @@ For each seed subtract the sum with no new orders from the sum with Mediation. A
 #When the final evening tells a different story
 With seed 37003 the first handover occurs on day 32. In Nueva Laguana mediation raises the total for days 33–39 from 583 to 594. Yet on day 39 tension falls from 78 to 77. Looking only at the final evening would hide the increase of 11 point-days over the week.
 Both checks agree on all 96 alternatives. The threshold is a design choice. The findings apply to the game and depend on its rules. See docs/MEDIAZIONE.md for the data and programs.
+---
+Movements of displaced people
+@27-movimenti|Fig. 26  /  Morelos from day 39 to day 46. Both orders draw the same 16 people.
+#Where do they come from?
+$./cintel --lang en --scenario scenari/turni.cfg --seed 37030 --place 0
+Advance 38 days without orders. Press D and choose Response, Highest tension and Movements. Response or Esc reopens the comparison at Morelos. The forecast covers seven days, fewer if the calendar ends sooner.
+Eight displaced people are here today. Without new orders the count stays at eight. On day 41 mediation lowers tension in one copy and relief increases supplies in another. In both cases 16 people choose Morelos for shelter. They leave Mesa Grande (8), Monte Atacama (4), Porta Loreto (3) and Mesa Caldera (1). The count rises to 24.
+Without orders those 16 people are not displaced. Island totals for no order, mediation and relief are 458, 474 and 452 on day 41, then 464, 480 and 481 on day 46.
+#Episodes and people
+A new episode starts when someone who was not displaced yesterday takes shelter here. A transfer changes shelter during an episode. Add new episodes and transfers in, then subtract returns and transfers out. Morelos has no transfers or returns.
+!Distinct people counts each person displaced here at any daily close, including today, once. Someone who goes home and later seeks shelter here again starts another episode.
+---
+Hosting
+@28-ospitalita|Fig. 27  /  Santa Helena, day 31. Joao Bravo hosts Mario Ramos.
+#One place per household
+$./cintel --lang en --scenario scenari/ospitalita.cfg --seed 1994 --place 0
+Enable Personal ties, Households and Hosting in the sandbox or use the command above. Advance 30 days without orders. Press D, choose Hosting and then Most guests. Santa Helena hosts 15 of the island’s 219 guests. Resting counts people, 162 across the island.
+Use left and right to browse active districts, up and down for pages of six pairs. Briefing or Esc returns to the Briefing.
+#Reading the signs
+A household offers one place if a civilian at home is not displaced and has need at most 55. Displaced people here with need of at least 45 qualify. The highest need takes priority. On their first day Joao’s need rises by 2 and Mario’s falls by 2. This exchange repeats daily before Mutual aid.
+!A pair can stay together for up to three days while eligible. Guests decide when to go home. After a stay both rest for two days. Another household member may offer the place.
+---
+Relief for displaced people
+@29-soccorsi|Fig. 28  /  Santa Helena. Following the 16 displaced people from day 31 for one week.
+#Who do we follow?
+$./cintel --lang en --scenario scenari/ospitalita.cfg --seed 1994 --place 0
+Advance 30 days without orders. Press D and choose Hosting, Most guests and Relief. Hosting or Esc returns to the same district and page.
+Today 15 of 16 displaced people have a host. Follow all 16, even those who return home. Days 32 to 38 give 112 person-days per alternative. Mean need uses all 112. New arrivals do not join the group.
+#Reading the forecast
+One relief order lowers mean need from 83.0 to 68.5. Days above 68 fall from 112 to 64 and days as guests rise from 1 to 44. Nobody returns home. In other games, people who go home and leave again can count under both Returned and Displaced at end.
+!Pending missions continue. Here relief takes 4 days with a 35% risk of failure. Prepare relief opens Orders. Only Confirm order commits the agent and the 9 credits, even if the mission fails.
+---
+Relief in 32 games
+#Choosing the group
+Start scenari/ospitalita.cfg with a seed from 38001 to 38032. Advance 30 days without orders. On day 31 press D and choose Hosting, Most guests and Relief. Ties go to the lowest district index from 0 to 25.
+Follow all displaced people present in that district that evening, including those without a host. Each game compares two copies of the same group, one without orders and one with a single relief order. Keep following anyone who moves or returns home. Exclude later arrivals.
+#Measuring need
+Add individual need scores from day 32 through day 38. Subtract the sum without orders from the sum with relief and divide by seven times the original group size. Each game has equal weight. Use the exact values in docs/OSPITI.md before rounding.
+|Measure|Result|Relief compared with no order
+|Valid games|32 of 32|22 decreases, 10 ties and no increases.
+|Median difference|−13.706349|Need points per person per day.
+|Mean difference|−10.073015|Average of 32 equally weighted differences.
+|Largest drop|−19.476190|Seed 38004 in Paranos.
+|Total cost|288 credits|9 per order, including failed missions.
+!The rule set before the study required at least 24 decreases and a median of −2 points or less. The median met the threshold. The count fell two short. The ten ties matched the ten failed missions, checked when each mission ended.
+#Need and returning home
+The 32 groups contain 567 people, giving 3,969 person-days per alternative. With relief, days with need above 68 fall from 3,349 to 1,643. Days spent as guests rise from 1,211 to 1,726. The number of people who return home at least once falls from 7 to 4. At the final close, 564 members of the original groups are displaced, up from 561.
+In Carrillos with seed 38019, days above 68 fall from 123 to 54, but returns fall from three to zero. People who return can leave again. This study tests a relief order in the game. Hosting is active in both copies. These findings do not extend to real communities.

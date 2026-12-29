@@ -4,6 +4,15 @@
 
 ## Italiano
 
+### v0.9.0 · 29 dicembre 2026
+
+[Scarica v0.9.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.9.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf#page=41) illustra le novità alle pagine 41–44.
+
+- **[Movimenti](docs/MOVIMENTI-IT.png).** In Risposta puoi distinguere nuovi sfollamenti, trasferimenti e rientri. Prova Turni con seme 37030 al giorno 39. Confronta le tre alternative e scopri perché a Morelos gli sfollati possono passare da 8 a 24.
+- **[Ospitalità](docs/OSPITALITA-IT.png).** Nel nuovo scenario del laboratorio una famiglia può offrire un posto per tre giorni. A Santa Helena, seme 1994, apri il Dossier al giorno 31 e scegli Ospitalità e Più ospiti. Joao Bravo accoglie Mario Ramos. Il salvataggio SAO_11 conserva le ospitalità. Prima di tornare alla versione 0.8.0 conserva una copia delle vecchie partite.
+- **[Soccorsi](docs/SOCCORSI-OSPITI-IT.png).** Segui per sette giorni gli stessi 16 sfollati di Santa Helena, inclusa la persona senza ospitante. Puoi preparare un invio e annullarlo prima della conferma. L'ordine confermato costa 9 crediti anche quando fallisce.
+- **[Studio su 32 partite](docs/OSPITI.md#italiano).** Con un invio il bisogno medio scende in 22 mondi, resta invariato in dieci e non aumenta mai. La mediana di −13,71 punti soddisfa la soglia d’intensità, ma servivano almeno 24 cali. Previsioni e partite giocate concordano su tutte le 64 alternative. I risultati riguardano il simulatore.
+
 ### v0.8.0 · 29 dicembre 2026
 
 [Scarica v0.8.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.8.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf#page=37) illustra le novità alle pagine 37–40.
@@ -84,6 +93,15 @@ La campagna di Sao Madrigal e il laboratorio condividono una simulazione a giorn
 - **Verifiche.** La prova [Fabio Cruz](tests/sim_legami.cpp) segue una decisione di rientro nella stessa situazione descritta nella [guida italiana](manuali/edizione/Sao-Madrigal-IT.pdf). Il [protocollo del modello](docs/SIMULAZIONE.md) descrive i limiti degli esperimenti.
 
 ## English
+
+### v0.9.0 · 29 December 2026
+
+[Download v0.9.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.9.0) for Windows, Debian 13 or generic Linux x86-64. The [manual](manuali/edizione/Sao-Madrigal-EN.pdf#page=41) covers these changes on pages 41–44.
+
+- **[Movements](docs/MOVIMENTI-EN.png).** Response now separates new displacement episodes, transfers and returns. Open Shifts with seed 37030 on day 39. Compare the three alternatives to see why the displaced population in Morelos can rise from 8 to 24.
+- **[Hosting](docs/OSPITALITA-EN.png).** In the new sandbox scenario a household can offer a place for three days. In Santa Helena, seed 1994, open the dossier on day 31 and choose Hosting and Most guests. Joao Bravo hosts Mario Ramos. SAO_11 saves preserve hosting arrangements. Keep a copy of earlier saves to play them in version 0.8.0.
+- **[Relief](docs/SOCCORSI-OSPITI-EN.png).** Follow the same 16 displaced people in Santa Helena for seven days, including the person without a host. You can prepare a mission and cancel before confirming. A confirmed order costs 9 credits even if the mission fails.
+- **[Study of 32 games](docs/OSPITI.md#english).** With one relief order, average need fell in 22 worlds, stayed the same in ten and never rose. The median of −13.71 points met the size threshold, but the rule required at least 24 decreases. Forecasts and game runs agreed on all 64 alternatives. The results describe the simulator.
 
 ### v0.8.0 · 29 December 2026
 

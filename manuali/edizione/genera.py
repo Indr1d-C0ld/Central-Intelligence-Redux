@@ -22,13 +22,13 @@ def produce(lang,tmp):
     en=lang=='en'
     path=ROOT/f'Sao-Madrigal-{lang.upper()}.pdf'
     pages=(ROOT/f'{lang}.txt').read_text(encoding='UTF-8').replace('−','-').strip().split('\n---\n')
-    if len(pages)!=40:raise ValueError('Attese 40 pagine')
-    for number in (18, 22, 24, 28, 32, 36, 40):
+    if len(pages)!=44:raise ValueError('Attese 44 pagine')
+    for number in (18, 22, 24, 28, 32, 36, 40, 44):
         lines=pages[number-1].splitlines()
         table=[s for s in lines if s.startswith('|')]
         if not table or any(s.startswith('@') for s in lines):
             raise ValueError(f'A pagina {number} sono richiesti testo e tabella senza immagini')
-        if number in (28, 32, 36, 40) and any(row.count('|')!=3 for row in table):
+        if number in (28, 32, 36, 40, 44) and any(row.count('|')!=3 for row in table):
             raise ValueError(f'Attese tre colonne per la tabella di pagina {number}')
     if 'docs/SOLIDARIETA.md' not in pages[31]:
         raise ValueError('Riferimento allo studio sul mutuo aiuto mancante a pagina 32')
@@ -36,13 +36,15 @@ def produce(lang,tmp):
         raise ValueError('Riferimento allo studio sui turni mancante a pagina 36')
     if 'docs/MEDIAZIONE.md' not in pages[39]:
         raise ValueError('Riferimento allo studio sulla mediazione mancante a pagina 40')
+    if 'docs/OSPITI.md' not in pages[43]:
+        raise ValueError('Riferimento allo studio sui soccorsi mancante a pagina 44')
     # Verifica indipendente delle destinazioni incorporate fra gli ultimi capitoli.
-    related={34:35, 35:36, 36:35, 39:40, 40:39}
-    captures={16:'15-legami',17:'16-percorsi',19:'17-nucleo',20:'18-separazioni',21:'19-previsione',23:'20-continuita',25:'17-ascolto',26:'18-provenienza',27:'19-traccia',29:'20-giornata',30:'18-mutuo',31:'19-richieste',33:'21-lavoro',34:'22-turni',35:'23-confronto',37:'24-governo',38:'25-passaggi',39:'26-risposta'}
+    related={34:35, 35:36, 36:35, 39:40, 40:39, 42:43, 43:44, 44:43}
+    captures={16:'15-legami',17:'16-percorsi',19:'17-nucleo',20:'18-separazioni',21:'19-previsione',23:'20-continuita',25:'17-ascolto',26:'18-provenienza',27:'19-traccia',29:'20-giornata',30:'18-mutuo',31:'19-richieste',33:'21-lavoro',34:'22-turni',35:'23-confronto',37:'24-governo',38:'25-passaggi',39:'26-risposta',41:'27-movimenti',42:'28-ospitalita',43:'29-soccorsi'}
     for number,name in captures.items():
         images=[line[1:].split('|',1)[0] for line in pages[number-1].splitlines() if line.startswith('@')]
         if images!=[name]:raise ValueError(f'Attesa {name} a pagina {number}')
-    for key in ('SAO_2','SAO_3','SAO_4','SAO_5','SAO_6','SAO_7','SAO_8','SAO_9','SAO_10','contacts=1','scenari/legami.cfg','scenari/crisi.cfg'):
+    for key in ('SAO_2','SAO_3','SAO_4','SAO_5','SAO_6','SAO_7','SAO_8','SAO_9','SAO_10','SAO_11','contacts=1','scenari/legami.cfg','scenari/crisi.cfg'):
         if not any(key in p for p in pages):raise ValueError('Riferimento mancante '+key)
     titles=[p.splitlines()[0] for p in pages]
     gallery=tmp/lang
@@ -51,15 +53,17 @@ def produce(lang,tmp):
     deployment=tmp/f'{lang}-presidi'
     mutual=tmp/f'{lang}-mutuo'
     shifts=tmp/f'{lang}-turni'
+    hosting=tmp/f'{lang}-ospitalita'
     origins=tmp/f'{lang}-provenienza'
     def scenario(file):
         source=ROOT.parents[1]/'scenari'/file
         return source if source.is_file() else EXE.parent/'scenari'/file
-    sources={'15-legami':ties,'16-percorsi':ties,'17-ascolto':ties,'18-provenienza':origins,'19-traccia':origins,'20-giornata':origins,'21-lavoro':origins,'22-turni':shifts,'23-confronto':shifts,'24-governo':shifts,'25-passaggi':shifts,'26-risposta':shifts,'18-mutuo':mutual,'19-richieste':mutual,'17-nucleo':households,'18-separazioni':households,'19-previsione':households,'20-continuita':deployment}
+    sources={'15-legami':ties,'16-percorsi':ties,'17-ascolto':ties,'18-provenienza':origins,'19-traccia':origins,'20-giornata':origins,'21-lavoro':origins,'22-turni':shifts,'23-confronto':shifts,'24-governo':shifts,'25-passaggi':shifts,'26-risposta':shifts,'27-movimenti':shifts,'28-ospitalita':hosting,'29-soccorsi':hosting,'18-mutuo':mutual,'19-richieste':mutual,'17-nucleo':households,'18-separazioni':households,'19-previsione':households,'20-continuita':deployment}
     for target,options,expected in [(gallery,[],14),
                                     (ties,['--scenario',scenario('legami.cfg')],17),
                                     (mutual,['--scenario',scenario('mutuo.cfg')],19),
-                                    (shifts,['--scenario',scenario('turni.cfg')],26),
+                                    (shifts,['--scenario',scenario('turni.cfg')],27),
+                                    (hosting,['--scenario',scenario('ospitalita.cfg'),'--seed','1994'],21),
                                     (origins,['--scenario',scenario('provenienza.cfg')],21),
                                     (households,['--scenario',scenario('nuclei.cfg')],19),
                                     (deployment,['--scenario',scenario('presidi.cfg'),'--seed','1994'],21)]:
@@ -109,18 +113,27 @@ def produce(lang,tmp):
         label(43,H-93,title,'Helvetica-Bold',26)
         assert pdfmetrics.stringWidth(title,'Helvetica-Bold',26)<W-86,title
         rect(44,47,W-88,1,light)
-        label(44,28,titles[0]+'    /    SAO_3 + SAO_5 + SAO_6 + SAO_7 + SAO_8 + SAO_9 + SAO_10','Courier',8.0,teal)
+        label(44,28,titles[0]+'    /    SAO_3 + SAO_5 + SAO_6 + SAO_7 + SAO_8 + SAO_9 + SAO_10 + SAO_11','Courier',7.4,teal)
         label(W-44,28,('Contents' if en else 'Indice')+'    '+str(n).zfill(2)+' / '+str(len(pages)),'Courier',8.4,teal,True)
         c.linkRect('',dest(2),(W-190,20,W-39,45),relative=0,thickness=0)
         y=H-118
         if n==2:
-            # Le 38 voci conservano 14 punti ciascuna e tutta la superficie cliccabile.
-            y+=7
+            # Due colonne di 21 voci. Il lettore percorre prima la colonna
+            # di sinistra e poi quella di destra, anche seguendo i link con Tab.
+            rows=(len(titles)-1)//2
+            gutter=10
+            width=(W-88-gutter)/2
+            step=24.5
             for i,t in enumerate(titles[2:],3):
-                rect(44,y-11,W-88,14,light if i%2 else '#F4F4ED')
-                label(55,y-10,str(i).zfill(2),'Courier',9.6,teal);label(96,y-10,t,'Helvetica-Bold',11.4)
-                c.linkRect('',dest(i),(44,y-11,W-44,y+3),relative=0,thickness=0)
-                y-=14
+                col,row=divmod(i-3,rows)
+                left=44+col*(width+gutter)
+                bottom=y-(row+1)*step
+                rect(left,bottom,width,step,light if row%2==0 else '#F4F4ED')
+                label(left+8,bottom+8.6,str(i).zfill(2),'Courier',9.8,teal)
+                assert pdfmetrics.stringWidth(t,'Helvetica-Bold',10.9)<=width-36,t
+                label(left+29,bottom+8.6,t,'Helvetica-Bold',10.9)
+                c.linkRect('',dest(i),(left,bottom,left+width,bottom+step),relative=0,thickness=0)
+            y-=rows*step+6
         bands=0
         for line in lines:
             if not line:continue

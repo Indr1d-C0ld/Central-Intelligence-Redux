@@ -77,7 +77,13 @@ void UI::key(SDL_Keycode k) {
     if (k == SDLK_ESCAPE) {
         // Il registro appartiene al profilo. Chiuderlo non consuma la
         // cronologia delle visite alle fonti personali.
-        if (page == Page::Brief && showResponse)
+        if (page == Page::Brief && showHostRelief)
+            showHostRelief = false;
+        else if (page == Page::Brief && showHosting)
+            showHosting = false;
+        else if (page == Page::Brief && showFlows)
+            showFlows = false;
+        else if (page == Page::Brief && showResponse)
             showResponse = false;
         else if (page == Page::Brief && showHandovers)
             showHandovers = false;
@@ -125,6 +131,13 @@ void UI::key(SDL_Keycode k) {
         openPage(Page::Help);
         return;
     }
+    if (showHosting && !showHostRelief && (k == SDLK_LEFT || k == SDLK_RIGHT || k == SDLK_UP || k == SDLK_DOWN)) {
+        if (k == SDLK_LEFT || k == SDLK_RIGHT)
+            browseHosting(k == SDLK_LEFT ? -1 : 1);
+        else
+            hostPage = clamp(hostPage + (k == SDLK_UP ? -1 : 1), 0, std::max(0, (int(hosts[hostDist].size()) - 1) / 6));
+        return;
+    }
     if (showHandovers && (k == SDLK_LEFT || k == SDLK_RIGHT)) {
         stepHandover(k == SDLK_LEFT ? 1 : -1);
         return;
@@ -164,7 +177,7 @@ void UI::key(SDL_Keycode k) {
         browseContinuity(k == SDLK_LEFT ? -1 : 1);
         return;
     }
-    const bool files = page == Page::File || showResponse || showHandovers || showGovernment || showWorkforce || requests || timeline ||
+    const bool files = page == Page::File || showHosting || showResponse || showHandovers || showGovernment || showWorkforce || requests || timeline ||
                        (page == Page::People && (showListening || showHousehold || showForecast || showRoutine || showExchange));
     if (files && (k == SDLK_F5 || k == SDLK_F9)) {
         useFile(k == SDLK_F5);
@@ -337,7 +350,7 @@ void UI::header() {
         text(173, 30, householdMode(mode), green, 0, 140);
     else if (world.config.sandbox) {
         const string model =
-            world.config.shifts ? t("LAB / TURNI", "LAB / SHIFTS") : world.config.mutual ? t("MUTUO AIUTO", "MUTUAL AID") : world.config.contacts ? t("LAB / LEGAMI", "LAB / TIES") : t("LAB / CLASSICO", "LAB / CLASSIC");
+            world.config.hosting ? t("OSPITALITÀ", "HOSTING") : world.config.shifts ? t("LAB / TURNI", "LAB / SHIFTS") : world.config.mutual ? t("MUTUO AIUTO", "MUTUAL AID") : world.config.contacts ? t("LAB / LEGAMI", "LAB / TIES") : t("LAB / CLASSICO", "LAB / CLASSIC");
         text(198, 30, model, green, 0, 114);
     } else {
         text(198, 30, t("CAMPAGNA", "CAMPAIGN"), green, 0, 114, 1);

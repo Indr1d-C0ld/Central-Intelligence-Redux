@@ -377,6 +377,83 @@ std::vector<int> aidPairs(const World &w) {
     }
     return partner;
 }
+// L'ospitalità si decide dopo gli spostamenti, prima del mutuo aiuto.
+// Le persone già accolte hanno precedenza. Il riposo riguarda le due
+// persone, non gli altri membri del nucleo che ha offerto il posto.
+void hosting(World &w) {
+    auto &people = w.people;
+    std::vector<bool> used(people.size());
+    auto canHost = [](const Person &p) {
+        return p.household >= 0 && p.district == p.home && !p.displacedDays && p.need <= 55;
+    };
+    auto canVisit = [](const Person &p) { return p.displacedDays > 0 && p.need >= 45; };
+    auto pair = [&](int h, int g) {
+        auto &host = people[h];
+        auto &guest = people[g];
+        used[host.household] = true;
+        host.hostPartner = g;
+        guest.hostPartner = h;
+        ++host.hostDays;
+        ++guest.hostDays;
+        ++host.hostTotal;
+        ++guest.hostTotal;
+        host.hostDelta = 2;
+        guest.hostDelta = -2;
+        host.need += 2;
+        guest.need -= 2;
+    };
+    auto release = [](Person &p) {
+        p.hostPartner = -1;
+        p.hostDays = p.hostDelta = 0;
+        p.hostRest = 2; // la chiusura corrente è la prima delle due
+    };
+    for (auto &p : people)
+        if (p.hostRest > 0)
+            --p.hostRest;
+    for (int h = 2; h < int(people.size()); ++h) {
+        auto &host = people[h];
+        if (host.hostDelta != 2)
+            continue;
+        auto &guest = people[host.hostPartner];
+        if (host.hostDays < 3 && canHost(host) && canVisit(guest) && host.district == guest.district)
+            pair(h, host.hostPartner);
+        else {
+            release(host);
+            release(guest);
+        }
+    }
+    std::vector<int> hosts, guests;
+    for (int id = 2; id < int(people.size()); ++id) {
+        const auto &p = people[id];
+        if (!aidCivilian(w, id) || p.hostRest || p.hostDays)
+            continue;
+        if (canHost(p) && !used[p.household])
+            hosts.push_back(id);
+        else if (canVisit(p))
+            guests.push_back(id);
+    }
+    // A parità di bisogno prevale l'indice minore in entrambe le code.
+    std::sort(hosts.begin(), hosts.end(), [&](int a, int b) {
+        return std::tie(people[a].need, a) < std::tie(people[b].need, b);
+    });
+    std::sort(guests.begin(), guests.end(), [&](int a, int b) {
+        return std::tie(people[b].need, a) < std::tie(people[a].need, b);
+    });
+    std::array<std::vector<int>, N> offers;
+    for (int h : hosts) {
+        auto &p = people[h];
+        if (!used[p.household]) {
+            offers[p.district].push_back(h);
+            used[p.household] = true;
+        }
+    }
+    std::array<size_t, N> next{};
+    for (int g : guests) {
+        const int d = people[g].district;
+        if (next[d] < offers[d].size())
+            pair(offers[d][next[d]++], g);
+    }
+}
 void mutualAid(World &w) {
     for (auto &p : w.people)
         p.aidBefore = p.need;
@@ -461,6 +538,58 @@ void status(Agent &a, int id, bool en) {
 std::string activityName(int id, bool english) {
     return id >= 0 && id < int(std::size(activity)) ? activity[id](english) : "";
 }
+bool World::validHosting() const {
+    if (!config.hosting)
+        return true;
+    if (!config.sandbox || !config.contacts || !config.households || day < 1 || day > 1000000)
+        return false;
+    std::vector<bool> used(people.size());
+    long long total = 0;
+    for (int id = 0; id < int(people.size()); ++id) {
+        const auto &p = people[id];
+        if (p.hostPartner < -1 || p.hostPartner >= int(people.size()) || p.hostPartner == id ||
+            p.hostDays < 0 || p.hostDays > 3 || p.hostRest < 0 || p.hostRest > 2 ||
+            p.hostTotal < p.hostDays || p.hostTotal >= day ||
+            (p.hostTotal && !aidCivilian(*this, id)))
+            return false;
+        total += p.hostTotal;
+        // Ogni blocco di al massimo tre giorni implica due giornate
+        // di riposo prima del successivo, anche se cambia il partner.
+        int elapsed = p.hostTotal;
+        int previous = p.hostTotal - p.hostDays;
+        if (previous > 0) {
+            elapsed += 2 * ((previous + 2) / 3);
+            if (!p.hostDays && p.hostRest == 2)
+                --elapsed;
+            if (!p.hostDays && !p.hostRest)
+                ++elapsed;
+        }
+        if (elapsed >= day || (p.hostRest && !p.hostTotal))
+            return false;
+        if (p.hostPartner < 0) {
+            if (p.hostDays || p.hostDelta)
+                return false;
+            continue;
+        }
+        if (!p.hostDays || p.hostRest || (p.hostDelta != 2 && p.hostDelta != -2))
+            return false;
+        const auto &q = people[p.hostPartner];
+        if (q.hostPartner != id || q.hostDelta != -p.hostDelta ||
+            q.hostDays != p.hostDays || q.district != p.district)
+            return false;
+        // Il bisogno subito dopo l'ospitalità precede l'eventuale Mutuo.
+        const int before = (config.mutual ? p.aidBefore : p.need) - p.hostDelta;
+        if (p.hostDelta == 2) {
+            if (p.household < 0 || p.household >= int(people.size()) || used[p.household] ||
+                p.district != p.home || p.displacedDays || before < 0 || before > 55 ||
+                (p.hostDays > 1 && p.previous != p.home))
+                return false;
+            used[p.household] = true;
+        } else if (p.displacedDays < p.hostDays || before < 45 || before > 100)
+            return false;
+    }
+    return total % 2 == 0;
+}
 bool World::validAid() const {
     if (!config.mutual)
         return true;
@@ -539,6 +668,9 @@ bool World::validHouseholds() const {
 World::World(Config c)
     : config(c), day(1), legitimacy(64), transitions(0), oppositionRules(false), english(language),
       rng(c.seed), crisisDays(0), stableDays(0), mandate(-1) {
+    if (config.hosting && (!config.households || !config.contacts || !config.sandbox))
+        throw std::invalid_argument(english ? "Hosting requires the sandbox, ties and households"
+                                            : "Ospitalità richiede laboratorio, legami e nuclei");
     if (config.shifts && (!config.sandbox || !config.contacts))
         throw std::invalid_argument(english ? "Relief shifts require the sandbox and personal ties"
                                             : "I turni richiedono laboratorio e legami personali");
@@ -1524,6 +1656,8 @@ void World::advanceDay(int subject, UnitForecast *forecast, CivilForecast *civil
     }
     missions();
     society(subject, forecast, civil);
+    if (config.hosting)
+        hosting(*this);
     if (config.mutual)
         mutualAid(*this);
     government(decision);
@@ -1534,6 +1668,54 @@ void World::advanceDay(int subject, UnitForecast *forecast, CivilForecast *civil
 void World::advance(int days) {
     while (days-- > 0 && day < 1000000)
         advanceDay();
+}
+HostingOutlook World::hostingOutlook(int district) const {
+    HostingOutlook result;
+    if (!config.sandbox || !config.hosting || day < 1 || day >= 1000000 || district < 0 || district >= N)
+        return result;
+    result.available = true;
+    result.days = std::min(7, 1000000 - day);
+
+    // L'identità dei membri resta fissa nelle due copie, anche se qualcuno
+    // cambia centro, rientra o comincia un nuovo episodio di sfollamento.
+    std::vector<size_t> ids;
+    for (size_t id = 0; id < people.size(); ++id)
+        if (people[id].district == district && people[id].displacedDays > 0)
+            ids.push_back(id);
+    result.members = int(ids.size());
+    if (ids.empty())
+        return result;
+
+    for (size_t i = 0; i < result.branches.size(); ++i) {
+        auto &branch = result.branches[i];
+        World trial = *this;
+        if (i) {
+            constexpr int specialist = 2, relief = 3;
+            const auto quote = trial.offer(specialist, relief, district);
+            branch.cost = quote.cost;
+            if (!quote.allowed || !trial.order(specialist, relief, district))
+                continue;
+        }
+        // Anche una missione fallita o ancora pendente rimane nel confronto.
+        branch.available = true;
+        std::vector<bool> returned(ids.size());
+        for (int step = 0; step < result.days; ++step) {
+            trial.advance();
+            for (size_t k = 0; k < ids.size(); ++k) {
+                const auto &p = trial.people[ids[k]];
+                branch.needSum += p.need;
+                branch.highNeedDays += p.need > 68;
+                branch.hostedDays += p.hostDelta < 0;
+                if (!p.displacedDays && !returned[k]) {
+                    ++branch.returned;
+                    returned[k] = true;
+                }
+            }
+        }
+        for (auto id : ids)
+            branch.finalDisplaced += trial.people[id].displacedDays > 0;
+    }
+    return result;
 }
 ResponseOutlook World::responseOutlook(int district) const {
     ResponseOutlook result;
@@ -1557,9 +1739,49 @@ ResponseOutlook World::responseOutlook(int district) const {
         // La missione può fallire o restare in corso alla fine della finestra.
         // Tensione cumulata solo sulle chiusure successive a oggi.
         branch.available = true;
+        auto &flow = result.flows[option];
+        // Indici delle persone stabili. Un rifugio pari a −1 significa che
+        // alla chiusura la persona non era sfollata in alcun distretto.
+        auto shelter = [](const Person &p) { return p.displacedDays > 0 ? p.district : -1; };
+        struct Visit {
+            int previous;
+            bool seen;
+        };
+        std::vector<Visit> visits;
+        visits.reserve(trial.people.size());
+        for (const auto &p : trial.people) {
+            const int start = shelter(p);
+            visits.push_back({start, start == district});
+            flow.initial += start == district;
+        }
+        flow.unique = flow.initial;
         for (int step = 0; step < result.days; ++step) {
             trial.advance();
             branch.tensionSum += trial.districts[district].tension;
+            for (size_t id = 0; id < visits.size(); ++id) {
+                auto &visit = visits[id];
+                const int now = shelter(trial.people[id]);
+                if (now == visit.previous)
+                    continue;
+                if (now == district) {
+                    if (visit.previous < 0)
+                        ++flow.arrivals;
+                    else
+                        ++flow.transfersIn;
+                    // Un nuovo episodio della stessa persona conta un ingresso.
+                    // La persona resta una sola anche dopo più rientri.
+                    if (!visit.seen) {
+                        ++flow.unique;
+                        visit.seen = true;
+                    }
+                } else if (visit.previous == district) {
+                    if (now < 0)
+                        ++flow.returns;
+                    else
+                        ++flow.transfersOut;
+                }
+                visit.previous = now;
+            }
         }
         branch.services = trial.districts[district].services;
         branch.displaced = trial.districts[district].displaced;

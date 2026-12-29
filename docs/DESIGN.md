@@ -1,6 +1,6 @@
 # Sao Madrigal · Progetto di gioco
 
-L'edizione nativa scrive salvataggi nei formati SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9 e SAO_10. Il formato dipende dalle [opzioni attive](SIMULAZIONE.md). I dati di campagna provengono dal disco fornito. I numeri del modello sono parametri ludici. La simulazione permette di confrontare ipotesi all'interno dello stesso sistema di regole.
+L'edizione nativa scrive salvataggi nei formati SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10 e SAO_11. Il formato dipende dalle [opzioni attive](SIMULAZIONE.md). I dati di campagna provengono dal disco fornito. I numeri del modello sono parametri ludici. La simulazione permette di confrontare ipotesi all'interno dello stesso sistema di regole.
 
 ## Il mandato
 
@@ -533,3 +533,77 @@ L'[esempio di Turni](SIMULAZIONE.md#risposta) parte dal giorno 44, appena avvenu
 La tensione dell'ultimo giorno è più bassa con i soccorsi (63 contro 67). Sull'intera settimana la mediazione riduce invece la somma di 84 punti-giorno rispetto al riferimento, pari a 12 punti in media al giorno. La mediazione riuscita abbassa la fiducia del rivale di un punto. I soccorsi qui preservano quel punto e portano i servizi tre punti sopra la mediazione, per due crediti in più. Il conteggio degli sfollati riguarda le persone presenti alla chiusura e può restare uguale anche se cambiano le persone. L'unico cambio di governo già avvenuto resta fuori dalla finestra.
 
 Un ordine costa anche se fallisce. Durante la simulazione gli esiti e le estrazioni successive possono divergere tra le copie. I valori sono una singola proiezione per alternativa, senza stima di efficacia generale. Altri ordini impartiti in seguito possono cambiare la traiettoria.
+
+## Movimenti degli sfollati
+
+La [prova sulla mediazione](MEDIAZIONE.md) lascia una domanda aperta. Nel mondo 37030, come si passa da 8 a 24 sfollati a Morelos? Le [transizioni individuali](SIMULAZIONE.md#movimenti-degli-sfollati) mostrano che nei due rami con ordini si tratta delle **stesse 16 persone**. Al giorno 41 iniziano un episodio ciascuna. Partono da Mesa Grande (8), Monte Atacama (4), Porta Loreto (3) e Mesa Caldera (1). Il luogo di partenza può essere diverso dal domicilio. Senza nuovi ordini nessuna di queste 16 persone è sfollata alla chiusura del 41 o del 46.
+
+| Turni, seme 37030 | Nessun nuovo ordine | Mediazione | Soccorsi |
+|---|---:|---:|---:|
+| Morelos, giorno 39 | 8 | 8 | 8 |
+| Nuovi episodi, giorni 40–46 | 0 | 16 | 16 |
+| Rientri o trasferimenti, giorni 40–46 | 0 | 0 | 0 |
+| Morelos, giorno 41 | 8 | 24 | 24 |
+| Isola, giorno 41 | 458 | 474 | 452 |
+| Morelos, giorno 46 | 8 | 24 | 24 |
+| Isola, giorno 46 | 464 | 480 | 481 |
+| Persone distinte sfollate a Morelos, giorni 39–46 | 8 | 24 | 24 |
+
+### Perché le due alternative attirano gli stessi ingressi
+
+Alla chiusura del giorno 40 Morelos ha servizi 33, scorte 40, tensione 78 e otto sfollati. La valutazione del rifugio è 33 + 40 − 78 − 2 × 8 = −21. I due ordini riescono al giorno 41, prima delle scelte civili. La mediazione riduce la tensione di 26 punti. I soccorsi aumentano le scorte di 26. Nelle rispettive copie il valore passa così a +5 prima degli spostamenti.
+
+Chi valuta la fuga cerca un centro vicino che superi di oltre otto punti la migliore opzione già esaminata. Il centro deve essere diverso dal domicilio e avere meno di 17 sfollati con la densità di questa prova. Il confronto usa le presenze della sera precedente per tutte le scelte del giorno. Per questo 16 ingressi simultanei possono portare il conteggio a 24. La soglia è un criterio di scelta, senza prenotazione dei posti.
+
+Nel ramo Soccorsi al giorno 41 si contano 16 sfollati in più a Morelos ma sei in meno sull’isola rispetto al riferimento. Negli altri distretti insieme la differenza è −22. Al giorno 46 lo scarto sull’isola è invece +17. La disponibilità degli altri centri, gli spostamenti e il percorso casuale possono divergere. L’esempio non isola una sola causa delle variazioni nazionali.
+
+### Un rientro seguito da un nuovo episodio
+
+Con Turni, seme 1994, Los Verado conta 19 sfollati al giorno 56. Nei sette giorni successivi si registrano sei episodi e undici rientri. Restano 14 sfollati al giorno 63. Le persone distinte sono 23 perché Jorge Nunes e Rui Ferro erano già nel centro, rientrano al giorno 61 e ricominciano un episodio a Los Verado al 63.
+
+### Reading the two examples
+
+In Morelos, seed 37030, both successful orders improve the shelter score by 26 before the day 41 moves. Mediation reduces tension and relief increases supplies. All decisions use the previous count of eight displaced people. The admission check does not reserve places. The same 16 people begin new episodes in both alternatives. With relief, the local count is 16 higher while the island count is six lower than baseline that day. Local movements cannot identify a single cause for the island total. In Los Verado, seed 1994, 19 initial residents in shelter plus six new episodes minus eleven returns leave 14 at the final close. Two people return and then seek shelter there again, so 23 distinct people appear across the window.
+
+## Ospitalità
+
+L'[opzione del laboratorio](SIMULAZIONE.md#ospitalità) permette a un nucleo di accogliere uno sfollato già presente nel centro. Il costo è misurato nel bisogno personale. Chi ospita assume due punti e l'ospite ne risparmia due, prima dell'eventuale Mutuo aiuto. Non si aggiungono scorte e nessuno cambia distretto per trovare un posto. Nel giorno successivo il bisogno aggiornato entra nelle normali decisioni. Gli sfollati continuano a scegliere se rientrare.
+
+Per evitare che ogni mattina un nuovo candidato sostituisca chi è già accolto, il soggiorno ha precedenza fino a tre giorni, finché entrambi sono idonei. Poi ciascuno riposa per due chiusure. Un diverso convivente può offrire il posto libero. Questo riposo limita il carico individuale. Il vincolo di una sola coppia per nucleo limita quello simultaneo. La persona meno bisognosa rappresenta il nucleo per ridurre il costo su chi ha già necessità elevate. I casi a parità si risolvono per indice. Ciò rende la scelta replicabile ma favorisce gli indici bassi in caso di parità ripetute.
+
+### Santa Helena, giorno 31
+
+Nel mondo 1994, dopo 30 avanzamenti senza ordini, si contano 219 coppie attive sull'isola e 162 persone a riposo. Il massimo locale è 15 a Santa Helena. Joao Bravo accoglie Mario Ramos per il primo giorno. Il bisogno di Joao passa da 50 a 52, quello di Mario da 68 a 66. La somma resta 118. Dall'inizio si sono accumulate 2.498 giornate di coppia, quindi 4.996 giornate individuali. Questi conteggi non misurano il numero di persone diverse né dimostrano un beneficio complessivo. La disponibilità è una regola di gioco sintetica, senza dati empirici sulle abitazioni o sul consenso dei conviventi.
+
+### Hosting
+
+One place per household is available to a displaced person already in the district. Existing eligible pairs take priority for up to three days. Each partner then rests for two closes, leaving other household members free to offer the place. Hosts take two points of need and guests save two before Mutual aid. On day 31, seed 1994, the island has 219 pairs and 162 people resting. The cumulative 2,498 pair-days count repeated days, not distinct people. The model describes a local exchange with no direct change of shelter or return decision.
+
+## Soccorsi agli sfollati
+
+**Che cosa accade alle persone che oggi sono sfollate in questo centro?** Il confronto dal pannello Ospitalità segue le stesse persone nei due futuri. Se si contassero ogni sera soltanto gli ospiti, la composizione del gruppo dipenderebbe dalla disponibilità dei posti e dal bisogno stesso. Qui una persona rimane nel confronto anche quando trova posto, lo perde o rientra a casa. La [scheda Movimenti](#movimenti-degli-sfollati) risponde a una domanda diversa, relativa alle presenze nel distretto.
+
+### Santa Helena dal giorno 31 al 38
+
+Per la [replica](SIMULAZIONE.md#soccorsi-agli-sfollati) usare Ospitalità e seme 1994. Dei 16 sfollati presenti al giorno 31, 15 hanno un ospitante. Ogni ramo segue tutti e 16 per sette chiusure successive, per un totale di 112 giornate-persona. Gli ordini già impartiti, se presenti, proseguono. Il nuovo invio di soccorsi qui richiede quattro giorni e costa nove crediti, con un rischio di insuccesso del 35%. La missione riesce al giorno 35.
+
+| Giorno | Bisogno totale senza nuovo ordine | Con soccorsi | Persone sopra 68 senza / con | Ospiti senza / con |
+|---:|---:|---:|---:|---:|
+| 32 | 1.169 | 1.169 | 16 / 16 | 0 / 0 |
+| 33 | 1.166 | 1.166 | 16 / 16 | 1 / 1 |
+| 34 | 1.278 | 1.278 | 16 / 16 | 0 / 0 |
+| 35 | 1.390 | 1.136 | 16 / 16 | 0 / 15 |
+| 36 | 1.440 | 1.000 | 16 / 0 | 0 / 12 |
+| 37 | 1.440 | 936 | 16 / 0 | 0 / 12 |
+| 38 | 1.408 | 984 | 16 / 0 | 0 / 4 |
+| Totali | 9.291 | 7.669 | 112 / 64 | 1 / 44 |
+
+Il bisogno medio per persona e per giorno è 9.291 / 112 = 83,0 nel riferimento e 7.669 / 112 = 68,5 con l’invio, arrotondando solo a video. Al giorno 35, quando arrivano gli aiuti, il bisogno totale è già più basso e 15 persone del gruppo hanno un ospitante. Tutte e 16 superano ancora 68. Solo dal giorno 36 nessuna supera più la soglia nella copia con soccorsi. Nessuno rientra durante la settimana. Il confronto non separa l’azione delle scorte, del sostegno locale e degli altri meccanismi della simulazione e non misura il costo per gli ospitanti.
+
+### Quando rientri e sfollati finali si sovrappongono
+
+A Los Verado, con lo stesso scenario e seme al giorno 56, il gruppo comprende 18 persone. Senza nuovi ordini, al giorno 63 si contano 10 persone rientrate almeno una volta e 11 sfollate alla fine. Le 8 mai rientrate sono ancora sfollate. Altre 3 sono rientrate e poi ripartite. Per questo la somma delle ultime due righe relative alle persone può superare la dimensione iniziale del gruppo.
+
+### Relief for displaced people
+
+In the Hosting scenario, seed 1994, 15 of the 16 displaced people at Santa Helena have a host on day 31. Both projections follow all 16 through days 32–38, wherever they go. Across 112 person-days, total need is 9,291 without a new order and 7,669 with relief. On day 35, when aid arrives, all 16 still exceed 68 even though 15 now have a host. From day 36 onward no member exceeds 68 in the relief branch. This example does not isolate a single mechanism or measure the hosts’ burden. In Los Verado on day 56, the group of 18 includes ten people who return home during the following week without new orders. Eleven are displaced at the end, including three who returned and left again.

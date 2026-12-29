@@ -31,6 +31,7 @@ struct Config {
     int households = 0; // 0 disattivato, 1 osservazione, 2 influenza sui rientri
     bool provenance = false; // Provenienza, solo con legami personali
     bool mutual = false; // Mutuo aiuto
+    bool hosting = false; // ospitalità volontaria, solo laboratorio con nuclei
     bool shifts = false; // turni di assistenza, solo laboratorio con legami
 };
 struct District {
@@ -68,6 +69,7 @@ struct Person {
     int householdBias = 0;  // segnale potenziale di ieri, da -8 a +8 punti percentuali
     int returnBias = 0;                // correzione della probabilità di rientro, da -10 a +10
     int aidPartner = -1, aidDelta = 0, aidBefore = 0, aidGiven = 0, aidReceived = 0;
+    int hostPartner = -1, hostDays = 0, hostDelta = 0, hostRest = 0, hostTotal = 0;
     int shiftFrom = -1, shiftDay = 0, shiftCount = 0;
 };
 struct Agent {
@@ -115,15 +117,31 @@ struct WorkSummary {
     int foodTerm = 0, healthTerm = 0, rumorTerm = 0, tensionTerm = 0;
     bool operator==(const WorkSummary &) const = default;
 };
+struct HostingBranch {
+    bool available = false;
+    int cost = 0, needSum = 0, highNeedDays = 0, hostedDays = 0, returned = 0, finalDisplaced = 0;
+    bool operator==(const HostingBranch &) const = default;
+};
+struct HostingOutlook {
+    bool available = false;
+    int days = 0, members = 0;
+    std::array<HostingBranch, 2> branches{}; // nessun nuovo ordine, un invio di soccorsi
+    bool operator==(const HostingOutlook &) const = default;
+};
 struct ResponseBranch {
     bool available = false;
     int cost = 0, tensionSum = 0, services = 0, displaced = 0, trust = 0, transitions = 0;
     bool operator==(const ResponseBranch &) const = default;
 };
+struct DisplacementFlow {
+    int initial = 0, arrivals = 0, transfersIn = 0, returns = 0, transfersOut = 0, unique = 0;
+    bool operator==(const DisplacementFlow &) const = default;
+};
 struct ResponseOutlook {
     bool available = false;
     int days = 0;
     std::array<ResponseBranch, 3> branches{}; // nessun nuovo ordine, mediazione, soccorsi
+    std::array<DisplacementFlow, 3> flows{}; // stessi rami, dalla chiusura attuale fino all’ultima
     bool operator==(const ResponseOutlook &) const = default;
 };
 struct Handover {
@@ -218,6 +236,7 @@ struct World {
     UnitForecast forecastUnit(int id) const; // solo laboratorio, copia indipendente
     std::array<ServiceWindow, 26> serviceOutlook() const; // solo laboratorio, una copia per tutti
     WorkSummary workSummary(int district) const; // chiusura locale, dal secondo giorno di laboratorio
+    HostingOutlook hostingOutlook(int district) const; // gruppo degli sfollati presenti oggi
     ResponseOutlook responseOutlook(int district) const; // prossime sette chiusure su copie del laboratorio
     std::vector<Handover> handovers() const; // dal più recente, solo nella cronologia del laboratorio
     GovernmentOutlook governmentOutlook() const; // decisione di domani su copia, solo laboratorio
@@ -240,6 +259,7 @@ struct World {
     std::vector<Effect> pending;
 
   private:
+    bool validHosting() const;
     bool validAid() const;
     bool validHouseholds() const;
     int random(int n);

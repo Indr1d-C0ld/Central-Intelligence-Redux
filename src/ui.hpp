@@ -66,11 +66,22 @@ struct UI : Pixels {
     void forecastPanel();
     // Gli indici del pannello non modificano il distretto sulla carta.
     int workOrigin = -1, workDist = 0;
-    bool showResponse = false;
+    bool showHosting = false, showHostRelief = false;
+    ci::HostingOutlook hostRelief;
+    void hostReliefPanel();
+    int hostDist = 0, hostPage = 0;
+    std::array<std::vector<int>, 26> hosts;
+    std::array<int, 26> resting{};
+    int islandGuests = 0, islandRest = 0;
+    void readHosting();
+    void browseHosting(int step);
+    void hostingPanel();
+    bool showResponse = false, showFlows = false;
     int responseDist = 0;
     ci::ResponseOutlook response;
     void readResponse(int district);
     void responsePanel();
+    void flowsPanel();
     void prepareResponse(int branch);
     bool showHandovers = false;
     int handoverIndex = 0;
@@ -136,7 +147,8 @@ struct UI : Pixels {
         offset = 0;
         speed = 0;
         subject = -1;
-        showResponse = showHandovers = showGovernment = false;
+        showHostRelief = showHosting = false;
+        showFlows = showResponse = showHandovers = showGovernment = false;
         showRelief = showShifts = showWorkforce = false;
         workOrigin = -1;
         showRequests = false;

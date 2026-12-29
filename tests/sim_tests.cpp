@@ -133,6 +133,256 @@ void checkSeparation(const fs::path &dir) {
     verify(s);
     assert(s.days == 3650 && longRun.day == 3651);
 }
+void checkHostingOutlook(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    assert(readConfig("scenari/ospitalita.cfg", cfg, err));
+    World w(cfg);
+    assert(World().hostingOutlook(0) == HostingOutlook{});
+    auto disabled = cfg;
+    disabled.hosting = false;
+    assert(World(disabled).hostingOutlook(0) == HostingOutlook{});
+    assert(w.hostingOutlook(-1) == HostingOutlook{} && w.hostingOutlook(26) == HostingOutlook{});
+    assert((w.hostingOutlook(0) == HostingOutlook{true, 7, 0, {}}));
+    w.advance(30);
+    const auto path = (dir / "hosting-outlook").string();
+    assert(w.save(path));
+    const auto before = read(path);
+    auto result = w.hostingOutlook(0);
+    assert(result.available && result.days == 7 && result.members == 16);
+    assert((result.branches[0] == HostingBranch{true, 0, 9291, 112, 1, 0, 16}));
+    assert((result.branches[1] == HostingBranch{true, 9, 7669, 64, 44, 0, 16}));
+    assert(w.save(path) && read(path) == before);
+    World other;
+    other.setEnglish(!w.english);
+    assert(other.load(path) && other.hostingOutlook(0) == result);
+
+    // L'ordine pendente sullo stesso centro deve essere già nel ramo base.
+    assert(other.order(2, 3, 0));
+    auto pending = other.hostingOutlook(0);
+    auto expected = result.branches[1];
+    expected.cost = 0;
+    assert(pending.branches[0] == expected);
+    assert((pending.branches[1] == HostingBranch{false, 9}));
+    other = w;
+    other.budget = 8;
+    assert((other.hostingOutlook(0).branches[1] == HostingBranch{false, 9}));
+    other = w;
+    other.day = 999999;
+    auto last = other.hostingOutlook(0);
+    assert(last.days == 1 && last.members == 16 && last.branches[1].available);
+    last.branches[1].cost = 0;
+    assert(last.branches[1] == last.branches[0]);
+    other.day = 1000000;
+    assert(other.hostingOutlook(0) == HostingOutlook{});
+    other.day = 0;
+    assert(other.hostingOutlook(0) == HostingOutlook{});
+
+    // Verifica da partite reali. Il gruppo si sceglie una volta, poi si
+    // ritrova ogni persona ovunque si trovi, anche se ha terminato l'episodio.
+    bool atThreshold = false, returned = false, departedAgain = false;
+    for (int day : {31, 56, 60, 74}) {
+        w.advance(day - w.day);
+        for (int d = 0; d < 26; ++d) {
+            auto forecast = w.hostingOutlook(d);
+            std::vector<int> ids;
+            for (int i = 0; i < int(w.people.size()); ++i)
+                if (w.people[i].district == d && w.people[i].displacedDays)
+                    ids.push_back(i);
+            assert(forecast.members == int(ids.size()));
+            if (ids.empty()) {
+                assert(!forecast.branches[0].available && !forecast.branches[1].available);
+                continue;
+            }
+            World copy = w;
+            HostingBranch actual{true};
+            std::vector<bool> home(w.people.size());
+            for (int j = 0; j < 7; ++j) {
+                copy.advance();
+                for (int i : ids) {
+                    const auto &p = copy.people[i];
+                    actual.needSum += p.need;
+                    actual.highNeedDays += p.need >= 69;
+                    atThreshold |= p.need == 68;
+                    actual.hostedDays += p.hostPartner >= 0 && p.displacedDays > 0;
+                    if (!p.displacedDays)
+                        home[i] = true;
+                }
+            }
+            for (int i : ids) {
+                const auto &p = copy.people[i];
+                actual.returned += home[i];
+                actual.finalDisplaced += p.displacedDays > 0;
+                returned |= home[i];
+                departedAgain |= home[i] && p.displacedDays > 0;
+            }
+            assert(actual == forecast.branches[0]);
+        }
+    }
+    assert(atThreshold && returned && departedAgain);
+}
+void checkHosting(const fs::path &dir) {
+    Config c;
+    std::string err;
+    assert(readConfig("scenari/ospitalita.cfg", c, err) && c.hosting && c.households == 2);
+    for (auto key : {"sandbox", "contacts", "households", "hosting"}) {
+        const auto bad = (dir / "hosting.cfg").string();
+        std::ofstream(bad) << key << "=" << (std::string(key) == "hosting" ? 2 : 0)
+                           << (std::string(key) == "hosting" ? "\n" : "\nhosting=1\n");
+        assert(!readConfig(bad, c, err) && c.hosting);
+    }
+    const auto a = (dir / "host-a").string(), b = (dir / "host-b").string();
+    for (bool combined : {false, true}) {
+        c.mutual = c.shifts = c.provenance = c.coordination = combined;
+        c.households = combined ? 1 : 2;
+        World w(c);
+        assert(w.save(a) && read(a).starts_with("SAO_11 "));
+        for (int day = 2; day <= 31; ++day) {
+            World before = w;
+            w.advance();
+            int balance = 0;
+            std::vector<bool> used(w.people.size());
+            for (int i = 0; i < int(w.people.size()); ++i) {
+                const auto &p = w.people[i], &old = before.people[i];
+                assert(p.hostTotal == old.hostTotal + (p.hostPartner >= 0));
+                if (old.hostRest > 1)
+                    assert(p.hostRest == old.hostRest - 1 && p.hostDays == 0);
+                if (old.hostDays == 3 || (old.hostDays && !p.hostDays))
+                    assert(p.hostRest == 2 && p.hostPartner == -1);
+                if (p.hostPartner < 0)
+                    continue;
+                assert(p.hostDays == old.hostDays + 1 && p.hostDays <= 3);
+                assert(!old.hostDays || p.hostPartner == old.hostPartner);
+                const auto &q = w.people.at(p.hostPartner);
+                assert(q.hostPartner == i && q.hostDelta == -p.hostDelta && p.district == q.district);
+                int need = (combined ? p.aidBefore : p.need) - p.hostDelta;
+                if (p.hostDelta == 2) {
+                    assert(p.home == p.district && !p.displacedDays && need <= 55);
+                    assert(!used.at(p.household));
+                    used[p.household] = true;
+                } else
+                    assert(p.hostDelta == -2 && p.displacedDays && need >= 45);
+                balance += p.hostDelta;
+            }
+            assert(balance == 0);
+        }
+        assert(w.save(a));
+        int id = -1, active = 0, rest = 0, total = 0, local = 0;
+        for (int i = 0; i < int(w.people.size()); ++i) {
+            const auto &p = w.people[i];
+            rest += p.hostRest > 0;
+            total += p.hostTotal;
+            if (p.hostDelta == 2) {
+                ++active;
+                local += p.district == 0;
+                id = i;
+            }
+        }
+        if (!combined)
+            assert(active == 219 && local == 15 && total == 4996 && rest == 162);
+        assert(id >= 0);
+        World bad = w;
+        bad.people[id].hostPartner = id;
+        assert(!bad.save(a));
+        bad = w;
+        bad.people[id].hostRest = 1;
+        assert(!bad.save(a));
+        bad = w;
+        ++bad.people[id].hostTotal;
+        assert(!bad.save(a));
+        World resumed;
+        resumed.setEnglish(!w.english);
+        assert(resumed.load(a) && resumed.config.hosting);
+        resumed.setEnglish(w.english);
+        assert(resumed.save(b) && read(a) == read(b));
+        w.advance(60);
+        resumed.advance(60);
+        assert(w.save(a) && resumed.save(b) && read(a) == read(b));
+    }
+}
+void checkFlows() {
+    Config cfg;
+    std::string err;
+    assert(readConfig("scenari/turni.cfg", cfg, err));
+    cfg.seed = 37030;
+    World start(cfg);
+    start.advance(38);
+    constexpr int d = 3;
+    assert(start.day == 39 && start.districts[d].name == "Morelos");
+    auto report = start.responseOutlook(d);
+    assert((report.flows[0] == DisplacementFlow{8, 0, 0, 0, 0, 8}));
+    assert((report.flows[1] == DisplacementFlow{8, 16, 0, 0, 0, 24}));
+    assert(report.flows[1] == report.flows[2]);
+    std::vector<int> mediated;
+    for (int i = 0; i < 3; ++i) {
+        World trial = start;
+        if (i)
+            assert(trial.order(i == 1 ? 0 : 2, i == 1 ? 5 : 3, d));
+        trial.advance(7);
+        std::array<int, 26> origins{};
+        // Controllo indipendente tramite gli episodi registrati nel diario.
+        std::vector<int> ids;
+        for (int id = 0; id < int(trial.people.size()); ++id) {
+            const auto &p = trial.people[id];
+            for (const auto &e : p.evacuations)
+                if (e.shelter == d && e.departed > start.day) {
+                    assert(e.departed == 41 && !e.returned);
+                    ++origins.at(e.origin);
+                    ids.push_back(id);
+                }
+        }
+        if (i == 1)
+            mediated = ids;
+        if (i == 2)
+            assert(ids == mediated);
+        assert(origins[10] == (i ? 8 : 0) && origins[22] == (i ? 4 : 0));
+        assert(origins[7] == (i ? 3 : 0) && origins[20] == (i ? 1 : 0));
+        assert(std::accumulate(origins.begin(), origins.end(), 0) == report.flows[i].arrivals);
+        assert(report.branches[i].displaced == (i ? 24 : 8));
+    }
+    start.budget = 0;
+    for (int i : {1, 2})
+        assert(start.responseOutlook(d).flows[i] == DisplacementFlow{});
+
+    // Stesso riferimento senza ordini in tutti i centri. Gli spostamenti
+    // tra rifugi si compensano e non modificano il totale dell'isola.
+    cfg.seed = 1994;
+    World w(cfg);
+    w.advance(56);
+    auto final = w;
+    final.advance(7);
+    int in = 0, out = 0, arrivals = 0, returns = 0;
+    for (int district = 0; district < 26; ++district) {
+        auto fore = w.responseOutlook(district);
+        for (int i = 0; i < 3; ++i) {
+            const auto &f = fore.flows[i];
+            assert(fore.branches[i].available && f.initial == w.districts[district].displaced);
+            const int end = fore.branches[i].displaced;
+            assert(f.initial + f.arrivals + f.transfersIn - f.returns - f.transfersOut == end);
+            assert(f.unique >= std::max(f.initial, end) && f.unique <= f.initial + f.arrivals + f.transfersIn);
+        }
+        auto f = fore.flows[0];
+        arrivals += f.arrivals;
+        returns += f.returns;
+        in += f.transfersIn;
+        out += f.transfersOut;
+        int distinct = 0;
+        for (const auto &p : final.people)
+            distinct += std::any_of(p.evacuations.begin(), p.evacuations.end(), [&](const Evacuation &e) {
+                return e.shelter == district && (!e.returned || e.returned > w.day);
+            });
+        assert(f.unique == distinct);
+    }
+    assert(in == out && w.stats().displaced + arrivals - returns == final.stats().displaced);
+    // Los Verado, due persone già contate ricominciano un episodio.
+    World repeat(cfg);
+    repeat.advance(55);
+    auto again = repeat.responseOutlook(9);
+    assert((again.flows[0] == DisplacementFlow{19, 6, 0, 11, 0, 23}));
+    assert(again.branches[0].displaced == 14);
+    repeat.day = 999999;
+    assert(repeat.responseOutlook(9).days == 1);
+}
 void checkResponse(const fs::path &dir) {
     Config cfg;
     std::string err;
@@ -2175,6 +2425,9 @@ int main(int argc, char **argv) {
     checkGovernment(dir);
     checkHandovers(dir);
     checkResponse(dir);
+    checkFlows();
+    checkHosting(dir);
+    checkHostingOutlook(dir);
     checkSeparation(dir);
     checkContacts(dir);
     checkHouseholds(dir);

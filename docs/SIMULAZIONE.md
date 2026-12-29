@@ -1,4 +1,4 @@
-# Modello nativo SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9 e SAO_10
+# Modello nativo SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10 e SAO_11
 
 Il contratto C++20 è in [sim.hpp](../sim/sim.hpp). Le transizioni si trovano in [sim.cpp](../sim/sim.cpp), il formato di persistenza e l'esportazione in [io.cpp](../sim/io.cpp). La libreria non richiede SDL. La tabella di progetto in [DESIGN.md](DESIGN.md) documenta azioni, esiti e bilanciamento.
 
@@ -29,6 +29,7 @@ Duplicare [sao.cfg](../scenari/sao.cfg) oppure [crisi.cfg](../scenari/crisi.cfg)
 | seed | 0–4294967295 | 1994 | Inizializzazione della popolazione, degli shock e degli ordini |
 | sandbox | 0–1 | 0 | 1 attiva il laboratorio senza scadenza |
 | contacts | 0–1 | 0 | Attiva i legami personali solo se sandbox vale 1 |
+| hosting | 0–1 | 0 | Ospitalità. Richiede sandbox=1, contacts=1 e households=1 oppure 2 |
 | shifts | 0–1 | 0 | Turni di assistenza. Richiede sandbox=1 e contacts=1 |
 | mutual | 0–1 | 0 | Mutuo aiuto. Richiede sandbox=1 e contacts=1 |
 | provenance | 0–1 | 0 | Memoria del luogo di scambio. Richiede sandbox=1 e contacts=1 |
@@ -134,7 +135,7 @@ L'aggregazione alternativa si ispira ai riscontri del codice DOS. Le sedi indivi
 
 ## Archivi e localizzazione
 
-Con Turni si salva in SAO_10. Senza Turni, Mutuo aiuto usa SAO_9. I formati seguenti si applicano quando entrambe le opzioni sono spente. La campagna e il laboratorio classico continuano a scrivere SAO_3. Senza Presidi né Provenienza, con legami attivi e nuclei disattivati il laboratorio scrive SAO_5, anche senza episodi. Con i nuclei senza Presidi né Provenienza scrive SAO_6. Provenienza usa sempre SAO_8. Legge anche SAO_4. La versione identifica la variante. Dopo gli effetti pendenti la sezione comune a SAO_4 e SAO_5 contiene il numero atteso di persone e il numero di contatti per persona, fissato a due. Seguono le due correzioni individuali e i valori dei contatti. Il caricatore controlla dimensioni, indici, domicilio e lavoro condivisi, assenza di collegamenti a se stessi e duplicati, date e intervalli. Eventuali errori lasciano intatta la partita. È possibile riprendere anche senza il file esterno dello scenario. Le versioni del programma precedenti alla variante non leggono SAO_4.
+Ospitalità ha precedenza su tutte le opzioni e usa SAO_11. In sua assenza Turni usa SAO_10. Senza entrambi, Mutuo aiuto usa SAO_9. I formati seguenti si applicano quando le tre opzioni sono spente. La campagna e il laboratorio classico continuano a scrivere SAO_3. Senza Presidi né Provenienza, con legami attivi e nuclei disattivati il laboratorio scrive SAO_5, anche senza episodi. Con i nuclei senza Presidi né Provenienza scrive SAO_6. Provenienza usa sempre SAO_8. Legge anche SAO_4. La versione identifica la variante. Dopo gli effetti pendenti la sezione comune a SAO_4 e SAO_5 contiene il numero atteso di persone e il numero di contatti per persona, fissato a due. Seguono le due correzioni individuali e i valori dei contatti. Il caricatore controlla dimensioni, indici, domicilio e lavoro condivisi, assenza di collegamenti a se stessi e duplicati, date e intervalli. Eventuali errori lasciano intatta la partita. È possibile riprendere anche senza il file esterno dello scenario. Le versioni del programma precedenti alla variante non leggono SAO_4.
 
 SAO_5 aggiunge dopo l'intera rete il giorno `journalStart` di copertura continua, 1 per una partita nuova. Nell'ordine delle persone seguono una riga `earlierEvacuations numero` e da zero a quattro righe `departed origin shelter returned`. Il flag vale 1 solo quando una quinta partenza ha sostituito un episodio. Gli indici dei distretti vanno da 0 a 25. Una fuga parte da un centro collegato al rifugio e il rifugio deve differire da casa. La durata è `returned - departed`, oppure `giorno attuale + 1 - departed` per l'ultimo episodio ancora aperto con `returned = 0`.
 
@@ -572,7 +573,7 @@ Dopo 36 avanzamenti senza ordini a Marsala premere **I**, poi **Lavoro locale** 
 
 ### Archivi SAO_10
 
-Solo con Turni attivi, dopo le 26 righe locali compare `1 mutual provenance coordination 1 households`. Seguono le sezioni delle varianti attive. In fondo si salvano per ogni persona `shiftFrom shiftDay shiftCount`. All'inizio valgono −1, 0 e 0. Nei giorni senza turno il primo torna a −1 mentre gli altri conservano giorno dell'ultimo turno e conteggio cumulativo.
+Con Turni attivi e Ospitalità spenta, dopo le 26 righe locali compare `1 mutual provenance coordination 1 households`. Seguono le sezioni delle varianti attive. In fondo si salvano per ogni persona `shiftFrom shiftDay shiftCount`. All'inizio valgono −1, 0 e 0. Nei giorni senza turno il primo torna a −1 mentre gli altri conservano giorno dell'ultimo turno e conteggio cumulativo.
 
 Al caricamento si controllano ruolo, date, conteggi, attività, coincidenza della sede cedente con il lavoro, collegamento con la destinazione, uso unico dei due centri, presenza di sfollati e limiti dei conteggi di personale. La memoria non conserva tutti i turni passati né i servizi esatti prima della chiusura. I formati precedenti rimangono invariati a opzione spenta. Le vecchie versioni non leggono SAO_10.
 
@@ -664,3 +665,99 @@ Al giorno 44 da Santa Helena premere D → Risposta → Centro più teso. Dossie
 La durata è il minore tra sette giorni e i giorni rimanenti fino al milionesimo. La tensione si somma in punti-giorno per ogni chiusura successiva, escludendo oggi. Un giorno a 80 seguito da uno a 70 contribuisce 150. Servizi e sfollati presenti riguardano il distretto alla fine della finestra. Fiducia del rivale e variazione del contatore cumulato dei cambi riguardano l'isola. La proiezione si arresta anche con un incarico ancora in corso. Il costo resta impegnato.
 
 [checkResponse](../tests/sim_tests.cpp) confronta ordini reali su copie nei 26 centri, costi, missioni pendenti, un insuccesso, mancanza di fondi, ultimo giorno utile, ricarica bilingue e identità del salvataggio prima e dopo la lettura.
+
+## Movimenti degli sfollati
+
+Per ripetere il [caso Morelos](DESIGN.md#movimenti-degli-sfollati) avviare dalla radice e avanzare di 38 giorni senza ordini.
+
+```sh
+./build/cintel --scenario scenari/turni.cfg --seed 37030 --place 0
+```
+
+Al giorno 39 premere D → Risposta → Centro più teso → Movimenti. Risposta o Esc riapre il confronto sullo stesso centro. Per Los Verado usare il seme 1994, `--place 9` e 55 avanzamenti. Aprire Movimenti direttamente da Risposta, mantenendo il distretto iniziale.
+
+[World::responseOutlook](../sim/sim.cpp) accompagna ogni ramo disponibile con un elemento di `flows`. Su ogni copia registra per indice di persona il distretto di rifugio alla chiusura precedente, oppure −1 se `displacedDays` è zero. Confronta le chiusure successive di una finestra di sette giorni, più breve a fine calendario. In un ramo indisponibile i campi restano a zero e non costituiscono osservazioni.
+
+| Campo | Chiusura precedente | Nuova chiusura |
+|---|---|---|
+| `arrivals` | Non sfollato, ovunque | Sfollato qui |
+| `transfersIn` | Sfollato altrove | Sfollato qui |
+| `returns` | Sfollato qui | Non più sfollato |
+| `transfersOut` | Sfollato qui | Sfollato altrove |
+
+Il valore finale `branches[i].displaced` è uguale a `initial + arrivals + transfersIn − returns − transfersOut`. Il conteggio `unique` include le presenze alla chiusura iniziale. Ogni identità conta una volta anche se ricompare. Le transizioni non dipendono dal diario degli episodi, che può essere assente o limitato agli ultimi quattro. Un movimento che si concludesse fra due osservazioni senza modificare lo stato alle chiusure sarebbe invisibile.
+
+Le regole civili attuali consentono a chi è già sfollato di restare nel rifugio o rientrare a casa. Perciò i trasferimenti diretti tra rifugi sono zero. Se presenti, sul totale dell’isola le entrate e le uscite per trasferimento si compenserebbero a parità di traiettoria. Sommare centri con ordini diversi mescolerebbe alternative incompatibili. [checkFlows](../tests/sim_tests.cpp) controlla il bilancio sul ramo senza ordini nei 26 centri, le persone distinte, gli episodi ripetuti e l’identità dei 16 ingressi a Morelos.
+
+### Movements of displaced people
+
+Advance 38 days without orders using the command above. Open D → Response → Highest tension → Movements. Response or Esc returns to the same district. The initial close and up to seven further daily closes determine distinct people. New episodes start from an undisplaced state, returns end displacement and transfers change shelters while displacement continues. Current rules only allow staying or returning once displaced, so direct transfers are zero. The initial count plus new episodes and transfers in minus returns and transfers out matches the final local count. Any movement entirely between closes would be unobserved. Unavailable branches carry no measurements.
+
+## Ospitalità
+
+[ospitalita.cfg](../scenari/ospitalita.cfg) aggiunge solo `hosting=1` a [nuclei.cfg](../scenari/nuclei.cfg). Il valore predefinito è 0. Per attivarlo occorrono laboratorio, legami e nuclei in Osserva o Influenza. Il comando per il [caso di Santa Helena](DESIGN.md#ospitalità) dalla radice è il seguente.
+
+```sh
+./build/cintel --scenario scenari/ospitalita.cfg --seed 1994 --place 0
+```
+
+Dopo 30 avanzamenti senza ordini premere D → Ospitalità → Più ospiti. Le frecce orizzontali scorrono i centri con coppie attive. Le verticali cambiano pagina, sei coppie per pagina. Dossier o Esc ritorna al Dossier. Il riposo conta le persone presenti nel centro selezionato, anche se il soggiorno è terminato altrove.
+
+### Assegnazioni e riposo
+
+La fase [hosting](../sim/sim.cpp) segue gli spostamenti e l'aggiornamento dei bisogni. Precede Mutuo aiuto, che legge il bisogno già modificato in `aidBefore`. Sono esclusi i due vertici, le unità e il ruolo 3. Nessun nuovo tiro casuale. La fase gira anche nelle copie usate dalle previsioni.
+
+1. Decrementare i riposi preesistenti. Rinnovare prima le coppie rimaste idonee nello stesso centro, con durata precedente inferiore a tre giorni.
+2. Chi ospita deve essere nel proprio centro di domicilio, appartenere a un nucleo, avere bisogno ≤55 e non essere sfollato. Chi viene accolto deve risultare sfollato nel centro con bisogno ≥45. Un rientro, il venir meno di un requisito o il raggiungimento del limite chiudono il soggiorno. I due partecipanti hanno riposo 2 alla prima chiusura senza coppia, 1 alla seguente, poi 0. Per esempio dopo un soggiorno nei giorni 2–4 riposano nei giorni 5 e 6 e tornano disponibili al 7.
+3. Per le nuove assegnazioni considerare soltanto persone libere e senza riposo. Fra gli ospitanti prevale il bisogno minore, fra gli ospiti il maggiore. A parità prevale l'indice minore. L'ordine vale anche per scegliere il rappresentante di ciascun nucleo. Ogni nucleo può offrire un posto. Le coppie già rinnovate non partecipano di nuovo.
+4. Ad ogni chiusura attiva registrare +2 sul bisogno dell'ospitante e −2 su quello dell'ospite. L'ospitalità non termina lo sfollamento. L'eventuale scambio di Mutuo aiuto nella stessa giornata è distinto. L'assenza di coppie attive non implica che tutti stiano riposando.
+
+### Archivi SAO_11
+
+Solo con Ospitalità attiva la riga delle opzioni dopo i 26 centri è `1 shifts mutual provenance coordination 1 households`. Le sezioni delle altre opzioni attive rimangono nel loro ordine. In coda [io.cpp](../sim/io.cpp) conserva per ogni persona cinque interi.
+
+| Campo | Valore |
+|---|---|
+| hostPartner | Indice reciproco nella popolazione, −1 se assente |
+| hostDays | Durata corrente 1–3, zero fuori dal soggiorno |
+| hostDelta | +2 per chi offre il posto, −2 per chi lo occupa, altrimenti 0 |
+| hostRest | Chiusure di riposo residue, inclusa l'attuale, 0–2 |
+| hostTotal | Giornate individuali accumulate in entrambi i ruoli |
+
+Salvataggio e caricamento verificano reciprocità e durata, segni opposti, idoneità, posizione, uso singolo del nucleo, limiti temporali e parità del totale personale sommato sull'isola. Il controllo recupera il bisogno precedente allo scambio da `aidBefore` quando è attivo Mutuo aiuto, altrimenti dal bisogno finale. Lo storico non contiene l'elenco completo dei soggiorni passati e non permette di ricostruirli tutti. [checkHosting](../tests/sim_tests.cpp) prova i due tipi di nuclei, la variante combinata con le altre opzioni, il cambio di lingua e la ripresa al giorno 31 fino al 91. Le partite precedenti mantengono Ospitalità disattivata.
+
+### Hosting
+
+The sandbox option requires personal ties and households in Observe or Influence mode. After movement and before Mutual aid, eligible existing pairs continue for at most three days. A household may offer one place through a civilian at home with need ≤55 who is not displaced. Eligible displaced guests have need ≥45. New pairs match the lowest host need to the highest guest need in the district, breaking ties by lower index. Both rest for two daily closes after a stay. Hosting alone selects SAO_11 as the save format, including current pairs, need changes, rest and cumulative person-days. Older formats retain their previous rules.
+
+## Soccorsi agli sfollati
+
+Per ripetere l'[esempio di Santa Helena](DESIGN.md#soccorsi-agli-sfollati) dalla radice del progetto avviare il gioco come segue.
+
+```sh
+./build/cintel --scenario scenari/ospitalita.cfg --seed 1994 --place 0
+```
+
+Dopo 30 avanzamenti senza ordini premere D → Ospitalità → Più ospiti → Soccorsi. La selezione è quella di Ospitalità, anche quando si è aperto il Dossier da un centro diverso. Ospitalità o Esc ripristina quel centro e la pagina delle coppie. Prepara soccorsi apre Ordini con agente, incarico e centro preselezionati. Solo Conferma ordine impegna agente e crediti. Per ripetere il secondo esempio usare `--place 9` e 55 avanzamenti senza ordini, poi D → Ospitalità → Soccorsi direttamente a Los Verado.
+
+### Gruppo e finestra
+
+[World::hostingOutlook](../sim/sim.cpp) richiede Ospitalità attiva nel laboratorio, distretto 0–25 e giorno da 1 a 999.999. `members` conta le persone presenti nel centro con `displacedDays > 0` alla chiusura odierna. L'insieme dei loro indici resta fisso. Un centro senza sfollati restituisce una scheda disponibile con zero membri, nessuna simulazione e nessuna possibilità di preparare un ordine da qui.
+
+Ogni alternativa parte da una copia della partita, inclusi generatore casuale e missioni in corso. Nel ramo 0 non si impartisce alcun nuovo ordine. Il ramo 1 usa il normale preventivo e una sola assegnazione di Soccorsi all'agente 2, azione 3. Se l'ordine è vietato si espone il motivo di `offer` nella lingua scelta e si conserva il costo quotato, senza mostrare misure. Un insuccesso durante la missione resta nel confronto con il suo costo. Anche un ordine ancora in corso alla fine della finestra resta nel ramo.
+
+Si misurano le prossime `days = min(7, 1000000 − day)` chiusure, escludendo oggi. Durante il periodo ogni membro contribuisce a ogni chiusura, anche se ha lasciato il centro o è rientrato. Il denominatore indipendente dall'esito è `members × days`.
+
+| Campo | Valore |
+|---|---|
+| needSum | Somma intera del bisogno finale di ogni persona a ogni chiusura, dopo ospitalità ed eventuale mutuo aiuto. Dividere per il denominatore per ottenere la media. |
+| highNeedDays | Giornate-persona con bisogno strettamente superiore a 68. Il valore 68 è escluso. |
+| hostedDays | Giornate-persona da ospite, con `hostDelta < 0`. L’eventuale ruolo di ospitante non conta. |
+| returned | Persone distinte risultate almeno una volta non sfollate alla chiusura. |
+| finalDisplaced | Membri ancora o di nuovo sfollati all'ultima chiusura, in qualsiasi centro. |
+
+Nessuna variazione al formato SAO_11. Il confronto si ricalcola dalla partita caricata. [checkHostingOutlook](../tests/sim_tests.cpp) controlla la ripresa bilingue, l'identità dell'archivio, i rami indisponibili, gli ordini pendenti, il limite del calendario e il computo per identità su tutti i 26 centri in quattro date. Include il valore esatto 68 e rientri seguiti da nuovi episodi.
+
+### Relief for displaced people
+
+Advance 30 days without orders from the command above. Open D → Hosting → Most guests → Relief. The selected Hosting district determines the group, including displaced people without a host. Empty groups have no branches. Both copies retain pending orders. One copy adds a single ordinary relief order if available. The next seven closes, or fewer near the end of the calendar, follow the original group everywhere. Divide total need by members times days. Count need strictly above 68 and hosting as a guest in person-days. Count returned members once per person and final displacement at the last close, even after a return. Prepare relief opens Orders. Only Confirm order spends credits in the live game.
