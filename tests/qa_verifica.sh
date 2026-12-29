@@ -65,7 +65,37 @@ qa/provenienza | tee qa/esiti/provenienza.txt
 "${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_notizie.cpp qa/build/libmodello.a -o qa/notizie
 qa/notizie qa/prove/ci27c | tee qa/esiti/notizie.txt
 cp qa/prove/ci27c/notizie.csv qa/esiti/notizie.csv
+# CI-29C. Ogni anteprima è confrontata con il giorno effettivamente trascorso.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_giornata.cpp qa/build/libmodello.a -o qa/giornata
+qa/giornata qa/prove/ci29c | tee qa/esiti/giornata.txt
+# CI-30C. Controllo giornaliero degli scambi mediante copia a trasferimenti disattivati.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_mutuo.cpp qa/build/libmodello.a -o qa/mutuo
+qa/mutuo qa/prove/ci30c | tee qa/esiti/mutuo.txt
+cp qa/prove/ci30c/mutuo.csv qa/esiti/mutuo.csv
+# CI-31C. Verifica delle richieste su stati chiusi e con ordini reali.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_richieste.cpp qa/build/libmodello.a -o qa/richieste
+qa/richieste qa/prove/ci31c | tee qa/esiti/richieste.txt
+# CI-32C. I due programmi usano lo stesso modello ma registri distinti.
+# Si conserva il CSV della prova solo se le 64 righe coincidono byte per byte.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_solidarieta.cpp qa/build/libmodello.a -o qa/solidarieta
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/sim_solidarieta.cpp qa/build/libmodello.a -o qa/sim_solidarieta
+qa/solidarieta qa/prove/ci32c/qa | tee qa/esiti/solidarieta.txt
+qa/sim_solidarieta qa/prove/ci32c/modello | tee -a qa/esiti/solidarieta.txt
+cmp qa/prove/ci32c/qa/solidarieta.csv qa/prove/ci32c/modello/solidarieta.csv
+cp qa/prove/ci32c/qa/solidarieta.csv qa/esiti/solidarieta.csv
+echo "Mutuo aiuto, confronto indipendente di 32 coppie superato." | tee -a qa/esiti/solidarieta.txt
 export SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy CINTEL_VOLUME=70
+for lingua in it en; do
+    galleria="qa/prove/ci31c/galleria-$lingua"
+    # Una nuova cartella impedisce che una cattura precedente copra un errore.
+    mkdir -p "$galleria"
+    uscita=$(mktemp -d "$galleria/prova.XXXXXX")
+    qa/rilascio/cintel --lang "$lingua" --scenario scenari/mutuo.cfg --data "qa/prove/ci31c/profilo-$lingua" --gallery "$uscita"
+    test "$(find "$uscita" -name '*.bmp' | wc -l)" = 19
+    test -s "$uscita/18-mutuo.bmp"
+    test -s "$uscita/19-richieste.bmp"
+    echo "Mutuo aiuto $lingua, 19 schermate verificate." | tee -a qa/esiti/richieste.txt
+done
 {
     qa/indipendente
     SDL_AUDIO_DRIVER=assenza_test qa/indipendente muto

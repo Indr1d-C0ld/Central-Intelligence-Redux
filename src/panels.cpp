@@ -117,6 +117,14 @@ void UI::people() {
             listeningPanel();
         return;
     }
+    if (showExchange && world.config.mutual) {
+        exchangePanel();
+        return;
+    }
+    if (showRoutine && routine.available) {
+        routinePanel();
+        return;
+    }
     if (showForecast && forecast.available) {
         forecastPanel();
         return;
@@ -208,6 +216,15 @@ void UI::people() {
             forecastPage = 0;
             showForecast = forecast.available;
         }, "forecast", 2);
+    if (world.config.sandbox && subject >= 2 && !p.unit && p.roleId != 3 && world.day < 1000000) {
+        if (world.config.mutual)
+            button(570, 376, 130, 25, t("Mutuo aiuto", "Mutual aid"),
+                   [this] { showExchange = true; }, "exchange", 1);
+        button(world.config.mutual ? 706 : 682, 376, world.config.mutual ? 113 : 137, 25, t("Giornata", "Day plan"), [this] {
+            routine = world.forecastCivil(subject);
+            showRoutine = routine.available;
+        }, "routine", 2);
+    }
     button(
         450, 416,
         hasHousehold()          ? 81
@@ -227,6 +244,171 @@ void UI::people() {
         button(597, 416, 107, 27, t("Legami", "Ties"), [this] { showTies = true; }, "ties", 2);
         button(712, 416, 107, 27, t("Percorsi", "Journeys"), [this] { showJourneys = true; }, "journeys", 1);
     }
+}
+
+// La coppia registrata è l'esito di oggi. Un donatore può avere assistito
+// qualcuno che lo considera un contatto senza averlo fra i propri due nomi.
+void UI::exchangePanel() {
+    const auto &p = world.people.at(subject);
+    const bool ready = world.day > 1, paired = p.aidPartner >= 0;
+    dialog(900, 486, t("MUTUO AIUTO   /   ", "MUTUAL AID   /   ") + p.name +
+                     t("      Giorno ", "      Day ") + to_string(world.day));
+    copy(49, 80, 278, 70, views[p.district]);
+    text(49, 160, name(p.district), gold, 2);
+    right(327, 162, p.displacedDays ? t("In rifugio", "In shelter") : "", cyan, 0);
+    rect(341, 80, 570, 92, 2);
+    const string status =
+        !ready ? t("Primo giorno. Nessuno scambio ancora.", "Day one. No exchanges yet.")
+        : p.aidDelta < 0 ? t("Ha ricevuto aiuto", "Received aid")
+        : p.aidDelta > 0 ? t("Ha dato aiuto", "Gave aid")
+        : p.aidBefore > 68 ? t("Richiesta senza aiuto", "Request unmet")
+        : p.aidBefore > 60 ? t("Fuori dalle soglie di scambio", "Outside the exchange thresholds")
+                           : t("Nessuna donazione oggi", "No donation today");
+    text(355, 93, status, paired ? green : gold, 2);
+    text(355, 120, t("Scambi dalla prima giornata", "Exchanges since day one"), muted);
+    text(355, 145, t("Aiuti dati   ", "Given   ") + to_string(p.aidGiven), ivory);
+    text(624, 145, t("Aiuti ricevuti   ", "Received   ") + to_string(p.aidReceived), ivory);
+
+    rect(49, 189, 862, 24, 1);
+    text(62, 197, t("BISOGNO DOPO GLI SPOSTAMENTI", "NEED AFTER MOVEMENT"), muted, 0);
+    right(596, 197, t("PRIMA", "BEFORE"), muted, 0);
+    right(741, 197, t("VARIAZIONE", "CHANGE"), muted, 0);
+    right(895, 197, t("DOPO", "AFTER"), muted, 0);
+    auto entry = [&](int y, const ci::Person &q) {
+        rect(49, y, 862, 30, 2);
+        text(62, y + 10, q.name, ivory);
+        text(253, y + 10, q.aidDelta < 0 ? t("Ricevente", "Recipient")
+                           : q.aidDelta > 0 ? t("Donatore", "Donor") : "-", cyan);
+        right(596, y + 10, ready ? to_string(q.aidBefore) : "-", ivory);
+        right(741, y + 10, ready ? (q.aidDelta > 0 ? "+" : "") + to_string(q.aidDelta) : "-",
+              q.aidDelta > 0 ? red : q.aidDelta < 0 ? green : muted);
+        right(895, y + 10, ready ? to_string(q.need) : "-", gold);
+    };
+    entry(215, p);
+    if (paired)
+        entry(247, world.people.at(p.aidPartner));
+    else
+        text(62, 258, t("Nessun altro partecipante.", "No other participant."), muted);
+
+    // Per ogni contatto rendiamo espliciti i requisiti osservabili. Non
+    // ricostruiamo un ordine ipotetico in caso di più candidati validi.
+    text(49, 293, t("CONTATTI PERSONALI   /   POSSIBILI DONATORI",
+                    "PERSONAL CONTACTS   /   POTENTIAL DONORS"), cyan, 0);
+    for (int k = 0; k < 2; ++k) {
+        const int id = p.contacts[k].person;
+        if (id < 0)
+            continue;
+        const auto &q = world.people.at(id);
+        const auto y = 309 + 31 * k;
+        rect(49, y, 862, 28, 2);
+        text(62, y + 9, k ? t("Collega", "Co-worker") : t("Vicino", "Neighbour"), muted);
+        text(172, y + 9, q.name);
+        text(367, y + 9, name(q.district), cyan);
+        const string note =
+            !ready ? t("Nessuna rilevazione", "No data yet")
+            : id <= 1 || q.unit || q.roleId == 3 ? t("Ruolo escluso", "Role excluded")
+            : q.district != p.district ? t("Altro distretto", "Different district")
+            : q.aidBefore > 60 ? t("Bisogno sopra 60", "Need above 60")
+            : q.aidPartner == subject ? t("Ha dato aiuto qui", "Gave aid here")
+            : q.aidDelta > 0 ? t("Ha aiutato un altro civile", "Helped another civilian")
+                             : t("Idoneo, nessuno scambio", "Eligible, no exchange");
+        right(895, y + 9, note, q.aidPartner == subject && q.aidDelta > 0 ? green : ivory);
+    }
+    text(49, 385, t("Bisogno sopra 68 per ricevere. Fino a 60 per donare, nello stesso distretto.",
+                     "Need above 68 to receive. Donors need 60 or less and must be in the same district."));
+    text(49, 407, t("Chi dona aumenta il proprio bisogno di 4 punti. Chi riceve lo riduce di 4.",
+                     "Giving increases need by 4 points. Receiving reduces it by 4."), cyan);
+    button(49, 455, 220, 30, t("Profilo", "Profile"), [this] { showExchange = false; }, "profile", 1);
+    right(911, 465, t("Precedenza al bisogno maggiore. Uno scambio al giorno per persona.",
+                      "Highest need first. One exchange per person per day."), muted);
+}
+
+// I valori si riferiscono all'istante della decisione nella copia di domani.
+// La motivazione usa il primo ramo effettivo, anche se due sedi coincidono.
+void UI::routinePanel() {
+    const auto &p = world.people.at(subject);
+    const auto &f = routine;
+    dialog(900, 486, t("GIORNATA   /   ", "DAY PLAN   /   ") + p.name + "   /   " + p.role);
+    text(49, 80, t("Oggi   G", "Today   D") + to_string(world.day) +
+                     t("      Previsione   G", "      Forecast   D") + to_string(f.day), gold, 2);
+    right(911, 81, t("Simulazione su copia con gli ordini in corso",
+                     "Simulated on a copy with pending orders"), cyan);
+    // Il panorama è quello di arrivo. La partenza è indicata anche per chi resta.
+    copy(49, 105, 278, 70, views[f.destination]);
+    text(49, 185, t("DESTINAZIONE", "DESTINATION"), muted, 0);
+    text(49, 205, name(f.destination), gold, 2);
+    text(49, 238, t("ATTIVITÀ", "ACTIVITY"), muted, 0);
+    text(49, 258, ci::activityName(f.activity, en), green, 2);
+    text(49, 291, t("PARTENZA", "ORIGIN"), muted, 0);
+    text(49, 311, name(f.origin), ivory, 2);
+
+    auto row = [&](int x, int y, const string &label, const string &value) {
+        text(x, y, label, muted);
+        right(x + 240, y, value);
+    };
+    auto yn = [&](bool b) { return b ? t("Sì", "Yes") : string("No"); };
+    rect(341, 105, 268, 230, 2);
+    text(355, 119, t("Alla decisione", "At decision time"), cyan, 2);
+    row(355, 151, t("Bisogno", "Need"), to_string(f.need));
+    row(355, 180, t("Timore", "Fear"), to_string(f.fear));
+    row(355, 209, t("Tiro", "Roll"), to_string(f.roll));
+    row(355, 238, t("Iniziativa", "Drive"), to_string(f.drive));
+    row(355, 267, t("Danni locali", "Local damage"), to_string(f.damage));
+    row(355, 296, t("Coprifuoco", "Curfew"), yn(f.curfew));
+    rect(622, 105, 289, 230, 2);
+    text(636, 119, t("Casa   ", "Home   ") + name(p.home), cyan, 1);
+    row(636, 151, t("Tensione", "Tension"), to_string(f.homeTension));
+    row(636, 180, t("Scorte", "Supplies"), to_string(f.homeSupply));
+    row(636, 209, t("Servizi", "Services"), to_string(f.homeServices));
+    row(636, 238, t("Giorni in rifugio", "Days in shelter"), to_string(f.displacedDays));
+    row(636, 267, t("Aiuto al rientro", "Return aid eligible"), yn(f.returnAid));
+    row(636, 296, t("Correzione rientro", "Return adjustment"),
+        f.displacedDays ? (f.bias >= 0 ? "+" : "") + to_string(f.bias) + " pp" : "-");
+
+    const string reason[] = {
+        t("Rientro ordinario. Condizioni di casa favorevoli e tiro sotto soglia.",
+          "Regular return. Home conditions allow it and the roll is below the threshold."),
+        t("Rientro assistito. Gli aiuti consentono il rientro con questo tiro.",
+          "Assisted return. Aid allows a return with this roll."),
+        t("Resta in rifugio. Mancano i requisiti sia per il rientro ordinario sia per quello assistito.",
+          "Stays in shelter. Neither regular nor assisted return is available."),
+        t("Resta in rifugio. Il tiro non è inferiore alla soglia di rientro disponibile.",
+          "Stays in shelter. The roll is at or above the available return threshold."),
+        t("Cerca riparo. Un distretto vicino offre un rifugio idoneo.",
+          "Seeks shelter. A neighbouring district offers a suitable refuge."),
+        t("Cerca riparo. Nessuna meta idonea, cerca viveri sul posto.",
+          "Seeks shelter. No suitable destination, so looks for food locally."),
+        t("Incarico di ruolo. Il tiro seleziona il domicilio o una visita a un vicino.",
+          "Role assignment. The roll selects the home district or a visit to a neighbour."),
+        t("Coprifuoco alla partenza. Il ruolo impone di stare a casa.",
+          "Curfew at origin. This role must stay home."),
+        t("Sciopero alla partenza. Il ruolo partecipa alla protesta.",
+          "Strike at origin. This role joins the protest."),
+        t("Cerca viveri. Bisogno sopra 68 e tiro sotto 55.",
+          "Seeks food. Need above 68 and roll below 55."),
+        t("Riposo settimanale. Ogni settimo giorno la routine prevede di stare a casa.",
+          "Weekly rest. Every seventh day the routine calls for staying home."),
+        t("Routine domestica. Con un tiro sotto 16 la destinazione è casa.",
+          "Home routine. A roll below 16 selects home."),
+        t("Giornata lavorativa. Il luogo di lavoro può coincidere con il domicilio.",
+          "Work day. The workplace may be in the home district.")};
+    rect(49, 348, 862, 83, 1);
+    text(63, 360, t("PRIMA CONDIZIONE DECISIVA", "FIRST DECISIVE CONDITION"), gold, 0);
+    right(895, 360, t("Sciopero alla partenza   ", "Strike at origin   ") + yn(f.strike), muted, 0);
+    text(63, 381, reason[f.reason], ivory);
+    // La soglia numerica si applica solo se il tipo di rientro è accessibile.
+    const bool ordinary = f.homeTension < 55 && f.homeSupply > 30 && f.homeServices > 35;
+    const string detail = f.displacedDays
+        ? t("Rientro ordinario   ", "Regular return   ") +
+          (ordinary ? t("tiro < ", "roll < ") + to_string(25 + f.bias) : t("non disponibile", "unavailable")) +
+          t("      Assistito   ", "      Assisted   ") +
+          (f.returnAid ? t("tiro < ", "roll < ") + to_string(38 + f.bias) : t("non disponibile", "unavailable"))
+        : t("Soglia di fuga   tiro < ", "Shelter threshold   roll < ") + to_string(f.drive / 5) +
+          t("      Bisogno + timore > 110 oppure danni > 55", "      Need + fear > 110 or damage > 55");
+    text(63, 406, detail, cyan);
+    button(49, 455, 220, 30, t("Profilo", "Profile"), [this] { showRoutine = false; }, "profile", 1);
+    right(911, 465, t("Nuovi ordini possono cambiare la previsione.",
+                      "New orders may change the forecast."), muted);
 }
 
 // I punteggi sono quelli letti durante la decisione sulla copia.
@@ -853,7 +1035,7 @@ void UI::setupForm() {
         [this] {
             setup.sandbox = false;
             setup.coordination = false;
-            setup.contacts = setup.provenance = false;
+            setup.contacts = setup.provenance = setup.mutual = false;
             setup.households = 0;
         },
         "campaign", setup.sandbox ? 0 : 1);
@@ -862,7 +1044,12 @@ void UI::setupForm() {
         "sandbox", setup.sandbox ? 1 : 0);
     paragraph(
         117, 148, 705,
-        setup.sandbox && setup.contacts
+        setup.sandbox && setup.contacts && setup.mutual
+            ? t("Mutuo aiuto tra contatti civili nello stesso distretto. Dopo gli spostamenti,\n"
+                "chi dona aumenta il proprio bisogno di 4 punti e chi riceve lo riduce di 4.",
+                "Civilian contacts in the same district can help each other after moving.\n"
+                "Giving increases need by 4 points. Receiving reduces it by 4.")
+        : setup.sandbox && setup.contacts
             ? t("Nuclei di conviventi simulati. Osserva mostra il segnale di ieri.\n"
                 "Influenza lo applica al calcolo della probabilità di rientro degli sfollati.",
                 "Simulated households. Observe displays yesterday's signal.\n"
@@ -903,7 +1090,7 @@ void UI::setupForm() {
                 setup.contacts = !setup.contacts;
                 if (!setup.contacts) {
                     setup.households = 0;
-                    setup.provenance = false;
+                    setup.provenance = setup.mutual = false;
                 }
             },
             "contacts", setup.contacts ? 1 : 0, setup.contacts ? 0 : 1);
@@ -927,8 +1114,11 @@ void UI::setupForm() {
              gold, 0);
     rect(117, 383, 725, 1, 6);
     if (setup.sandbox && setup.contacts) {
-        text(117, 398, t("Perderai i dati non salvati.", "Unsaved progress will be lost."), red);
-        button(386, 390, 217, 27,
+        text(117, 398, t("Perderai i dati non salvati.", "Unsaved progress will be lost."), red, 0);
+        button(331, 390, 163, 27,
+               t("Mutuo aiuto   ", "Mutual aid   ") + (setup.mutual ? t("Sì", "Yes") : "No"),
+               [this] { setup.mutual = !setup.mutual; }, "mutual", setup.mutual ? 1 : 0);
+        button(500, 390, 163, 27,
                t("Provenienza   ", "Origins   ") + (setup.provenance ? t("Sì", "Yes") : "No"),
                [this] { setup.provenance = !setup.provenance; }, "provenance", setup.provenance ? 1 : 0);
     } else
@@ -936,7 +1126,7 @@ void UI::setupForm() {
              t("Attenzione. La partita non salvata verrà sostituita.", "Warning. Unsaved progress will be lost."),
              red);
     if (setup.sandbox)
-        button(610, 390, 223, 27,
+        button(setup.contacts ? 669 : 610, 390, setup.contacts ? 164 : 223, 27,
                t("Presidi   ", "Deployment   ") + (setup.coordination ? t("Sì", "Yes") : "No"),
                [this] { setup.coordination = !setup.coordination; }, "coordination",
                setup.coordination ? 1 : 0);
@@ -957,7 +1147,7 @@ void UI::setupForm() {
             }
             if (!setup.contacts) {
                 setup.households = 0;
-                setup.provenance = false;
+                setup.provenance = setup.mutual = false;
             }
             world = World(setup);
             agent = dist = action = layer = 0;
@@ -1304,7 +1494,81 @@ void UI::compare() {
                 "measure variability."),
               muted);
 }
+// I due riepiloghi vengono calcolati solo all'apertura e al cambio di centro.
+// Il centro consultato non modifica la selezione sulla carta.
+void UI::readRequests(int district) {
+    requestDist = (district + 26) % 26;
+    summary = world.aidSummary(requestDist);
+    outlook = world.aidOutlook(requestDist);
+    showRequests = true;
+}
+
+void UI::requestsPanel() {
+    const auto &s = summary;
+    const auto &f = outlook;
+    dialog(900, 486, t("RICHIESTE   /   ", "REQUESTS   /   ") + name(requestDist) +
+                     t("      Giorno ", "      Day ") + to_string(world.day));
+    copy(49, 80, 278, 70, views[requestDist]);
+    text(49, 164, s.available ? t("Civili presenti", "Civilians present")
+                              : t("Primo giorno", "Day one"), gold, 2);
+    text(49, 187, s.available ? t("Dopo gli spostamenti", "After movement")
+                              : t("Nessun consuntivo", "No daily totals yet"), muted);
+    auto item = [&](int x, int w, int y, const string &label, int n, int color) {
+        text(x, y, label, muted);
+        right(x + w, y, s.available ? to_string(n) : "-", color);
+    };
+    rect(341, 80, 570, 126, 2);
+    item(354, 245, 94, t("Richieste", "Requests"), s.requests, ivory);
+    item(354, 245, 121, t("Soddisfatte", "Served"), s.served, green);
+    item(354, 245, 148, t("Scoperte", "Unmet"), s.noDonor + s.contested, gold);
+    item(354, 245, 175, t("Richieste di sfollati", "From displaced civilians"), s.displacedRequests, ivory);
+    rect(616, 92, 1, 101, 6);
+    item(631, 265, 94, t("Senza donatori", "No eligible donor"), s.noDonor, gold);
+    item(631, 265, 121, t("Donatori già impegnati", "Donors already taken"), s.contested, gold);
+    rect(631, 145, 265, 1, 6);
+    item(631, 265, 175, t("Bisogno finale > 68", "Final need > 68"), s.highNeed, cyan);
+    text(49, 220, t("Scoperte = senza donatori + donatori già impegnati. Gli sfollati sono inclusi nelle richieste.",
+                     "Unmet = no eligible donor + donors already taken. Requests include displaced civilians."));
+    if (f.available) {
+        text(49, 253, t("Confronto   G", "Comparison   D") + to_string(world.day + 1) + " - " +
+                         to_string(world.day + f.days), gold, 2);
+        right(911, 254, t("Totali in giorni-persona", "Totals in person-days"), cyan);
+        rect(49, 277, 862, 24, 1);
+        text(63, 285, t("SCELTA SIMULATA", "SIMULATED CHOICE"), muted, 0);
+        right(505, 285, t("COSTO", "COST"), muted, 0);
+        right(699, 285, t("SCOPERTE", "UNMET"), muted, 0);
+        right(895, 285, t("BISOGNO FINALE > 68", "FINAL NEED > 68"), muted, 0);
+        for (int i = 0; i < 2; ++i) {
+            const int y = 303 + i * 33;
+            rect(49, y, 862, 31, 2);
+            text(63, y + 10, i ? t("Un ordine di Soccorsi", "One Relief order")
+                               : t("Nessun nuovo ordine", "No new orders"), ivory);
+            right(505, y + 10, to_string(i ? f.cost : 0), gold);
+            const bool valid = !i || f.canOrder;
+            right(699, y + 10, valid ? to_string(i ? f.reliefUnmet : f.baseUnmet) : "-", ivory);
+            right(895, y + 10, valid ? to_string(i ? f.reliefHigh : f.baseHigh) : "-", cyan);
+        }
+        text(49, 385, f.canOrder ? t("Le copie includono gli ordini in corso. Il confronto non impegna fondi né agenti.",
+                                     "Both copies include pending orders. The comparison commits no funds or agents.")
+                                 : t("Soccorsi non disponibili. Solo la prima scelta è stata simulata.",
+                                     "Relief unavailable. Only the first option was simulated."), f.canOrder ? muted : gold);
+        text(49, 410, t("Ogni civile conta una volta per giorno nel distretto in cui si trova.",
+                         "Each civilian counts once per day in their current district."), muted);
+    } else {
+        text(49, 282, t("Fine del calendario. Nessun giorno da simulare.",
+                         "End of calendar. No days left to simulate."), muted);
+    }
+    button(49, 455, 220, 30, t("Stato locale", "Local status"), [this] { showRequests = false; }, "rback", 1);
+    button(517, 455, 72, 30, "<", [this] { readRequests(requestDist - 1); }, "rprev");
+    center(714, 465, t("Distretto ", "District ") + to_string(requestDist + 1) + " / 26");
+    button(839, 455, 72, 30, ">", [this] { readRequests(requestDist + 1); }, "rnext");
+}
+
 void UI::local() {
+    if (showRequests && world.config.mutual) {
+        requestsPanel();
+        return;
+    }
     if (showContinuity && world.config.sandbox) {
         continuityPanel();
         return;
@@ -1344,8 +1608,10 @@ void UI::local() {
     for (int j : d.links)
         links += (links.empty() ? "" : "   /   ") + name(j);
     paragraph(116, 367, 720, links, ivory);
+    if (world.config.mutual)
+        button(490, 324, 169, 31, t("Richieste", "Requests"), [this] { readRequests(dist); }, "requests", 2);
     if (world.config.sandbox && world.day < 1000000)
-        button(598, 324, 236, 31, t("Continuità", "Continuity"), [this] {
+        button(world.config.mutual ? 665 : 598, 324, world.config.mutual ? 169 : 236, 31, t("Continuità", "Continuity"), [this] {
             // Un unico esperimento per i 26 centri, senza altri ordini.
             continuity = world.serviceOutlook();
             continuityDist = dist;

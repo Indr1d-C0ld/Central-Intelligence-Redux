@@ -77,7 +77,9 @@ void UI::key(SDL_Keycode k) {
     if (k == SDLK_ESCAPE) {
         // Il registro appartiene al profilo. Chiuderlo non consuma la
         // cronologia delle visite alle fonti personali.
-        if (page == Page::Local && showContinuity)
+        if (page == Page::Local && showRequests)
+            showRequests = false;
+        else if (page == Page::Local && showContinuity)
             closeContinuity();
         else if (page == Page::People && showTrace)
             showTrace = false;
@@ -85,6 +87,10 @@ void UI::key(SDL_Keycode k) {
             showOrigins = false;
         else if (page == Page::People && showListening)
             showListening = false;
+        else if (page == Page::People && showExchange)
+            showExchange = false;
+        else if (page == Page::People && showRoutine)
+            showRoutine = false;
         else if (page == Page::People && showForecast)
             showForecast = false;
         else if (page == Page::People && showHousehold)
@@ -107,6 +113,11 @@ void UI::key(SDL_Keycode k) {
         traceContact = 1 - traceContact;
         return;
     }
+    const bool requests = page == Page::Local && showRequests;
+    if (requests && (k == SDLK_LEFT || k == SDLK_RIGHT)) {
+        readRequests(requestDist + (k == SDLK_LEFT ? -1 : 1));
+        return;
+    }
     const bool timeline = page == Page::Local && showContinuity;
     if (timeline && k == SDLK_N) {
         continuityDay = -1;
@@ -123,8 +134,8 @@ void UI::key(SDL_Keycode k) {
         browseContinuity(k == SDLK_LEFT ? -1 : 1);
         return;
     }
-    const bool files = page == Page::File || timeline ||
-                       (page == Page::People && (showListening || showHousehold || showForecast));
+    const bool files = page == Page::File || requests || timeline ||
+                       (page == Page::People && (showListening || showHousehold || showForecast || showRoutine || showExchange));
     if (files && (k == SDLK_F5 || k == SDLK_F9)) {
         useFile(k == SDLK_F5);
         return;
@@ -296,7 +307,7 @@ void UI::header() {
         text(173, 30, householdMode(mode), green, 0, 140);
     else if (world.config.sandbox) {
         const string model =
-            world.config.contacts ? t("LAB / LEGAMI", "LAB / TIES") : t("LAB / CLASSICO", "LAB / CLASSIC");
+            world.config.mutual ? t("MUTUO AIUTO", "MUTUAL AID") : world.config.contacts ? t("LAB / LEGAMI", "LAB / TIES") : t("LAB / CLASSICO", "LAB / CLASSIC");
         text(198, 30, model, green, 0, 114);
     } else {
         text(198, 30, t("CAMPAGNA", "CAMPAIGN"), green, 0, 114, 1);

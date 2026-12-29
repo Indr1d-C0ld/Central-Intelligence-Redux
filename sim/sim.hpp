@@ -30,6 +30,7 @@ struct Config {
     bool coordination = false;  // Presidi, solo laboratorio
     int households = 0; // 0 disattivato, 1 osservazione, 2 influenza sui rientri
     bool provenance = false; // Provenienza, solo con legami personali
+    bool mutual = false; // Mutuo aiuto
 };
 struct District {
     std::string name;
@@ -65,6 +66,7 @@ struct Person {
     int household = -1;     // indice del primo convivente, -1 se escluso
     int householdBias = 0;  // segnale potenziale di ieri, da -8 a +8 punti percentuali
     int returnBias = 0;                // correzione della probabilità di rientro, da -10 a +10
+    int aidPartner = -1, aidDelta = 0, aidBefore = 0, aidGiven = 0, aidReceived = 0;
 };
 struct Agent {
     std::string name, role, status;
@@ -103,6 +105,16 @@ struct ListeningForecast {
     int influence = 0, returnBias = 0;
     bool operator==(const ListeningForecast &) const = default;
 };
+struct AidSummary {
+    bool available = false; // giorno chiuso dal secondo in poi
+    int requests = 0, served = 0, noDonor = 0, contested = 0, displacedRequests = 0, highNeed = 0;
+    bool operator==(const AidSummary &) const = default;
+};
+struct AidOutlook {
+    bool available = false, canOrder = false; // se indisponibile l'ordine resta il ramo base
+    int days = 0, cost = 0, baseUnmet = 0, reliefUnmet = 0, baseHigh = 0, reliefHigh = 0;
+    bool operator==(const AidOutlook &) const = default;
+};
 struct ServiceDay {
     int services = 0, police = 0, garrison = 0;
     bool operator==(const ServiceDay &) const = default;
@@ -111,6 +123,18 @@ struct ServiceWindow {
     std::vector<ServiceDay> days; // chiusure successive a oggi, al massimo 30
     int lowDays = 0, longest = 0, uncovered = 0;
     bool operator==(const ServiceWindow &) const = default;
+};
+struct CivilForecast {
+    bool available = false;
+    int day = 0, origin = -1, destination = -1, activity = -1, reason = -1;
+    // Condizione che decide il ramo. 0 rientro ordinario, 1 assistito,
+    // 2 rifugio senza requisiti, 3 rifugio per tiro insufficiente,
+    // 4 fuga, 5 ricerca senza meta valida, 6 incarico di ruolo, 7 coprifuoco,
+    // 8 sciopero, 9 bisogno, 10 riposo settimanale, 11 casa per tiro, 12 lavoro.
+    int need = 0, fear = 0, roll = 0, drive = 0, damage = 0, displacedDays = 0, bias = 0;
+    bool curfew = false, strike = false, returnAid = false;
+    int homeTension = 0, homeSupply = 0, homeServices = 0;
+    bool operator==(const CivilForecast &) const = default;
 };
 struct UnitForecast {
     bool available = false;
@@ -142,8 +166,11 @@ struct World {
     void advance(int days = 1);                      // può proseguire dopo l'esito
     ReportTrace traceReport(int id, int k) const; // ultimo rapporto, solo con Provenienza
     ListeningForecast forecastListening(int id) const; // solo laboratorio con legami personali
+    CivilForecast forecastCivil(int id) const; // decisione di domani su copia, solo laboratorio
     UnitForecast forecastUnit(int id) const; // solo laboratorio, copia indipendente
     std::array<ServiceWindow, 26> serviceOutlook() const; // solo laboratorio, una copia per tutti
+    AidSummary aidSummary(int district) const;
+    AidOutlook aidOutlook(int district) const; // dal giorno successivo, fino a sette giorni
     Stats stats() const;
     std::string objective() const;
     District report(int district) const; // stime per il giocatore, esatte in sandbox
@@ -160,12 +187,13 @@ struct World {
     std::vector<Effect> pending;
 
   private:
+    bool validAid() const;
     bool validHouseholds() const;
     int random(int n);
     void event(int district, int severity, std::string it, std::string en);
     void missions();
-    void advanceDay(int subject = -1, UnitForecast *forecast = nullptr);
-    void society(int subject, UnitForecast *forecast);
+    void advanceDay(int subject = -1, UnitForecast *forecast = nullptr, CivilForecast *civil = nullptr);
+    void society(int subject, UnitForecast *forecast, CivilForecast *civil);
     void government();
 };
 struct Displacement {
@@ -174,6 +202,7 @@ struct Displacement {
 // Conteggio sullo storico disponibile, escluso il giorno iniziale.
 Displacement displacement(const World &world, int afterDay);
 const std::vector<Action> &actions();
+std::string activityName(int id, bool english);
 void setEnglish(bool enabled);
 bool isEnglish();
 bool readConfig(const std::string &path, Config &config, std::string &error);

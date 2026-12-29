@@ -389,3 +389,47 @@ Nel [laboratorio con Provenienza](../scenari/provenienza.cfg), seme 1994 e nessu
 Il giorno 3 il rapporto del vicino è ancora in uso. L'età è un giorno e i giorni residui sono due, contando anche oggi. Il giorno 4 arriva un nuovo rapporto che lo sostituisce. Andres è già tornato a Carrillos e la nuova notizia proviene da Tapajos. Attribuire la stima al distretto in cui si trova oggi Andres darebbe il luogo sbagliato in entrambe le consultazioni.
 
 La tabella confronta più aperture della scheda in giorni diversi. La partita non conserva una cronologia completa dei messaggi. Se due posizioni coincidono, la carta mostra un solo punto per quel distretto. La coincidenza non dimostra che le persone si siano incontrate fisicamente o che siano rimaste lì tutto il giorno. La [prova ripetibile](SIMULAZIONE.md#traccia-di-un-rapporto) permette di confrontare le date, il contenuto e le quattro posizioni.
+
+## La giornata di un civile
+
+La scheda **Giornata** mostra la prima decisione presa per il civile selezionato al passo successivo. Si apre dal profilo nel laboratorio. Per chi si trova in rifugio si decide prima di tutto se tornare a casa. Per gli altri si verifica anzitutto la possibilità di lasciare una zona in difficoltà. Solo quando questo tentativo non si attiva si passa ai compiti speciali, alle limitazioni di movimento e alla routine. Se il tentativo parte ma manca una meta adatta, il personaggio cerca viveri sul posto.
+
+La destinazione da sola può trarre in inganno. Se casa e lavoro sono nello stesso centro, restare nello stesso distretto può corrispondere al turno di lavoro, al riposo o al coprifuoco. Il motivo indica la regola effettivamente applicata. Il giorno è aggregato in una singola scelta di destinazione e attività. Una strada percorsa, l'orario e le intenzioni del civile non sono dati osservati.
+
+### Fabio Cruz a Los Verado
+
+Avviare [provenienza.cfg](../scenari/provenienza.cfg), seme 1994, senza ordini. La sera del giorno 61 Fabio si trova da 41 giorni in rifugio a Los Verado. La tensione a Santa Helena supera la soglia per il ritorno ordinario. La durata dello sfollamento, gli aiuti attivi e i servizi consentono la verifica del rientro assistito.
+
+| Giorno previsto | Condizioni alla scelta | Esito |
+|---|---|---|
+| 62 | Tensione a casa 75, scorte 54, servizi 38. Soglia assistita 38 − 6 = 32, tiro 87 | Rimane a Los Verado. Alla chiusura conta 42 giorni in rifugio |
+| 63 | Tensione a casa 73, scorte 56, servizi 40. Soglia assistita 38 − 8 = 30, tiro 5 | Torna a Santa Helena. Il giorno del rientro è escluso dai giorni di sfollamento |
+| 64 | Bisogno 73, paura 57, danni 6, tiro 45 e propensione 64 | Cerca viveri a Santa Helena |
+
+Per il giorno 64 la somma di bisogno e paura supera 110. Per tentare la fuga il tiro dovrebbe anche essere inferiore a 12, la parte intera di 64/5. Il 45 osservato porta invece alla regola del bisogno, perché è inferiore a 55 e il bisogno supera 68. Il cambio di attività avviene senza lasciare il centro.
+
+La previsione è condizionata alla partita corrente. Gli ordini in scadenza vengono eseguiti sulla copia. Nuovi incarichi possono modificare i presupposti della decisione. La [procedura di replica](SIMULAZIONE.md#giornata-di-un-civile) descrive i controlli e le condizioni in ordine di valutazione.
+
+## Mutuo aiuto tra civili
+
+L'esperimento chiede se i contatti possano alleviare il bisogno grave senza creare risorse. Un vicino o un collega può aiutare anche in un rifugio, purché si trovi nello stesso distretto. Il bisogno di chi dona passa al massimo da 60 a 64, sotto la soglia critica di 68. Il trasferimento di quattro punti permette a chi parte da 69–72 di uscire dalla fascia critica. Chi è sopra 72 mantiene la precedenza anche se rimarrà in quella fascia. La regola privilegia il bisogno più grave e può lasciare scoperte richieste che un diverso abbinamento avrebbe soddisfatto.
+
+La [procedura di replica](SIMULAZIONE.md#mutuo-aiuto) illustra uno scambio. La somma dei bisogni resta costante durante questa fase. Nei giorni successivi attività e sfollamento possono cambiare. Il bisogno è un indice astratto, senza un inventario domestico o un prezzo dei viveri.
+
+Misurare a fine giornata, escluso il giorno iniziale, la quota di giornate civili sopra 68. Confrontare mondi appaiati per seme. Controllare anche richieste rimaste scoperte su richieste totali, variazione immediata per chi dona, saldo e frequenza di ricezione per individuo. Separare le giornate in rifugio dalle altre usando la condizione del giorno. Chi cambia gruppo può contribuire a entrambi i denominatori in date diverse.
+
+## Richieste di aiuto
+
+Dove mandare i soccorsi se poche persone ricevono aiuto? Il numero di richieste scoperte misura l'accesso alla rete nel distretto. Il bisogno finale sopra 68 misura la gravità residua per chi si trova lì. Sono indicatori distinti. Un civile con bisogno 80 che riceve aiuto scende a 76 ed entra ancora nel secondo conteggio. Le persone in rifugio appartengono alla popolazione presente, anche quando il domicilio è lontano.
+
+In [mutuo.cfg](../scenari/mutuo.cfg), seme 1994, al giorno 2 senza ordini, si possono osservare queste differenze.
+
+| Distretto | Richieste | Servite | Senza donatore | Contese | Bisogno finale sopra 68 |
+|---|---:|---:|---:|---:|---:|
+| Los Verado | 1 | 1 | 0 | 0 | 0 |
+| San Reynosa | 50 | 5 | 43 | 2 | 50 |
+| Tapajos | 48 | 4 | 42 | 2 | 48 |
+
+In quel momento l'ordine Soccorsi costa 9 crediti. A San Reynosa i sette giorni successivi presentano 44 giornate di richieste scoperte e 48 di bisogno grave in entrambi i rami. A Los Verado una situazione inizialmente meno critica diventa più fragile. Senza nuovi ordini compaiono cinque richieste scoperte al giorno 8 e altre cinque al giorno 9. Con l'ordine impartito al giorno 2 la proiezione scende a zero per entrambi gli indicatori.
+
+La [procedura di replica](SIMULAZIONE.md#richieste-di-aiuto) consente di ripetere il confronto da qualsiasi stato ammissibile. Si osserva un solo futuro per ramo. Cambiamenti negli arrivi e nei rientri possono modificare la popolazione del distretto. Un totale minore in un centro non garantisce benefici per l'intera isola o per le stesse persone. Per confrontare politiche sull'intera isola occorre seguire altri distretti, orizzonti e semi.

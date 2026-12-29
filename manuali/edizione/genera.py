@@ -22,34 +22,37 @@ def produce(lang,tmp):
     en=lang=='en'
     path=ROOT/f'Sao-Madrigal-{lang.upper()}.pdf'
     pages=(ROOT/f'{lang}.txt').read_text(encoding='UTF-8').replace('−','-').strip().split('\n---\n')
-    if len(pages)!=28:raise ValueError('Attese 28 pagine')
-    for number in (18, 22, 24, 28):
+    if len(pages)!=32:raise ValueError('Attese 32 pagine')
+    for number in (18, 22, 24, 28, 32):
         lines=pages[number-1].splitlines()
-        if not any(s.startswith('|') for s in lines) or any(s.startswith('@') for s in lines):
+        table=[s for s in lines if s.startswith('|')]
+        if not table or any(s.startswith('@') for s in lines):
             raise ValueError(f'A pagina {number} sono richiesti testo e tabella senza immagini')
-    # L'ultima pagina confronta le misure e la loro interpretazione.
-    table=[line for line in pages[27].splitlines() if line.startswith('|')]
-    if any(row.count('|')!=3 for row in table):
-        raise ValueError('Attese tre colonne per la tabella di pagina 28')
-    captures={16:'15-legami',17:'16-percorsi',19:'17-nucleo',20:'18-separazioni',21:'19-previsione',23:'20-continuita',25:'17-ascolto',26:'18-provenienza',27:'19-traccia'}
+        if number in (28, 32) and any(row.count('|')!=3 for row in table):
+            raise ValueError(f'Attese tre colonne per la tabella di pagina {number}')
+    if 'docs/SOLIDARIETA.md' not in pages[31]:
+        raise ValueError('Riferimento allo studio sul mutuo aiuto mancante a pagina 32')
+    captures={16:'15-legami',17:'16-percorsi',19:'17-nucleo',20:'18-separazioni',21:'19-previsione',23:'20-continuita',25:'17-ascolto',26:'18-provenienza',27:'19-traccia',29:'20-giornata',30:'18-mutuo',31:'19-richieste'}
     for number,name in captures.items():
         images=[line[1:].split('|',1)[0] for line in pages[number-1].splitlines() if line.startswith('@')]
         if images!=[name]:raise ValueError(f'Attesa {name} a pagina {number}')
-    for key in ('SAO_2','SAO_3','SAO_4','SAO_5','SAO_6','SAO_7','SAO_8','contacts=1','scenari/legami.cfg','scenari/crisi.cfg'):
+    for key in ('SAO_2','SAO_3','SAO_4','SAO_5','SAO_6','SAO_7','SAO_8','SAO_9','contacts=1','scenari/legami.cfg','scenari/crisi.cfg'):
         if not any(key in p for p in pages):raise ValueError('Riferimento mancante '+key)
     titles=[p.splitlines()[0] for p in pages]
     gallery=tmp/lang
     ties=tmp/f'{lang}-legami'
     households=tmp/f'{lang}-nuclei'
     deployment=tmp/f'{lang}-presidi'
+    mutual=tmp/f'{lang}-mutuo'
     origins=tmp/f'{lang}-provenienza'
     def scenario(file):
         source=ROOT.parents[1]/'scenari'/file
         return source if source.is_file() else EXE.parent/'scenari'/file
-    sources={'15-legami':ties,'16-percorsi':ties,'17-ascolto':ties,'18-provenienza':origins,'19-traccia':origins,'17-nucleo':households,'18-separazioni':households,'19-previsione':households,'20-continuita':deployment}
+    sources={'15-legami':ties,'16-percorsi':ties,'17-ascolto':ties,'18-provenienza':origins,'19-traccia':origins,'20-giornata':origins,'18-mutuo':mutual,'19-richieste':mutual,'17-nucleo':households,'18-separazioni':households,'19-previsione':households,'20-continuita':deployment}
     for target,options,expected in [(gallery,[],14),
                                     (ties,['--scenario',scenario('legami.cfg')],17),
-                                    (origins,['--scenario',scenario('provenienza.cfg')],19),
+                                    (mutual,['--scenario',scenario('mutuo.cfg')],19),
+                                    (origins,['--scenario',scenario('provenienza.cfg')],20),
                                     (households,['--scenario',scenario('nuclei.cfg')],19),
                                     (deployment,['--scenario',scenario('presidi.cfg'),'--seed','1994'],21)]:
         subprocess.run([EXE,'--lang',lang,'--gallery',target,'--data',f'data-{target.name}',*options],cwd=tmp,check=True)
@@ -98,16 +101,16 @@ def produce(lang,tmp):
         label(43,H-93,title,'Helvetica-Bold',26)
         assert pdfmetrics.stringWidth(title,'Helvetica-Bold',26)<W-86,title
         rect(44,47,W-88,1,light)
-        label(44,28,titles[0]+'    /    SAO_3 + SAO_5 + SAO_6 + SAO_7 + SAO_8','Courier',8.4,teal)
+        label(44,28,titles[0]+'    /    SAO_3 + SAO_5 + SAO_6 + SAO_7 + SAO_8 + SAO_9','Courier',8.4,teal)
         label(W-44,28,('Contents' if en else 'Indice')+'    '+str(n).zfill(2)+' / '+str(len(pages)),'Courier',8.4,teal,True)
         c.linkRect('',dest(2),(W-190,20,W-39,45),relative=0,thickness=0)
         y=H-118
         if n==2:
             for i,t in enumerate(titles[2:],3):
-                rect(44,y-15,W-88,18,light if i%2 else '#F4F4ED')
+                rect(44,y-14,W-88,17,light if i%2 else '#F4F4ED')
                 label(55,y-11,str(i).zfill(2),'Courier',9.6,teal);label(96,y-11,t,'Helvetica-Bold',11.4)
-                c.linkRect('',dest(i),(44,y-15,W-44,y+3),relative=0,thickness=0)
-                y-=19
+                c.linkRect('',dest(i),(44,y-14,W-44,y+3),relative=0,thickness=0)
+                y-=17
             y-=6
         bands=0
         for line in lines:

@@ -55,11 +55,22 @@ struct UI : Pixels {
         return world.config.sandbox && world.config.contacts && world.day < 1000000 &&
                subject >= 0 && subject < int(world.people.size());
     }
+    ci::CivilForecast routine;
+    bool showExchange = false;
+    void exchangePanel();
+    bool showRoutine = false;
+    void routinePanel();
     ci::UnitForecast forecast;
     bool showForecast = false;
     int forecastPage = 0;
     void forecastPanel();
     // Gli indici del pannello non modificano il distretto sulla carta.
+    bool showRequests = false;
+    int requestDist = 0;
+    ci::AidSummary summary;
+    ci::AidOutlook outlook;
+    void readRequests(int district);
+    void requestsPanel();
     bool showContinuity = false;
     int continuityDist = 0, continuityDay = -1; // -1 mostra le note
     void closeContinuity() {
@@ -96,7 +107,9 @@ struct UI : Pixels {
         offset = 0;
         speed = 0;
         subject = -1;
+        showRequests = false;
         closeContinuity();
+        showExchange = showRoutine = false;
         showTrace = showOrigins = showListening = showForecast = showTies = showJourneys = showHousehold = false;
         visits.clear();
         until = 0;

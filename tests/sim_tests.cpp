@@ -133,6 +133,301 @@ void checkSeparation(const fs::path &dir) {
     verify(s);
     assert(s.days == 3650 && longRun.day == 3651);
 }
+void checkRequests(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    World campaign;
+    campaign.advance();
+    assert(!campaign.aidSummary(0).available && !campaign.aidOutlook(0).available);
+    assert(readConfig("scenari/legami.cfg", cfg, err));
+    World ties(cfg);
+    ties.advance();
+    assert(!ties.aidSummary(9).available && !ties.aidOutlook(9).available);
+    assert(readConfig("scenari/mutuo.cfg", cfg, err));
+    World w(cfg);
+    assert(!w.aidSummary(9).available);
+    assert((w.aidOutlook(9) == AidOutlook{true, true, 7, 9, 5, 0, 5, 0}));
+    w.advance();
+    const auto path = (dir / "requests").string();
+    assert(w.save(path));
+    const auto before = read(path);
+    for (int bad : {-1, 26, 1000000}) {
+        assert(w.aidSummary(bad) == AidSummary{});
+        assert(w.aidOutlook(bad) == AidOutlook{});
+    }
+    assert((w.aidSummary(9) == AidSummary{true, 1, 1, 0, 0, 0, 0}));
+    assert((w.aidSummary(4) == AidSummary{true, 50, 5, 43, 2, 0, 50}));
+    assert((w.aidOutlook(9) == AidOutlook{true, true, 7, 9, 10, 0, 10, 0}));
+    assert((w.aidOutlook(4) == AidOutlook{true, true, 7, 9, 44, 44, 48, 48}));
+    assert(w.save(path) && read(path) == before);
+    World resumed;
+    resumed.setEnglish(true);
+    assert(resumed.load(path));
+    assert(w.aidSummary(9) == resumed.aidSummary(9));
+    assert(w.aidOutlook(9) == resumed.aidOutlook(9));
+    // Il costo resta visibile anche se l'ordine non è disponibile.
+    World broke = w;
+    broke.budget = 8;
+    assert((broke.aidOutlook(9) == AidOutlook{true, false, 7, 9, 10, 0, 10, 0}));
+    World busy = w;
+    assert(busy.order(2, 3, 9));
+    assert((busy.aidOutlook(9) == AidOutlook{true, false, 7, 9, 0, 0, 0, 0}));
+    World duplicate = w;
+    assert(duplicate.order(5, 3, 9));
+    assert(!duplicate.aidOutlook(9).canOrder && duplicate.aidOutlook(4).canOrder);
+    // Misura diretta dalla popolazione, in presenza anche di ordini già avviati.
+    auto checkBranch = [](World branch, int district, bool intervene) {
+        const auto forecast = branch.aidOutlook(district);
+        assert(forecast.available && forecast.canOrder && forecast.days == 7);
+        if (intervene)
+            assert(branch.order(2, 3, district));
+        int unmet = 0, high = 0;
+        for (int day = 0; day < 7; ++day) {
+            branch.advance();
+            int requested = 0, inShelter = 0, served = 0;
+            for (int id = 2; id < int(branch.people.size()); ++id) {
+                const auto &p = branch.people[id];
+                if (p.unit || p.roleId == 3 || p.district != district)
+                    continue;
+                requested += p.aidBefore > 68;
+                inShelter += p.aidBefore > 68 && p.displacedDays > 0;
+                served += p.aidDelta == -4;
+                unmet += p.aidBefore > 68 && p.aidDelta != -4;
+                high += p.need > 68;
+            }
+            const auto today = branch.aidSummary(district);
+            assert(today.requests == requested && today.displacedRequests == inShelter && today.served == served);
+            assert(today.noDonor + today.contested == requested - served);
+        }
+        assert(unmet == (intervene ? forecast.reliefUnmet : forecast.baseUnmet));
+        assert(high == (intervene ? forecast.reliefHigh : forecast.baseHigh));
+    };
+    for (bool intervene : {false, true}) {
+        checkBranch(w, 9, intervene);
+        checkBranch(duplicate, 4, intervene);
+    }
+    w.advance(6);
+    assert((w.aidSummary(9) == AidSummary{true, 6, 1, 5, 0, 6, 5}));
+    w.advance(35);
+    assert((w.aidSummary(25) == AidSummary{true, 16, 2, 13, 1, 16, 14}));
+    checkBranch(w, 25, true);
+    checkBranch(w, 25, false);
+    w.day = 999998;
+    assert(w.aidOutlook(25).days == 2);
+    w.advance();
+    assert(w.aidOutlook(25).days == 1);
+    w.advance();
+    assert(w.aidSummary(25).available && w.aidOutlook(25) == AidOutlook{});
+}
+void checkMutual(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    for (auto bad : {"mutual=1", "sandbox=1\nmutual=1", "contacts=1\nmutual=1",
+                     "contacts=1\nsandbox=1\nmutual=2", "mutual=1\nmutual=0"}) {
+        std::ofstream(dir / "aid.cfg") << bad << '\n';
+        assert(!readConfig((dir / "aid.cfg").string(), cfg, err) && !cfg.mutual);
+    }
+    assert(readConfig("scenari/mutuo.cfg", cfg, err) && cfg.mutual && cfg.contacts && cfg.sandbox);
+    const auto path = (dir / "aid").string();
+    const auto copy = (dir / "copy-aid").string();
+    World w(cfg), resumed;
+    assert(w.save(path) && resumed.load(path) && resumed.config.mutual);
+    auto off = cfg;
+    off.mutual = false;
+    World other(off);
+    other.advance();
+    w.advance();
+    assert(w.rng == other.rng);
+    int transfers = 0;
+    for (int i = 0; i < int(w.people.size()); ++i) {
+        const auto &p = w.people[i];
+        assert(other.people[i].need == p.aidBefore && !other.people[i].aidBefore);
+        assert(p.need == p.aidBefore + p.aidDelta);
+        if (p.aidPartner < 0) {
+            assert(!p.aidDelta && !p.aidGiven && !p.aidReceived);
+            continue;
+        }
+        const auto &q = w.people.at(p.aidPartner);
+        assert(i > 1 && !p.unit && p.roleId != 3 && q.district == p.district);
+        assert(q.aidPartner == i && q.aidDelta == -p.aidDelta);
+        if (p.aidDelta == -4) {
+            assert(p.aidBefore > 68 && q.aidBefore <= 60 && p.aidReceived == 1 && q.aidGiven == 1);
+            assert(p.contacts[0].person == p.aidPartner || p.contacts[1].person == p.aidPartner);
+            ++transfers;
+        }
+    }
+    assert(transfers == 17 && w.people[18].aidPartner == 525 && w.people[18].need == 67);
+    assert(w.people[525].need == 54 && w.save(path));
+    const auto archive = read(path);
+    assert(archive.starts_with("SAO_9 ") && resumed.load(path));
+    const auto body = archive.substr(archive.find('\n') + 1);
+    auto reject = [&](std::string bad) {
+        unsigned sum = 2166136261u;
+        for (unsigned char ch : bad)
+            sum = (sum ^ ch) * 16777619u;
+        std::ofstream(copy, std::ios::binary) << "SAO_9 " << sum << '\n' << bad;
+        assert(!resumed.load(copy) && resumed.save(copy) && read(copy) == archive);
+    };
+    auto pos = body.rfind("525 -4 71 0 1 ");
+    assert(pos != std::string::npos);
+    for (auto row : {"524 -4 71 0 1 ", "525 4 71 0 1 ", "525 -4 69 0 1 ",
+                     "525 -4 71 1 1 ", "525 -4 71 0 0 ", "525 -4 71 0 2147483647 "})
+        reject(std::string(body).replace(pos, std::string("525 -4 71 0 1 ").size(), row));
+    resumed.setEnglish(true);
+    resumed.advance(89);
+    w.advance(89);
+    resumed.setEnglish(false);
+    assert(resumed.save(copy) && w.save(path) && read(copy) == read(path));
+    for (bool origins : {false, true})
+        for (bool deployment : {false, true})
+            for (int households : {0, 1, 2}) {
+                cfg.provenance = origins;
+                cfg.coordination = deployment;
+                cfg.households = households;
+                World example(cfg);
+                example.advance(7);
+                assert(example.save(path) && resumed.load(path));
+                assert(resumed.save(copy) && read(copy) == read(path));
+            }
+}
+void checkCivil(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    const CivilForecast empty{};
+    assert(World{}.forecastCivil(21) == empty);
+    assert(activityName(-1, false).empty() && activityName(20, true).empty());
+    assert(readConfig("scenari/provenienza.cfg", cfg, err));
+    World w(cfg);
+    for (int id : {-1, 0, 1, 9, int(w.people.size())})
+        assert(w.forecastCivil(id) == empty);
+    w.advance(60);
+    auto f = w.forecastCivil(21);
+    assert(f.available && f.day == 62 && f.origin == 9 && f.destination == 9 && f.reason == 3);
+    assert(f.activity == 15 && f.displacedDays == 41 && f.roll == 87 && f.bias == -6);
+    assert(f.returnAid && f.homeTension == 75 && f.homeSupply == 54 && f.homeServices == 38);
+    assert(f.need == 79 && f.fear == 67 && !f.damage && !f.curfew && !f.strike);
+    w.advance();
+    f = w.forecastCivil(21);
+    assert(f.day == 63 && f.destination == 0 && f.reason == 1 && f.activity == 10);
+    assert(f.roll == 5 && f.bias == -8 && f.displacedDays == 42);
+    w.advance();
+    f = w.forecastCivil(21);
+    assert(f.reason == 9 && f.activity == 3 && f.need == 73 && f.roll == 45);
+    w.day = 999999;
+    assert(w.forecastCivil(21).day == 1000000);
+    w.day = 1000000;
+    assert(w.forecastCivil(21) == empty);
+
+    // Giornate sintetiche sulla soglia, senza missioni né legami.
+    Config simple;
+    simple.sandbox = true;
+    World test(simple);
+    auto &p = test.people[21];
+    auto &h = test.districts[p.home];
+    p.district = 9;
+    auto &d = test.districts[9];
+    auto at = [&](int roll, int weekly = -1) {
+        for (int day = 1; day < 12000; ++day) {
+            if (weekly != -1 && int((day+1)%7 == 0) != weekly)
+                continue;
+            test.day = day;
+            if (test.forecastCivil(21).roll == roll)
+                return;
+        }
+        assert(false);
+    };
+    auto reason = [&]() { return test.forecastCivil(21).reason; };
+    p.displacedDays = 7;
+    h.aid = 1;
+    h.supply = 31;
+    h.tension = 54;
+    h.services = 36;
+    at(24);
+    assert(reason() == 0);
+    at(25);
+    assert(reason() == 1);
+    h.aid = 0;
+    assert(reason() == 3);
+    h.services = 35;
+    assert(reason() == 2);
+    h.services = 25;
+    h.aid = 1;
+    assert(reason() == 1);
+    p.displacedDays = 6;
+    assert(reason() == 2);
+    p.displacedDays = 7;
+    at(38);
+    assert(reason() == 3);
+    p.displacedDays = 0;
+    p.need = 69;
+    p.fear = 41;
+    p.drive = 100;
+    d.damage = 55;
+    d.curfew = d.strike = 1;
+    p.roleId = 2;
+    assert(reason() == 6);
+    p.roleId = 15;
+    assert(reason() == 7);
+    p.roleId = 17;
+    assert(reason() == 9);
+    p.roleId = 15;
+    d.curfew = 0;
+    assert(reason() == 8);
+    d.strike = 0;
+    assert(reason() == 9);
+    p.need = 68;
+    at(15, 0);
+    assert(reason() == 11);
+    at(16, 0);
+    assert(reason() == 12);
+    at(15, 1);
+    assert(reason() == 10);
+    d.damage = 56;
+    d.services = d.supply = 0;
+    for (int j : d.links)
+        test.districts[j].displaced = 100;
+    assert(reason() == 5);
+    int target = *std::find_if(d.links.begin(), d.links.end(), [&](int j) { return j != p.home; });
+    auto &shelter = test.districts[target];
+    shelter.displaced = 0;
+    shelter.services = shelter.supply = 100;
+    assert(reason() == 4 && test.forecastCivil(21).destination == target);
+
+    // Un ordine in scadenza, ripresa in inglese e confronto con la giornata reale.
+    for (auto file : {"crisi", "legami", "nuclei", "presidi", "provenienza"}) {
+        Config c;
+        assert(readConfig(std::string("scenari/") + file + ".cfg", c, err));
+        World active(c), loaded;
+        auto offer = active.offer(0, 5, 0);
+        assert(offer.allowed && active.order(0, 5, 0));
+        active.advance(offer.days - 1);
+        assert(active.agents[0].busy == 1);
+        const auto src = (dir / "civil").string();
+        const auto dst = (dir / "civil-copy").string();
+        assert(active.save(src));
+        loaded.setEnglish(true);
+        assert(loaded.load(src));
+        World next = active;
+        next.advance();
+        const int stride = c.provenance ? 1 : 61;
+        for (int id = 0; id < int(active.people.size()); id += stride) {
+            const auto &before = active.people[id], &after = next.people[id];
+            const auto plan = active.forecastCivil(id);
+            if (id <= 1 || before.unit || before.roleId == 3) {
+                assert(plan == empty);
+                continue;
+            }
+            assert(plan.available && plan.day == next.day && plan.origin == before.district);
+            assert(plan.destination == after.district && plan.activity == after.activityId);
+            assert(activityName(plan.activity, false) == after.activity);
+            assert(plan.reason >= 0 && plan.reason <= 12 && plan == loaded.forecastCivil(id));
+        }
+        assert(active.save(dst) && read(src) == read(dst));
+        loaded.advance();
+        loaded.setEnglish(false);
+        assert(next.save(src) && loaded.save(dst) && read(src) == read(dst));
+    }
+}
 void checkTrace(const fs::path &dir) {
     constexpr int ariel = 100, andres = 95, jorge = 174, carrillos = 1, tapajos = 11;
     const ReportTrace empty{};
@@ -1231,6 +1526,9 @@ int main(int argc, char **argv) {
     checkListening(dir);
     checkProvenance(dir);
     checkTrace(dir);
+    checkCivil(dir);
+    checkMutual(dir);
+    checkRequests(dir);
     checkSeparation(dir);
     checkContacts(dir);
     checkHouseholds(dir);

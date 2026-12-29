@@ -83,15 +83,19 @@ for lingua in ("it", "en"):
     cartella = dati / lingua / "provenienza"
     tavola = cartella / "18-provenienza.bmp"
     traccia = cartella / "19-traccia.bmp"
+    giornata = cartella / "20-giornata.bmp"
+    giornata.unlink(missing_ok=True)
     traccia.unlink(missing_ok=True)
     tavola.unlink(missing_ok=True)
     programma(lingua, Path("scenari/provenienza.cfg"), "--gallery", cartella)
-    assert len(list(cartella.glob("*.bmp")))==19 and (cartella/"17-ascolto.bmp").is_file()
+    assert len(list(cartella.glob("*.bmp")))==20 and (cartella/"17-ascolto.bmp").is_file()
     assert struct.unpack_from("<iiHHI", tavola.read_bytes(), 18)==(960,540,1,8,0)
     visita = Path("qa/prove/ci25c") / f"fabio-{lingua}.bmp"
     assert visita.read_bytes()==tavola.read_bytes(), ("Provenienza Fabio", lingua)
     visita = Path("qa/prove/ci26c") / f"ariel-{lingua}.bmp"
     assert visita.read_bytes()==traccia.read_bytes(), ("Traccia Ariel", lingua)
+    visita = Path("qa/prove/ci29c") / f"fabio-{lingua}.bmp"
+    assert visita.read_bytes()==giornata.read_bytes(), ("Giornata Fabio", lingua)
     for immagine in cartella.glob("*.bmp"):
         assert struct.unpack_from("<iiHHI", immagine.read_bytes(), 18)==(960,540,1,8,0)
 assert hashlib.sha256((esiti/"provenienza.csv").read_bytes()).hexdigest() == (
@@ -169,7 +173,7 @@ for lingua in ("it","en"):
         assert visita.read_bytes()==confronto.read_bytes(), (nome, lingua, "Separazioni")
         visita = Path("qa/prove/ci19c") / f"{nome}-{lingua}.bmp"
         assert visita.read_bytes()==previsione.read_bytes(), (nome, lingua, "Previsione")
-print("Gallerie 14/17/19/19/21 | Traccia, Provenienza, Ascolto, Nucleo, Separazioni, Previsione, Continuità e Lettura identiche alle visite indipendenti.")
+print("Gallerie 14/17/20/19/21 | Giornata, Traccia, Provenienza, Ascolto, Nucleo, Separazioni, Previsione, Continuità e Lettura identiche alle visite indipendenti.")
 
 # CI-17C. Le nove misure dopo seme e politica derivano dalle chiusure
 # giornaliere di qa_separazioni.cpp. Il file esportato è controllato per intero.

@@ -71,7 +71,7 @@ Per le prove estese servono anche `python3` e `pkg-config`. Lo [script di collau
 
 **Tastiera e accessibilità.** Tab e Maiusc+Tab scorrono i comandi. Invio attiva la selezione. I pannelli fermano il tempo. I dispacci restano leggibili senza audio. Il pulsante IT/EN o il tasto L traduce anche lo storico e conserva la preferenza. L'italiano è la lingua iniziale.
 
-**Salvataggi.** Scegli una delle tre posizioni in Archivio. F5 sovrascrive quella attiva. Salva prima di chiudere o iniziare una nuova partita. L'archivio mostra la cartella dei dati, modificabile con `--data DIR`. La campagna e il laboratorio classico usano SAO_3 per conservare scenario, ordini pendenti e stato casuale. Con i legami attivi e Nuclei Off si usa SAO_5, che conserva anche contatti, fiducia, notizie e percorsi individuali. Osserva e Influenza usano SAO_6 per conservare anche i nuclei e il loro ultimo segnale. Presidi usa SAO_7. Attivando Provenienza si passa a SAO_8, anche con Presidi o Nuclei attivi. Il gioco legge tutti i formati da SAO_2 a SAO_8. La versione 0.4.0 legge fino a SAO_7. Per tenere una copia compatibile con la versione 0.2.0, salva la partita importata da SAO_4 in un’altra posizione. I salvataggi DOS sono incompatibili.
+**Salvataggi.** Scegli una delle tre posizioni in Archivio. F5 sovrascrive quella attiva. Salva prima di chiudere o iniziare una nuova partita. L'archivio mostra la cartella dei dati, modificabile con `--data DIR`. La campagna e il laboratorio classico usano SAO_3 per conservare scenario, ordini pendenti e stato casuale. Con i legami attivi e Nuclei Off si usa SAO_5, che conserva anche contatti, fiducia, notizie e percorsi individuali. Osserva e Influenza usano SAO_6 per conservare anche i nuclei e il loro ultimo segnale. Presidi usa SAO_7. Attivando Provenienza si passa a SAO_8, anche con Presidi o Nuclei attivi. Con Mutuo aiuto attivo si usa sempre SAO_9. Il gioco legge tutti i formati da SAO_2 a SAO_9. La versione 0.5.0 legge fino a SAO_8. La versione 0.4.0 legge fino a SAO_7. Per tenere una copia compatibile con la versione 0.2.0, salva la partita importata da SAO_4 in un’altra posizione. I salvataggi DOS sono incompatibili.
 
 ### Laboratorio
 
@@ -79,7 +79,7 @@ Scegli **Nuova → Laboratorio sandbox** per osservare l'isola senza scadenza, c
 
 **Legami personali.** Nella nuova partita puoi attivare questa opzione con un clic o con Tab e Invio. Il modello classico è quello iniziale. Con i legami attivi ogni abitante e ogni unità ha due contatti stabili, un vicino e un collega. I loro resoconti imperfetti e la fiducia nelle fonti possono cambiare le opinioni e la decisione di tornare a casa dopo uno sfollamento. La carta indica il modello attivo. **Valori iniziali** e **Campagna** disattivano i legami. Esc annulla le modifiche.
 
-Ci sono nove scenari. `sao.cfg` avvia la campagna. `crisi.cfg` e `legami.cfg` differiscono soltanto per i legami personali. `controllo.cfg` e `ospedale.cfg` isolano l'effetto dei servizi a Carrillos. Per esplorare la variante a legami attivi esegui `./build/cintel --scenario scenari/legami.cfg`. Nei file personalizzati `contacts=1` richiede `sandbox=1`.
+Ci sono dieci scenari. `sao.cfg` avvia la campagna. `crisi.cfg` e `legami.cfg` differiscono soltanto per i legami personali. `controllo.cfg` e `ospedale.cfg` isolano l'effetto dei servizi a Carrillos. Per esplorare la variante a legami attivi esegui `./build/cintel --scenario scenari/legami.cfg`. Nei file personalizzati `contacts=1` richiede `sandbox=1`.
 
 **Nuclei.** Attiva **Legami personali** per vedere il selettore. Con un clic o Tab e Invio passa da **Off** a **Osserva**, poi a **Influenza** e di nuovo a **Off**. I nuclei sono gruppi sintetici di due, tre o quattro civili che abitano nello stesso distretto. Il gioco non attribuisce rapporti di parentela.
 
@@ -144,6 +144,28 @@ Le fonti riferiscono le proprie percezioni. La fiducia di Fabio non misura la pr
 ![Provenienza al giorno 61. La scheda distingue il distretto di ciascuna fonte all’invio da quello attuale.](docs/PROVENIENZA-IT.png)
 
 **Ascolto** o Esc riapre la previsione del giorno 62. Il segnale previsto è +4. La vicinanza ricordata modifica il peso dato alle notizie, senza garantirne la precisione. Puoi attivare **Provenienza** in **Nuova → Laboratorio sandbox** dopo aver abilitato **Legami personali**.
+
+**Chi paga il costo dell’aiuto?** Nel laboratorio, attiva **Legami personali** e **Mutuo aiuto** oppure avvia [mutuo.cfg](scenari/mutuo.cfg) con seme 1994. Lascia passare un giorno senza ordini. Al giorno 2 seleziona Los Verado, premi **P** e apri **Mar Marin → Mutuo aiuto**.
+
+![A Los Verado il bisogno di Mar Marin scende da 71 a 67 e quello di Luis Luiz sale da 50 a 54.](docs/MUTUO-IT.png)
+
+Dopo gli spostamenti, Mar ha bisogno 71. Il vicino Pedro è a Santa Helena, quindi non può intervenire. Il collega Luis è con lei a Los Verado. Donando, il suo bisogno sale da 50 a 54 e quello di Mar scende a 67. La somma resta 121. Confronta la stessa giornata in [legami.cfg](scenari/legami.cfg), dove lo scambio è disattivato.
+
+**Quante richieste restano scoperte?** Sempre al giorno 2 di [mutuo.cfg](scenari/mutuo.cfg), torna sulla carta, scegli Los Verado e apri **I → Richieste**. L’unica richiesta del giorno è stata soddisfatta. Sotto il consuntivo puoi confrontare i prossimi sette giorni con e senza un nuovo ordine di Soccorsi.
+
+![A Los Verado dal giorno 3 al 9 le richieste scoperte passano da 10 giorni-persona a zero nella copia con Soccorsi.](docs/RICHIESTE-IT.png)
+
+Con il seme 1994, senza nuovi ordini si prevedono 10 giorni-persona di richieste scoperte e 10 di bisogno finale sopra 68. Nella copia con un ordine da 9 crediti entrambi i valori scendono a zero. Il confronto lascia intatti fondi e agenti. Cambia distretto con le frecce e premi **Esc** per tornare allo Stato locale di Los Verado.
+
+**Il mutuo aiuto riduce le giornate di forte bisogno?** Abbiamo confrontato 32 coppie di partite senza ordini per 90 giorni, con i semi da 35001 a 35032. Ogni sera abbiamo contato i civili con bisogno sopra 68 dopo gli scambi. Su 3.744.000 giornate civili per variante, il totale passa da 1.107.707 con Legami a 1.096.587 con Mutuo aiuto, **11.120 in meno**.
+
+La quota scende in 23 coppie e sale in 9. Il calo mediano di 0,210 punti percentuali supera la soglia fissata di 0,10, ma servivano almeno 24 cali. **Il criterio prestabilito resta quindi insoddisfatto.** Per vedere due esiti opposti, confronta i semi 35017 e 35006 nella [guida a pagina 32](manuali/edizione/Sao-Madrigal-IT.pdf#page=32). Lo [studio completo sul mutuo aiuto](docs/SOLIDARIETA.md) spiega come ripetere il conteggio e distinguere gli 8.635 passaggi immediati a 68 o meno dagli effetti sui giorni successivi.
+
+**Che cosa farà Fabio domani?** Al giorno 61 di `provenienza.cfg` con seme 1994, senza ordini, scegli Los Verado e apri **P → Fabio Cruz → Giornata**. La scheda simula il giorno successivo su una copia con gli ordini in corso. Il panorama mostra la destinazione prevista.
+
+![Giornata di Fabio Cruz. Il giorno 62 resta a Los Verado in rifugio. Il tiro di 87 supera la soglia di rientro assistito di 32.](docs/GIORNATA-IT.png)
+
+Dopo 41 giorni in rifugio Fabio può ricevere aiuto per tornare a casa, ma il tiro di 87 supera la soglia di 32. Per il giorno 62 la previsione è quindi **In rifugio**. Premi **Esc** per tornare al profilo. Avanza di un giorno senza ordini e riapri la scheda. Per il giorno 63 il tiro è 5, sotto la nuova soglia di 30. Questa volta Fabio torna a Santa Helena.
 
 **La fonte si è spostata?** Riavvia `provenienza.cfg` con il seme 1994 e avanza di due giorni senza ordini. A Carrillos premi **P**, cerca **Ariel Dominguez** nella terza pagina alla nona riga e scegli **Legami → Ascolto → Provenienza → Traccia**. Il vicino Andres Serra stimava il consenso al 65% il giorno 1. Il rapporto ricevuto il giorno 2 a Carrillos resta in uso il giorno 3. Ora Andres si trova a Tapajos.
 
@@ -257,7 +279,7 @@ Extended testing also requires `python3` and `pkg-config`. The [test script](tes
 
 **Keyboard and accessibility.** Tab and Shift+Tab cycle through controls. Enter activates the selection. Panels pause the clock. Dispatches remain readable with sound off. IT/EN or L translates past reports and saves your language preference. The default language is Italian.
 
-**Saving.** Select one of three slots in Files. F5 overwrites the active slot. Save before quitting or starting a new game. Files shows the data directory. Override it with `--data DIR`. The campaign and classic sandbox use SAO_3 to preserve the scenario, pending orders and random state. With personal ties enabled and Households Off, SAO_5 also stores contacts, trust, past reports and individual journeys. Observe and Influence use SAO_6 to preserve households and their latest signal. Deployment uses SAO_7. Enabling Origins switches to SAO_8, even with Deployment or Households active. The game reads all formats from SAO_2 through SAO_8. Version 0.4.0 reads up to SAO_7. To keep a copy compatible with version 0.2.0, save an imported SAO_4 game in a different slot. DOS saves are incompatible.
+**Saving.** Select one of three slots in Files. F5 overwrites the active slot. Save before quitting or starting a new game. Files shows the data directory. Override it with `--data DIR`. The campaign and classic sandbox use SAO_3 to preserve the scenario, pending orders and random state. With personal ties enabled and Households Off, SAO_5 also stores contacts, trust, past reports and individual journeys. Observe and Influence use SAO_6 to preserve households and their latest signal. Deployment uses SAO_7. Enabling Origins switches to SAO_8, even with Deployment or Households active. Mutual aid always uses SAO_9 when enabled. The game reads all formats from SAO_2 through SAO_9. Version 0.5.0 reads up to SAO_8. Version 0.4.0 reads up to SAO_7. To keep a copy compatible with version 0.2.0, save an imported SAO_4 game in a different slot. DOS saves are incompatible.
 
 ### Sandbox
 
@@ -265,7 +287,7 @@ Select **New → Sandbox laboratory** to observe the island with exact local dat
 
 **Personal ties.** Click this option in New Game or use Tab and Enter. Classic mode is the default. With ties enabled, each resident and unit has two persistent contacts, a neighbour and a co-worker. Their imperfect reports and the trust placed in each source can shape opinions and decisions to return home after displacement. The map shows the active model. **Defaults** and **Campaign** turn ties off. Esc discards changes.
 
-There are nine scenarios. `sao.cfg` starts the campaign. `crisi.cfg` and `legami.cfg` differ only in personal ties. `controllo.cfg` and `ospedale.cfg` isolate the effect of services in Carrillos. Run `./build/cintel --scenario scenari/legami.cfg` to explore personal ties. In custom files, `contacts=1` requires `sandbox=1`.
+There are ten scenarios. `sao.cfg` starts the campaign. `crisi.cfg` and `legami.cfg` differ only in personal ties. `controllo.cfg` and `ospedale.cfg` isolate the effect of services in Carrillos. Run `./build/cintel --scenario scenari/legami.cfg` to explore personal ties. In custom files, `contacts=1` requires `sandbox=1`.
 
 **Households.** Enable **Personal ties** to reveal the selector. Click it or use Tab and Enter to cycle from **Off** to **Observe**, **Influence** and back to **Off**. Each simulated household groups two to four civilians with the same home district. The model assumes no family relationship.
 
@@ -330,6 +352,28 @@ Sources report their perceptions. Fabio’s trust does not measure accuracy. Dis
 ![Origins on day 61. The panel distinguishes each source’s location at dispatch from their current district.](docs/PROVENIENZA-EN.png)
 
 Choose **Listening** or press Esc to return to the forecast for day 62. The projected signal is +4. Remembered proximity affects how much weight reports carry without guaranteeing accuracy. Turn on **Origins** in **New → Sandbox laboratory** after enabling **Personal ties**.
+
+**Who bears the cost of helping?** In the sandbox enable **Personal ties** and **Mutual aid**, or start [mutuo.cfg](scenari/mutuo.cfg) with seed 1994. Advance one day without orders. On day 2 select Los Verado, press **P** and open **Mar Marin → Mutual aid**.
+
+![In Los Verado, Mar Marin’s need falls from 71 to 67 and Luis Luiz’s need rises from 50 to 54.](docs/MUTUO-EN.png)
+
+After movement, Mar’s need stands at 71. Her neighbour Pedro is in Santa Helena, so he cannot help. Her co-worker Luis is in Los Verado with her. Giving raises his need from 50 to 54 and lowers Mar’s to 67. Their total stays at 121. Compare the same day in [legami.cfg](scenari/legami.cfg), where exchanges are disabled.
+
+**How many requests go unmet?** Still on day 2 of [mutuo.cfg](scenari/mutuo.cfg), return to the map, select Los Verado and open **I → Requests**. The only request today was met. Below the daily totals, compare the next seven days with and without a new Relief order.
+
+![In Los Verado from day 3 to day 9, unmet requests fall from 10 person-days to zero in the copy with Relief.](docs/RICHIESTE-EN.png)
+
+With seed 1994 and no new orders, the forecast shows 10 person-days with unmet requests and 10 with final need above 68. Both drop to zero in the copy with a 9-credit order. The comparison leaves your funds and agents untouched. Browse districts with the arrow keys and press **Esc** to return to Local status for Los Verado.
+
+**Does mutual aid reduce days of high need?** We compared 32 pairs of games over 90 days without orders, using seeds 35001 through 35032. Each evening we counted civilians whose need remained above 68 after exchanges. Out of 3,744,000 civilian person-days per scenario, the total fell from 1,107,707 with Ties to 1,096,587 with Mutual aid, **a decrease of 11,120**.
+
+The share fell in 23 pairs and rose in 9. The median drop of 0.210 percentage points cleared the preset threshold of 0.10, but the rule required at least 24 decreases. **The result missed the criterion by one pair.** Compare seeds 35017 and 35006 on [page 32 of the guide](manuali/edizione/Sao-Madrigal-EN.pdf#page=32) for two contrasting outcomes. The [full mutual aid study](docs/SOLIDARIETA.md) explains how to repeat the counts and distinguish the 8,635 immediate drops to 68 or below from effects on later days.
+
+**What will Fabio do tomorrow?** On day 61 of `provenienza.cfg` with seed 1994 and no orders, select Los Verado and open **P → Fabio Cruz → Day plan**. The panel simulates the next day on a copy of the game with pending orders included. The picture shows the projected destination.
+
+![Fabio Cruz’s day plan. He stays in shelter in Los Verado on day 62. His roll of 87 exceeds the assisted return threshold of 32.](docs/GIORNATA-EN.png)
+
+After 41 days in shelter Fabio qualifies for help returning home, but his roll of 87 exceeds the threshold of 32. The forecast for day 62 is **In shelter**. Press **Esc** to return to the profile. Advance one day without orders and reopen the panel. For day 63 the roll is 5, below the new threshold of 30. This time Fabio returns to Santa Helena.
 
 **Has the source moved?** Restart `provenienza.cfg` with seed 1994 and advance two days without orders. In Carrillos press **P**, find **Ariel Dominguez** on page three, row nine and choose **Ties → Listening → Origins → Trace**. Ariel’s neighbour Andres Serra estimated support at 65% on day 1. His report, received in Carrillos on day 2, is still in use on day 3. Andres is now in Tapajos.
 

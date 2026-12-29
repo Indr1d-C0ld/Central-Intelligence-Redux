@@ -311,6 +311,54 @@ void listen(World &world, int subject = -1, ListeningForecast *forecast = nullpt
         p.returnBias = clamp(returnBias, -10, 10);
     }
 }
+bool aidCivilian(const World &w, int i) {
+    return i > 1 && i < int(w.people.size()) && !w.people[i].unit && w.people[i].roleId != 3;
+}
+// L'idoneità dipende dal bisogno prima dello scambio, anche se il
+// donatore ha già assunto il costo nel consuntivo di fine giornata.
+bool canDonate(const World &w, int id, int district) {
+    return aidCivilian(w, id) && w.people[id].district == district && w.people[id].aidBefore <= 60;
+}
+// L'istantanea resta immutata mentre si risolvono le richieste concorrenti.
+// I canali 590 e 591 non consumano il generatore della partita.
+std::vector<int> aidPairs(const World &w) {
+    const auto &people = w.people;
+    std::vector<int> requests, partner(people.size(), -1);
+    for (int i = 2; i < int(people.size()); ++i)
+        if (aidCivilian(w, i) && people[i].aidBefore > 68)
+            requests.push_back(i);
+    std::sort(requests.begin(), requests.end(), [&](int a, int b) {
+        if (people[a].aidBefore != people[b].aidBefore)
+            return people[a].aidBefore > people[b].aidBefore;
+        return noise(w.config.seed, w.day, a, 590) < noise(w.config.seed, w.day, b, 590);
+    });
+    for (int i : requests) {
+        const auto &p = people[i];
+        int first = int(noise(w.config.seed, w.day, i, 591) % 2);
+        for (int k : {first, 1 - first}) {
+            int j = p.contacts[k].person;
+            if (canDonate(w, j, p.district) && partner[j] == -1) {
+                partner[i] = j;
+                partner[j] = i;
+                break;
+            }
+        }
+    }
+    return partner;
+}
+void mutualAid(World &w) {
+    for (auto &p : w.people)
+        p.aidBefore = p.need;
+    const auto partners = aidPairs(w);
+    for (size_t i = 0; i < partners.size(); ++i) {
+        auto &p = w.people[i];
+        p.aidPartner = partners[i];
+        p.aidDelta = partners[i] < 0 ? 0 : p.aidBefore > 68 ? -4 : 4;
+        p.need += p.aidDelta;
+        p.aidGiven += p.aidDelta == 4;
+        p.aidReceived += p.aidDelta == -4;
+    }
+}
 void act(Person &p, int id, bool en) {
     if (id != p.activityId) {
         p.activityId = id;
@@ -322,6 +370,31 @@ void status(Agent &a, int id, bool en) {
     a.status = states[id](en);
 }
 } // namespace
+std::string activityName(int id, bool english) {
+    return id >= 0 && id < int(std::size(activity)) ? activity[id](english) : "";
+}
+bool World::validAid() const {
+    if (!config.mutual)
+        return true;
+    if (!config.contacts || !config.sandbox || day < 1 || day > 1000000)
+        return false;
+    const auto expected = aidPairs(*this);
+    long long given = 0, received = 0;
+    for (int i = 0; i < int(people.size()); ++i) {
+        const auto &p = people[i];
+        int delta = expected[i] < 0 ? 0 : p.aidBefore > 68 ? -4 : 4;
+        if (p.aidBefore < 0 || p.aidBefore > 100 || p.aidPartner != expected[i] ||
+            p.aidDelta != delta || (day == 1 ? p.aidBefore != 0 : p.need != p.aidBefore + delta) ||
+            p.aidGiven < (delta == 4) || p.aidReceived < (delta == -4) ||
+            p.aidGiven >= day || p.aidReceived >= day ||
+            p.aidGiven + p.aidReceived > std::max(0, day - 2) + (delta != 0) ||
+            (!aidCivilian(*this, i) && (p.aidGiven || p.aidReceived)))
+            return false;
+        given += p.aidGiven;
+        received += p.aidReceived;
+    }
+    return given == received;
+}
 void setEnglish(bool enabled) { language = enabled; }
 bool isEnglish() { return language; }
 const std::vector<Action> &actions() { return language ? british : italian; }
@@ -378,6 +451,9 @@ bool World::validHouseholds() const {
 World::World(Config c)
     : config(c), day(1), legitimacy(64), transitions(0), oppositionRules(false), english(language),
       rng(c.seed), crisisDays(0), stableDays(0), mandate(-1) {
+    if (config.mutual && (!config.sandbox || !config.contacts))
+        throw std::invalid_argument(english ? "Mutual aid requires the sandbox and personal ties"
+                                            : "Mutuo aiuto richiede laboratorio e legami personali");
     if (config.provenance && (!config.sandbox || !config.contacts))
         throw std::invalid_argument(english ? "Origins requires the sandbox and personal ties"
                                             : "Provenienza richiede laboratorio e legami personali");
@@ -875,7 +951,7 @@ void World::missions() {
         }
     std::erase_if(pending, [&](auto &e) { return e.due <= day; });
 }
-void World::society(int subject, UnitForecast *forecast) {
+void World::society(int subject, UnitForecast *forecast, CivilForecast *civil) {
     // I trasporti e le voci usano solo le condizioni della sera precedente.
     V oldSupply{}, oldRumor{}, oldSupport{}, oldTension{};
     V food{}, health{}, patrol{}, students{}, rebels{}, reporters{}, headcount{}, loyalty{}, displaced{};
@@ -900,6 +976,26 @@ void World::society(int subject, UnitForecast *forecast) {
         auto &here = districts[i];
         unsigned draw = noise(config.seed, day, id, 33);
         int roll = int(draw % 100), best = i, r = p.roleId;
+        // I valori osservati precedono la scelta e gli aggiornamenti di fine
+        // giornata. Le missioni in scadenza sono già state applicate.
+        auto *plan = id == subject ? civil : nullptr;
+        if (plan) {
+            const auto &home = districts[p.home];
+            plan->available = true;
+            plan->day = day;
+            plan->origin = i;
+            plan->need = p.need;
+            plan->fear = p.fear;
+            plan->roll = roll;
+            plan->drive = p.drive;
+            plan->damage = here.damage;
+            plan->displacedDays = p.displacedDays;
+            plan->curfew = here.curfew > 0;
+            plan->strike = here.strike > 0;
+            plan->homeTension = home.tension;
+            plan->homeSupply = home.supply;
+            plan->homeServices = home.services;
+        }
         if (id <= 1) {
             p.district = (int(oppositionRules) == id) ? (day % 2 ? 0 : 24) : HQ;
             act(p, p.district == HQ ? 14 : day % 2 ? 11 : 12, english);
@@ -974,8 +1070,15 @@ void World::society(int subject, UnitForecast *forecast) {
             auto &home = districts[p.home];
             bool returnAid = p.displacedDays > 6 && home.aid > 0 && home.services >= 25;
             const int bias = p.returnBias + (config.households == 2 ? p.householdBias : 0);
-            if ((home.tension < 55 && home.supply > 30 && home.services > 35 && roll < 25 + bias) ||
-                (returnAid && roll < 38 + bias)) {
+            const bool ordinary = home.tension < 55 && home.supply > 30 && home.services > 35;
+            const bool regularReturn = ordinary && roll < 25 + bias;
+            if (plan) {
+                plan->returnAid = returnAid;
+                plan->bias = bias;
+            }
+            if (regularReturn || (returnAid && roll < 38 + bias)) {
+                if (plan)
+                    plan->reason = regularReturn ? 0 : 1;
                 p.district = p.home;
                 // Registro passivo. Il giorno del rientro è già trascorso a casa.
                 if (config.contacts && !p.evacuations.empty())
@@ -983,6 +1086,8 @@ void World::society(int subject, UnitForecast *forecast) {
                 p.displacedDays = 0;
                 act(p, 10, english);
             } else {
+                if (plan)
+                    plan->reason = ordinary || returnAid ? 3 : 2;
                 ++p.displacedDays;
                 act(p, 15, english);
             }
@@ -995,6 +1100,8 @@ void World::society(int subject, UnitForecast *forecast) {
                 if (j != p.home && districts[j].displaced < config.density / 3 &&
                     utility(j) > utility(best) + 8)
                     best = j;
+            if (plan)
+                plan->reason = best != i ? 4 : 5;
             if (best != i) {
                 p.district = best;
                 p.displacedDays = 1;
@@ -1010,18 +1117,31 @@ void World::society(int subject, UnitForecast *forecast) {
             } else
                 act(p, 3, english);
         } else if (r == 2 || r == 5 || r == 22) {
+            if (plan)
+                plan->reason = 6;
             p.district = roll < 65 ? p.home : here.links[(draw >> 16) % here.links.size()];
             act(p, 13, english);
         } else if (here.curfew && r != 17) {
+            if (plan)
+                plan->reason = 7;
             p.district = p.home;
             act(p, 0, english);
         } else if ((r == 15 || r == 14 || r == 4 || r == 19) && here.strike) {
+            if (plan)
+                plan->reason = 8;
             act(p, 8, english);
         } else if (p.need > 68 && roll < 55) {
+            if (plan)
+                plan->reason = 9;
             act(p, 3, english);
         } else {
             // Le tre fasi di una giornata sono aggregate in uno spostamento e un'attività.
-            p.district = (day % 7 == 0 || roll < 16) ? p.home : p.work;
+            // La preferenza per casa o lavoro non si deduce dalla meta finale:
+            // per molte persone casa e lavoro ricadono nello stesso distretto.
+            const int routine = day % 7 == 0 ? 10 : roll < 16 ? 11 : 12;
+            if (plan)
+                plan->reason = routine;
+            p.district = routine == 12 ? p.work : p.home;
             int job = r == 4    ? 16
                       : r == 11 ? 7
                       : r == 12 ? 18
@@ -1030,6 +1150,10 @@ void World::society(int subject, UnitForecast *forecast) {
                       : r == 14 ? 2
                                 : 19;
             act(p, p.district != p.home ? 2 : day % 7 == 0 ? 0 : job, english);
+        }
+        if (plan) {
+            plan->destination = p.district;
+            plan->activity = p.activityId;
         }
         int j = p.district;
         auto &d = districts[j];
@@ -1271,7 +1395,7 @@ void World::government() {
         otherOutcome = english ? it : en;
     }
 }
-void World::advanceDay(int subject, UnitForecast *forecast) {
+void World::advanceDay(int subject, UnitForecast *forecast, CivilForecast *civil) {
     ++day;
     if (config.contacts)
         listen(*this);
@@ -1281,7 +1405,9 @@ void World::advanceDay(int subject, UnitForecast *forecast) {
             people[i].householdBias = signals[i];
     }
     missions();
-    society(subject, forecast);
+    society(subject, forecast, civil);
+    if (config.mutual)
+        mutualAid(*this);
     government();
     history.push_back(stats());
     if (history.size() > 7300)
@@ -1343,6 +1469,17 @@ ListeningForecast World::forecastListening(int id) const {
     result.returnBias = p.returnBias;
     return result;
 }
+CivilForecast World::forecastCivil(int id) const {
+    CivilForecast result;
+    if (!config.sandbox || day < 1 || day >= 1000000 || id <= 1 || id >= int(people.size()) ||
+        people[id].unit || people[id].roleId == 3)
+        return result;
+    // Un passo ordinario sulla copia. L'osservatore registra il primo ramo
+    // realmente eseguito senza replicare la logica della decisione.
+    World branch = *this;
+    branch.advanceDay(id, nullptr, &result);
+    return result;
+}
 UnitForecast World::forecastUnit(int id) const {
     UnitForecast result;
     if (!config.sandbox || day >= 1000000 || id < 2 || id >= int(people.size()))
@@ -1354,6 +1491,62 @@ UnitForecast World::forecastUnit(int id) const {
     // l'osservatore esistono soltanto durante questa chiamata.
     World branch = *this;
     branch.advanceDay(id, &result);
+    return result;
+}
+AidSummary World::aidSummary(int district) const {
+    AidSummary result;
+    if (!config.sandbox || !config.contacts || !config.mutual || day <= 1 || day > 1000000 ||
+        district < 0 || district >= N)
+        return result;
+    result.available = true;
+    for (int i = 2; i < int(people.size()); ++i) {
+        const auto &p = people[i];
+        if (p.district != district || !aidCivilian(*this, i))
+            continue;
+        result.highNeed += p.need > 68;
+        if (p.aidBefore <= 68)
+            continue;
+        ++result.requests;
+        result.displacedRequests += p.displacedDays > 0;
+        if (p.aidDelta == -4)
+            ++result.served;
+        else if (canDonate(*this, p.contacts[0].person, district) ||
+                 canDonate(*this, p.contacts[1].person, district))
+            // Se la richiesta è rimasta scoperta tutti i donatori idonei
+            // nell'istantanea erano già assegnati a richieste precedenti.
+            ++result.contested;
+        else
+            ++result.noDonor;
+    }
+    return result;
+}
+AidOutlook World::aidOutlook(int district) const {
+    AidOutlook result;
+    if (!config.sandbox || !config.contacts || !config.mutual || day < 1 || day >= 1000000 ||
+        district < 0 || district >= N)
+        return result;
+    result.available = true;
+    result.days = std::min(7, 1000000 - day);
+    constexpr int specialist = 2, relief = 3;
+    const auto quote = offer(specialist, relief, district);
+    result.cost = quote.cost;
+    // Stesso calendario, stesso stato iniziale e ordini preesistenti nei due rami.
+    auto count = [&](World &branch, int &unmet, int &high) {
+        for (int step = 0; step < result.days; ++step) {
+            branch.advance();
+            const auto today = branch.aidSummary(district);
+            unmet += today.noDonor + today.contested;
+            high += today.highNeed;
+        }
+    };
+    World base = *this;
+    count(base, result.baseUnmet, result.baseHigh);
+    if (quote.allowed) {
+        World intervention = *this;
+        result.canOrder = intervention.order(specialist, relief, district);
+        if (result.canOrder)
+            count(intervention, result.reliefUnmet, result.reliefHigh);
+    }
     return result;
 }
 std::array<ServiceWindow, N> World::serviceOutlook() const {

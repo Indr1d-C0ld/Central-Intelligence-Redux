@@ -1,11 +1,11 @@
 Guida del giocatore
 Campagna e laboratorio. Segui una crisi locale, confronta quattro politiche e scopri come i legami personali possono cambiare la vita dell’isola.
-X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5, SAO_6, SAO_7, SAO_8
+X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9
 ---
 Indice
 #Un’isola dopo il golpe
 La giunta gode di sostegno popolare. Il rivale guida l’opposizione a Nueva Laguana. Cina e Occidente si contendono i contratti petrolchimici. Guida tre reparti verso un governo civile.
-Luoghi, reparti e obiettivo del Palazzo vengono dal DOS. In laboratorio confronta gli effetti delle nuove regole su memoria, sfollamento e crisi, anche senza intervenire.
+Luoghi, reparti e obiettivo del Palazzo vengono dal DOS. Nel laboratorio puoi anche solo osservare.
 !Apri un capitolo con un clic. Il collegamento in basso a destra riporta qui.
 ---
 La prima giornata
@@ -116,7 +116,7 @@ Archivio e cronologia
 @09-archivio|Fig. 6  /  Ogni posizione identifica un archivio distinto. Il percorso è mostrato nel pannello.
 #Salvare un ramo e riprenderlo
 Apri F e scegli una delle tre posizioni. Salva sostituisce il contenuto precedente della posizione. Dalla carta F5 salva direttamente e F9 carica. Prima di scegliere Nuova partita o uscire salva i progressi che vuoi conservare.
-Provenienza usa SAO_8. Altrimenti si salva in SAO_7 con Presidi, SAO_6 con Nuclei, SAO_5 con i soli legami e SAO_3 negli altri casi. Sono inclusi scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Si caricano archivi da SAO_2 a SAO_8 nella lingua attiva. Le partite DOS usano un formato separato.
+In ordine di precedenza, SAO_9 con Mutuo aiuto, SAO_8 con Provenienza, SAO_7 con Presidi, SAO_6 con Nuclei, SAO_5 con i soli legami e SAO_3 negli altri casi. Sono inclusi scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Si caricano archivi da SAO_2 a SAO_9 nella lingua attiva. Le partite DOS usano un formato separato.
 #Dove trovare i dati
 Su Linux il percorso abituale è ~/.local/share/Melchior/Cintel/. Usa --data per una cartella diversa. I salvataggi si chiamano partita1.sav, partita2.sav e partita3.sav.
 Con C esporti cronologia.csv e sostituisci l’esportazione precedente. Il saldo di oggi include subito gli ordini confermati anche in pausa. Lo storico conserva fino a 7.300 giorni e il registro fino a 512 dispacci. Copia periodicamente il CSV altrove per conservare lunghe serie.
@@ -138,7 +138,7 @@ Creare uno scenario
 Duplica scenari/sao.cfg o scenari/crisi.cfg. Scrivi una chiave e un intero per riga. I commenti iniziano con #. I valori omessi restano invariati. Chiavi ignote, duplicate o valori fuori intervallo causano un errore.
 |seed, sandbox|Seme 0–4294967295. Laboratorio 1, campagna 0.
 |contacts, coordination|Legami e Presidi. 0 spento, 1 attivo solo con sandbox=1.
-|households, provenance|Nuclei 0–2 e Provenienza 0–1. Per attivarli servono i legami.
+|households, provenance, mutual|Nuclei 0–2, Provenienza e Mutuo aiuto 0–1. Richiedono i legami.
 |difficulty, deadline|Classe 1–3. Ultimo giorno di campagna 10–3650.
 |crisis, repression, rumors|Crisi, repressione e voci di fondo da 0 a 100.
 |budget, density|Fondi iniziali 0–10000. Persone per centro 8–128, più otto vertici per tutta l’isola.
@@ -198,7 +198,7 @@ I due scenari differiscono soltanto per contacts=1. Con seme 1994 e Osservazione
 #Aprire una fonte
 Nel laboratorio con Legami personali, premi P e scegli un nome. Legami apre la scheda delle fonti. Profilo riporta ai dati della persona. Scegli il nome del vicino o del collega per seguirlo anche in un altro centro. Usa Indietro, Esc o il tasto destro per tornare alla persona e alla pagina di partenza. Puoi usare Tab e Invio.
 #Per approfondire offline
-F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi nove esempi nella cartella scenari.
+F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi dieci esempi nella cartella scenari.
 ---
 Le notizie di Fabio Cruz
 @15-legami|Fig. 8  /  Los Verado, giorno 61. Due notizie da Santa Helena arrivano a Fabio Cruz.
@@ -359,3 +359,53 @@ Lo studio confronta 32 coppie con semi 34001–34032. Ogni sera misura per 1.300
 |Mediana|−0,01527|Differenza in punti, Provenienza meno Legami.
 |Soglia fissata|0,10|Servivano anche 24 coppie nella stessa direzione.
 !Lo scarto diminuisce spesso, ma la mediana non raggiunge la soglia. Il seme 34020 mostra l’aumento maggiore. Apri Ascolto per esaminare le fonti e consulta docs/NOTIZIE.md per ripetere tutte le misure.
+---
+La giornata di Fabio
+@20-giornata|Fig. 17  /  Los Verado, giorno 61. La previsione mostra perché Fabio resterà in rifugio il giorno 62.
+#Una decisione alla volta
+$./cintel --scenario scenari/provenienza.cfg --seed 1994 --place 9
+A Los Verado lascia passare 60 giorni senza ordini. Al giorno 61 premi P, scegli Fabio Cruz alla seconda riga della prima pagina e apri Giornata dal Profilo. Usa Profilo o Esc per tornare. La scheda è disponibile per i civili in ogni laboratorio.
+Il gioco avanza di un giorno su una copia. Tiene conto degli ordini in scadenza e mostra la prima condizione che decide l’attività e la destinazione. I valori sono quelli al momento della scelta. Nuovi ordini possono cambiare la previsione.
+#Due tentativi di rientro
+Fabio è sfollato da 41 giorni. A Santa Helena la tensione è 75. Il rientro ordinario richiede meno di 55. Con gli aiuti attivi e i servizi a 38 può tentare il rientro assistito. La soglia è 38 − 6 = 32. Il tiro di 87 è troppo alto. Fabio resta a Los Verado.
+Avanza di un giorno senza ordini e riapri Giornata per Fabio. Per il giorno 63 il tiro di 5 è inferiore alla nuova soglia di 30. La destinazione è Santa Helena.
+!Al giorno 63 cerca Fabio a Santa Helena. Per il giorno 64 è prevista la ricerca di viveri. Il bisogno è 73 e il tiro 45. La giornata riassume una scelta e un’attività, senza ricostruire gli spostamenti ora per ora.
+---
+Il mutuo aiuto
+@18-mutuo|Fig. 18  /  Los Verado, giorno 2. Mar Marin riceve aiuto dal collega Luis Luiz.
+#Il costo per chi dona
+$./cintel --scenario scenari/mutuo.cfg --seed 1994 --place 9
+Da Nuova scegli Laboratorio, attiva Legami personali e Mutuo aiuto. Per ripetere l’esempio avvia il comando e premi Invio una volta senza dare ordini. A Los Verado premi P e scegli Mar Marin alla prima riga. Apri Mutuo aiuto dal Profilo. Torna con Profilo o Esc.
+Il bisogno di Mar scende da 71 a 67. Quello di Luis sale da 50 a 54. I conteggi personali sommano le donazioni e gli aiuti ricevuti dall’inizio della partita. Lo scambio indicato riguarda solo il giorno appena concluso.
+#Chi resta senza aiuto
+Dopo gli spostamenti e l’aggiornamento dei bisogni, un civile sopra 68 può ricevere aiuto da un vicino o collega civile con bisogno fino a 60 nello stesso distretto. Ha la precedenza chi ha più bisogno. A parità decide un sorteggio ripetibile. Ciascuno partecipa al massimo una volta al giorno. Se entrambi i contatti sono assenti, non idonei o già impegnati, la richiesta resta scoperta.
+!Giornata mostra la decisione prima dello scambio. Mutuo aiuto salva in SAO_9. Vedi le richieste a pagina 31 e il confronto con legami.cfg a pagina 32.
+---
+Richieste di aiuto
+@19-richieste|Fig. 19  /  Los Verado, giorno 2. La sola richiesta è stata soddisfatta. Sotto, i prossimi sette giorni.
+#Chi rimane fuori
+$./cintel --scenario scenari/mutuo.cfg --seed 1994 --place 9
+Avanza di un giorno senza ordini. Premi I per Stato locale e scegli Richieste. Usa le frecce orizzontali per cambiare distretto. Esc o Stato locale torna al centro iniziale. Il primo giorno offre solo la previsione.
+Conta chi si trova qui, anche in rifugio. Sopra 68 prima dello scambio si chiede aiuto. Una richiesta resta scoperta se manca un donatore idoneo o se tutti quelli idonei hanno già aiutato altri. A San Reynosa, nello stesso giorno, 5 richieste su 50 sono servite, 43 non hanno donatori e 2 perdono la precedenza. Tutti e 50 restano sopra 68 anche dopo gli scambi.
+#Conviene ordinare i soccorsi?
+A Los Verado dal giorno 3 al 9, senza nuovi ordini si prevedono 10 giornate con richieste scoperte e 10 con bisogno finale sopra 68. Con un ordine di Soccorsi da 9 crediti entrambi i totali scendono a zero. La stessa persona può contare più giorni.
+!La previsione usa copie della partita. Non spende crediti e non invia l’ordine. Se lo specialista militare è occupato o mancano i crediti, resta solo la previsione senza nuovi ordini.
+Per confrontare il mutuo aiuto su 90 giorni senza ordini, vai a pagina 32.
+---
+Mutuo aiuto in 32 coppie di partite
+#Dal singolo scambio a 90 giorni
+A pagina 30 Luis aiuta Mar. Lei scende sotto 68, lui sale di quattro punti. Su 90 giorni, il mutuo aiuto riduce la quota di giornate civili con bisogno finale sopra 68?
+Per ogni seme da 35001 a 35032 abbiamo avviato legami.cfg e mutuo.cfg dalle stesse condizioni. Solo la seconda partita abilita gli scambi. Nessun ordine in entrambe, neppure i Soccorsi della pagina 31. Per ogni partita abbiamo contato 1.300 civili a fine giornata, dal giorno 2 al 91. Sono 117.000 giornate civili per partita.
+#Come leggere il confronto
+Per ogni coppia sottrai la quota di Legami da quella di Mutuo aiuto. Un valore negativo indica un calo. Prima della prova abbiamo fissato due condizioni per parlare di un cambiamento consistente. Servivano almeno 24 coppie nella stessa direzione e uno scarto mediano di almeno 0,10 punti percentuali in quella direzione. La soglia equivale a 117 giornate per partita.
+|Misura|Valore|Lettura
+|Legami|29,586%|1.107.707 giornate sopra 68 su 3.744.000.
+|Mutuo aiuto|29,289%|1.096.587 sullo stesso totale, 11.120 in meno.
+|Coppie|23 / 0 / 9|Calo, parità e aumento della quota.
+|Scarto mediano|−0,210|Punti percentuali. Corrisponde a 245,5 giornate in meno per partita.
+|Seme 35017|−4.092|Giornate sopra 68. Il calo maggiore.
+|Seme 35006|+894|Giornate sopra 68. L’aumento maggiore.
+!Il calo mediano supera la soglia fissata. Migliorano però 23 coppie su 32, una in meno del necessario. Il risultato non raggiunge il criterio prestabilito.
+#Perché i due conteggi differiscono
+In 8.635 dei 22.096 scambi, chi riceve aiuto scende subito a 68 o meno. Lo scarto fra partite comprende anche i giorni successivi. Con il tempo, decisioni e spostamenti possono cambiare da una partita all’altra.
+Le giornate in una partita possono dipendere l’una dall’altra. Questi risultati riguardano il gioco e non consentono previsioni sulle comunità reali. Il CSV della partita riporta i dati dell’isola. Per ripetere i conteggi individuali e distinguere chi è in rifugio consulta docs/SOLIDARIETA.md.

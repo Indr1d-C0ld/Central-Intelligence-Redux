@@ -47,6 +47,23 @@ void UI::testRun(const fs::path &gallery) {
     shot("03-consenso");
     press("local");
     shot("14-stato");
+    check(std::any_of(buttons.begin(), buttons.end(), [](auto &b) { return b.id == "requests"; }) ==
+              world.config.mutual, "requests access");
+    if (world.config.mutual) {
+        const auto rng = world.rng;
+        for (size_t n = 0; n < buttons.size(); ++n) {
+            key(SDLK_TAB);
+            if (buttons.at(focus).id == "requests")
+                break;
+        }
+        check(focus >= 0 && buttons.at(focus).id == "requests", "requests keyboard");
+        key(SDLK_RETURN);
+        draw();
+        check(showRequests && !summary.available && outlook.available && world.rng == rng,
+              "requests on day one");
+        key(SDLK_ESCAPE);
+        draw();
+    }
     check(std::any_of(buttons.begin(), buttons.end(), [](const auto &b) { return b.id == "continuity"; }) ==
               world.config.sandbox, "continuity access");
     if (world.config.sandbox) {
@@ -261,7 +278,7 @@ void UI::testRun(const fs::path &gallery) {
     const bool previousContacts = world.config.contacts;
     press("setup");
     press("defaults");
-    check(setup.sandbox && !setup.contacts && !setup.coordination && !setup.provenance, "sandbox defaults");
+    check(setup.sandbox && !setup.contacts && !setup.coordination && !setup.provenance && !setup.mutual, "sandbox defaults");
     press("coordination");
     check(setup.coordination && !setup.contacts && !setup.households, "independent deployment");
     draw();
@@ -270,7 +287,8 @@ void UI::testRun(const fs::path &gallery) {
     draw();
     check(setup.contacts && buf[339 * W + 124] != offPixel, "contacts button");
     press("provenance");
-    check(setup.provenance && setup.coordination, "independent origins");
+    press("mutual");
+    check(setup.provenance && setup.coordination && setup.mutual, "independent origins");
     // Una scelta nel selettore ciclico è provvisoria finché non si avvia
     // il laboratorio. Ogni uscita dalla variante deve azzerare i nuclei.
     for (int expected : {1, 2, 0, 1}) {
@@ -279,14 +297,15 @@ void UI::testRun(const fs::path &gallery) {
     }
     press("contacts");
     draw();
-    check(!setup.households && !setup.provenance &&
+    check(!setup.households && !setup.provenance && !setup.mutual &&
               std::none_of(buttons.begin(), buttons.end(), [](auto &b) { return b.id == "households"; }),
           "households hidden");
     press("contacts");
     press("households");
     press("provenance");
+    press("mutual");
     press("campaign");
-    check(!setup.contacts && !setup.households && !setup.coordination && !setup.provenance, "campaign defaults");
+    check(!setup.contacts && !setup.households && !setup.coordination && !setup.provenance && !setup.mutual, "campaign defaults");
     press("sandbox");
     press("contacts");
     press("households");
@@ -319,6 +338,8 @@ void UI::testRun(const fs::path &gallery) {
     check(focus >= 0 && buttons.at(focus).id == "contacts", "keyboard contacts");
     key(SDLK_RETURN);
     check(setup.contacts, "confirm contacts");
+    if (initialConfig.mutual)
+        press("mutual");
     if (initialConfig.coordination)
         press("coordination");
     if (initialConfig.provenance)
@@ -335,7 +356,7 @@ void UI::testRun(const fs::path &gallery) {
     key(SDLK_F5);
     string version;
     std::ifstream(data / "partita2.sav") >> version;
-    check(version == (initialConfig.provenance ? "SAO_8" : initialConfig.coordination ? "SAO_7" : initialConfig.households ? "SAO_6" : "SAO_5"),
+    check(version == (initialConfig.mutual ? "SAO_9" : initialConfig.provenance ? "SAO_8" : initialConfig.coordination ? "SAO_7" : initialConfig.households ? "SAO_6" : "SAO_5"),
           "contacts save");
     press("setup");
     press("campaign");
@@ -350,6 +371,7 @@ void UI::testRun(const fs::path &gallery) {
     key(SDLK_F9);
     check(world.day == saved.day && world.config.contacts && world.english != saved.english &&
               world.config.coordination == initialConfig.coordination &&
+              world.config.mutual == initialConfig.mutual &&
               world.config.provenance == initialConfig.provenance &&
               world.english == en && world.people.size() == saved.people.size(),
           "restore contacts");
@@ -362,6 +384,8 @@ void UI::testRun(const fs::path &gallery) {
         check(p.household == q.household && p.householdBias == q.householdBias &&
                   world.config.households == initialConfig.households,
               "restored households");
+        check(p.aidPartner == q.aidPartner && p.aidBefore == q.aidBefore && p.aidDelta == q.aidDelta &&
+                  p.aidReceived == q.aidReceived && p.aidGiven == q.aidGiven, "restored aid");
         check(p.contacts == q.contacts && p.influence == q.influence && p.returnBias == q.returnBias,
               "restored relationships");
     }
@@ -399,6 +423,36 @@ void UI::testRun(const fs::path &gallery) {
         for (int i = 0; i < row / 12; ++i)
             press("nextPeople");
         press("person" + to_string(row % 12));
+        // Fabio al giorno 61. La scheda non deve avanzare il mondo né
+        // modificare la selezione. Il cambio di lingua rilegge gli stessi dati.
+        if (initialConfig.provenance && !initialConfig.households) {
+            const int id = subject, start = offset, place = dist;
+            const auto before = world.rng;
+            draw();
+            for (size_t n = 0; n < buttons.size(); ++n) {
+                key(SDLK_TAB);
+                if (buttons.at(focus).id == "routine")
+                    break;
+            }
+            check(focus >= 0 && buttons.at(focus).id == "routine", "routine focus");
+            key(SDLK_RETURN);
+            check(showRoutine && routine.available && routine.day == 62, "routine forecast");
+            shot("20-giornata");
+            auto prediction = routine;
+            key(SDLK_L);
+            draw();
+            press("lang");
+            key(SDLK_ESCAPE);
+            check(!showRoutine && prediction == routine && subject == id, "routine back");
+            press("routine");
+            press("profile");
+            check(!showRoutine && prediction == routine && world.rng == before && world.day == 61 &&
+                      subject == id && dist == place && offset == start, "routine read only");
+            auto copy = world;
+            copy.advance();
+            check(copy.people[id].district == prediction.destination &&
+                      copy.people[id].activityId == prediction.activity, "routine next day");
+        }
         press("ties");
         shot("15-legami");
         const auto subjectBefore = subject, offsetBefore = offset, districtBefore = dist;
@@ -524,6 +578,98 @@ void UI::testRun(const fs::path &gallery) {
             check(traceContact == 0, "trace reset");
             press("close");
             layer = originalLayer;
+        }
+        if (initialConfig.mutual) {
+            // Los Verado al giorno 2, prima di riavviare la ricerca del ricevente.
+            world = World(initialConfig);
+            world.advance();
+            press("place9");
+            key(SDLK_I);
+            press("requests");
+            shot("19-richieste");
+            const auto aid = summary;
+            const auto estimate = outlook;
+            const auto randomState = world.rng;
+            check(showRequests && requestDist == 9 && aid.available && estimate.days == 7 &&
+                  aid.requests == aid.served + aid.noDonor + aid.contested, "requests day 2");
+            key(SDLK_LEFT);
+            check(requestDist == 8 && dist == 9, "requests left");
+            press("rnext");
+            press("lang");
+            draw();
+            key(SDLK_L);
+            check(summary == aid && outlook == estimate, "requests restore");
+            press("rprev");
+            key(SDLK_RIGHT);
+            press("rback");
+            check(!showRequests && page == Page::Local && dist == 9, "requests back");
+            press("requests");
+            key(SDLK_RIGHT);
+            key(SDLK_ESCAPE);
+            check(!showRequests && page == Page::Local && world.day == 2 && dist == 9 &&
+                  world.rng == randomState, "requests escape");
+            press("close");
+            // Trova il primo ricevente in ordine di elenco del primo giorno
+            // con scambi. In assenza di scambi mostra un civile senza aiuto.
+            world = World(initialConfig);
+            int receiver = -1;
+            for (int step = 0; step < 90 && receiver < 0; ++step) {
+                world.advance();
+                for (int id = 2; id < int(world.people.size()); ++id)
+                    if (world.people[id].aidDelta < 0) {
+                        receiver = id;
+                        break;
+                    }
+            }
+            if (receiver < 0)
+                for (int id = 2; id < int(world.people.size()); ++id)
+                    if (!world.people[id].unit && world.people[id].roleId != 3) {
+                        receiver = id;
+                        break;
+                    }
+            const auto person = world.people.at(receiver);
+            const int position = person.district, day = world.day, oldLayer = layer;
+            const auto before = world.rng;
+            const auto rank = std::count_if(world.people.begin(), world.people.begin() + receiver,
+                                             [position](const auto &q) { return q.district == position; });
+            layer = 0;
+            press("place" + to_string(position));
+            key(SDLK_P);
+            for (int i = 0; i < rank / 12; ++i)
+                press("nextPeople");
+            press("person" + to_string(rank % 12));
+            draw();
+            for (size_t n = 0; n < buttons.size(); ++n) {
+                key(SDLK_TAB);
+                if (buttons.at(focus).id == "exchange")
+                    break;
+            }
+            check(focus >= 0 && buttons.at(focus).id == "exchange", "exchange focus");
+            key(SDLK_RETURN);
+            shot("18-mutuo");
+            check(showExchange && subject == receiver, "exchange open");
+            key(SDLK_ESCAPE);
+            check(!showExchange && subject == receiver && dist == position && offset == rank / 12 * 12,
+                  "exchange escape");
+            press("exchange");
+            press("profile");
+            check(!showExchange && world.day == day && world.rng == before, "exchange back");
+            press("exchange");
+            slot = 3;
+            key(SDLK_F5);
+            key(SDLK_L);
+            draw();
+            check(showExchange && world.rng == before, "exchange language");
+            key(SDLK_F9);
+            const auto &loaded = world.people.at(receiver);
+            check(!showExchange && page == Page::Map && world.config.mutual && world.day == day &&
+                  world.rng == before && loaded.aidPartner == person.aidPartner &&
+                  loaded.aidBefore == person.aidBefore && loaded.aidDelta == person.aidDelta &&
+                  loaded.aidReceived == person.aidReceived && loaded.aidGiven == person.aidGiven,
+                  "exchange save");
+            key(SDLK_L);
+            slot = 1;
+            layer = oldLayer;
         }
         world = saved;
     }

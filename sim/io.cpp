@@ -13,10 +13,14 @@ namespace ci {
 namespace {
 using std::string;
 namespace fs = std::filesystem;
+template <class Archive, class W> void aidFields(Archive &f, W &w) {
+    for (auto &p : w.people)
+        f.line(p.aidPartner, p.aidDelta, p.aidBefore, p.aidGiven, p.aidReceived);
+}
 bool valid(const Config &c, bool complete = true) {
     if (c.households < 0 || c.households > 2 || (complete && c.households && !c.contacts))
         return false;
-    if (complete && c.provenance && !c.contacts)
+    if (complete && (c.provenance || c.mutual) && !c.contacts)
         return false;
     if (complete && (c.contacts || c.coordination) && !c.sandbox)
         return false;
@@ -398,6 +402,8 @@ bool readConfig(const string &path, Config &config, string &error) {
             c.sandbox = n;
         else if (key == "contacts" && n <= 1)
             c.contacts = n;
+        else if (key == "mutual" && n <= 1)
+            c.mutual = n != 0;
         else if (key == "provenance" && n <= 1)
             c.provenance = n != 0;
         else if (key == "coordination" && n <= 1)
@@ -428,6 +434,9 @@ bool readConfig(const string &path, Config &config, string &error) {
     if (c.households && (!c.contacts || !c.sandbox))
         return fail("I nuclei richiedono laboratorio e legami personali",
                     "Households require the sandbox and personal ties");
+    if (c.mutual && (!c.sandbox || !c.contacts))
+        return fail("Mutuo aiuto richiede laboratorio e legami personali",
+                    "Mutual aid requires the sandbox and personal ties");
     if (c.provenance && (!c.sandbox || !c.contacts))
         return fail("Provenienza richiede laboratorio e legami personali",
                     "Origins requires the sandbox and personal ties");
@@ -440,13 +449,15 @@ bool readConfig(const string &path, Config &config, string &error) {
     return true;
 }
 bool World::save(const string &path) const {
-    if (!valid(config) || ((config.contacts || config.coordination) && !sane(*this)) || !validHouseholds())
+    if (!valid(config) || ((config.contacts || config.coordination) && !sane(*this)) || !validHouseholds() || !validAid())
         return false;
     Writer f;
     configFields(f, config);
     // SAO_7 dichiara indipendentemente i tre modelli. Le posizioni
     // district e previous sono già conservate nei campi di ciascuna persona.
-    if (config.provenance)
+    if (config.mutual)
+        f.line(config.mutual, config.provenance, config.coordination, config.contacts, config.households);
+    else if (config.provenance)
         f.line(config.provenance, config.coordination, config.contacts, config.households);
     else if (config.coordination)
         f.line(config.coordination, config.contacts, config.households);
@@ -463,8 +474,10 @@ bool World::save(const string &path) const {
             for (const auto &p : people)
                 f.line(p.household, p.householdBias);
     }
+    if (config.mutual)
+        aidFields(f, *this);
     auto data = f.stream.str();
-    const char *version = config.provenance ? "SAO_8 " : config.coordination ? "SAO_7 " : config.households ? "SAO_6 "
+    const char *version = config.mutual ? "SAO_9 " : config.provenance ? "SAO_8 " : config.coordination ? "SAO_7 " : config.households ? "SAO_6 "
                            : config.contacts ? "SAO_5 " : "SAO_3 ";
     return writeFile(path, version + std::to_string(check(data)) + "\n" + data);
 }
@@ -480,14 +493,18 @@ bool World::load(const string &path) {
             return false;
         string data((std::istreambuf_iterator<char>(file)), {});
         if (file.bad() || magic.size() < 7 || !magic.starts_with("SAO_") ||
-            magic[4] < '2' || magic[4] > '8' || magic[5] != ' ' ||
+            magic[4] < '2' || magic[4] > '9' || magic[5] != ' ' ||
             magic.substr(6) != std::to_string(check(data)))
             return false;
         const int version = magic[4] - '0';
         Reader f(data);
         Config c;
         configFields(f, c, version >= 3);
-        if (version == 8) {
+        if (version == 9) {
+            f.line(c.mutual, c.provenance, c.coordination, c.contacts, c.households);
+            if (!c.mutual)
+                return false;
+        } else if (version == 8) {
             f.line(c.provenance, c.coordination, c.contacts, c.households);
             if (!c.provenance)
                 return false;
@@ -534,8 +551,10 @@ bool World::load(const string &path) {
                     return false;
             }
         }
+        if (c.mutual)
+            aidFields(f, candidate);
         f.stream >> std::ws;
-        if (!f.stream.eof() || !sane(candidate) || !candidate.validHouseholds())
+        if (!f.stream.eof() || !sane(candidate) || !candidate.validHouseholds() || !candidate.validAid())
             return false;
         // Anche gli archivi precedenti riportano il saldo effettivo della giornata
         // corrente. I saldi delle giornate già chiuse restano quelli registrati.

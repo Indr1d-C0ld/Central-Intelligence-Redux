@@ -916,6 +916,57 @@ void traccia(bool en) {
              <<(getenv("QA_SAO8")?" e SAO_8 precedente":"")<<" verificati.\n";
 }
 
+// CI-29C. Si parte dal profilo, senza inizializzare la previsione a mano.
+void giornata(bool en) {
+    auto app=std::make_unique<UI>();
+    auto &u=*app;
+    u.data="qa/prove/ci29c";
+    fs::create_directories(u.data);
+    u.open("qa/rilascio/arte");
+    u.lang(en);
+    profilo(u,21);
+    assert(!cerca(u,"routine"));
+    Config c;string errore;
+    assert(readConfig("scenari/provenienza.cfg",c,errore));
+    u.world=World(c); u.lang(en);
+    profilo(u,9);
+    assert(cerca(u,"forecast") && !cerca(u,"routine"));
+    u.world.advance(60);
+    auto prima=u.world;
+    auto domani=prima;
+    domani.advance();
+    profilo(u,21);
+    assert(u.offset==0 && u.dist==9 && !cerca(u,"forecast"));
+    tastiera(u,"routine");
+    const auto f=u.routine;
+    assert(u.showRoutine && f.available && f.day==62);
+    const auto &p=domani.people.at(21);
+    assert(f.destination==p.district && f.activity==p.activityId);
+    assert(u.capture(u.data/(en?"fabio-en.bmp":"fabio-it.bmp")));
+    scritta(u,u.name(f.destination),205,gold,2,48,395);
+    scritta(u,activityName(f.activity,en),258,green,2,48,395);
+    scritta(u,to_string(f.roll),209,ivory,1,548,598);
+    u.key(SDLK_ESCAPE);u.draw();
+    assert(!u.showRoutine && u.subject==21 && u.offset==0);
+    premi(u,"routine");premi(u,"profile");
+    assert(!u.showRoutine && u.subject==21);
+    premi(u,"routine");
+    equivalenza(prima,u.world);
+    u.key(SDLK_F5);u.key(SDLK_L);u.draw();
+    assert(u.showRoutine && u.routine==f && u.world.english!=en);
+    u.world.advance();u.key(SDLK_F9);
+    assert(u.page==Page::Map && !u.showRoutine);
+    equivalenza(prima,u.world);
+    profilo(u,21);premi(u,"routine");assert(u.routine==f);
+    u.key(SDLK_ESCAPE);u.world.advance();
+    equivalenza(domani,u.world);
+    profilo(u,21);premi(u,"routine");
+    assert(u.routine.day==63 && u.routine==domani.forecastCivil(21));
+    u.world.day=1000000;profilo(u,21);
+    assert(!cerca(u,"routine"));
+    std::cout<<"Giornata "<<(en?"EN":"IT")<<" | Profilo, tastiera, mouse, F5/L/F9 e ricostruzione verificati.\n";
+}
+
 void provenienza(bool en) {
     auto app=std::make_unique<UI>();
     auto &u=*app;
@@ -1268,7 +1319,7 @@ int main(int argc,char **argv) {
     societa();
     if(argc==1 || string(argv[1])!="modello") {
         assert(SDL_Init(SDL_INIT_VIDEO));
-        for(bool en:{false,true}) { selettore(en); navigazione(en); nuclei(en); schedaNucleo(en); separazioni(en); previsioni(en); continuita(en); provenienza(en); traccia(en); }
+        for(bool en:{false,true}) { selettore(en); navigazione(en); nuclei(en); schedaNucleo(en); separazioni(en); previsioni(en); continuita(en); provenienza(en); traccia(en); giornata(en); }
         SDL_Quit();
     }
 }

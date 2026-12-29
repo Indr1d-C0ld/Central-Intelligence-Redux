@@ -4,6 +4,16 @@
 
 ## Italiano
 
+### v0.6.0 · 29 dicembre 2026
+
+[Scarica v0.6.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.6.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf#page=29) illustra le novità alle pagine 29–32.
+
+- **[Mutuo aiuto in 32 coppie di partite](docs/SOLIDARIETA.md).** Le giornate civili con bisogno elevato diminuiscono in 23 coppie e aumentano in 9. La diminuzione mediana è di 0,210 punti percentuali. Il criterio fissato prima della prova richiedeva anche almeno 24 diminuzioni. Due conteggi indipendenti concordano su tutte le 64 partite.
+- **[Richieste](docs/RICHIESTE-IT.png).** A Los Verado nel laboratorio Mutuo aiuto, apri **I → Richieste**. Distingui chi non ha donatori idonei da chi ha perso la precedenza. Prima di spendere crediti confronta sette giorni senza nuovi ordini con un ordine di Soccorsi. La [guida](manuali/edizione/Sao-Madrigal-IT.pdf) spiega come leggere il confronto a pagina 31.
+- **[Mutuo aiuto](docs/MUTUO-IT.png).** In [mutuo.cfg](scenari/mutuo.cfg), seme 1994, avanza di un giorno. A Los Verado scegli **P → Mar Marin → Mutuo aiuto**. Il suo bisogno scende da 71 a 67 e quello del collega Luis Luiz sale da 50 a 54. Ogni civile può partecipare a un solo scambio al giorno. La [guida](manuali/edizione/Sao-Madrigal-IT.pdf) illustra il caso a pagina 30.
+- Solo le partite con Mutuo aiuto attivo usano SAO_9. Conserva una posizione separata se vuoi riaprire le vecchie partite con una versione precedente.
+- **[Giornata](docs/GIORNATA-IT.png).** Nel laboratorio, apri il profilo di un civile e scegli **Giornata**. La scheda simula domani su una copia con gli ordini in corso. In [provenienza.cfg](scenari/provenienza.cfg), seme 1994, lascia passare 60 giorni senza ordini. A Los Verado, Fabio Cruz resterà in rifugio il giorno 62. Avanza di un giorno e controlla perché il 63 potrà rientrare. Trovi l'esempio a pagina 29 della [guida](manuali/edizione/Sao-Madrigal-IT.pdf).
+
 ### v0.5.0 · 29 dicembre 2026
 
 [Scarica v0.5.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.5.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf) illustra le novità alle pagine 25–28.
@@ -49,6 +59,16 @@ La campagna di Sao Madrigal e il laboratorio condividono una simulazione a giorn
 - **Verifiche.** La prova [Fabio Cruz](tests/sim_legami.cpp) segue una decisione di rientro nella stessa situazione descritta nella [guida italiana](manuali/edizione/Sao-Madrigal-IT.pdf). Il [protocollo del modello](docs/SIMULAZIONE.md) descrive i limiti degli esperimenti.
 
 ## English
+
+### v0.6.0 · 29 December 2026
+
+[Download v0.6.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.6.0) for Windows, Debian 13 or generic Linux x86-64. The [player’s guide](manuali/edizione/Sao-Madrigal-EN.pdf#page=29) covers the new features on pages 29–32.
+
+- **[Mutual aid in 32 pairs of games](docs/SOLIDARIETA.md).** Civilian person-days with high need fall in 23 pairs and rise in 9. The median drop is 0.210 percentage points. The pre-set criterion also required at least 24 decreases. Two independent counts agree across all 64 games.
+- **[Requests](docs/RICHIESTE-EN.png).** In the Mutual aid lab, select Los Verado and open **I → Requests**. See who lacks eligible donors and whose donors have already helped someone else. Before spending credits, compare seven days without new orders to a single Relief order. See page 31 of the [guide](manuali/edizione/Sao-Madrigal-EN.pdf) for a worked example.
+- **[Mutual aid](docs/MUTUO-EN.png).** In [mutuo.cfg](scenari/mutuo.cfg), seed 1994, advance one day. In Los Verado choose **P → Mar Marin → Mutual aid**. Her need falls from 71 to 67 while her co-worker Luis Luiz’s need rises from 50 to 54. Each civilian can take part in one exchange per day. Page 30 of the [guide](manuali/edizione/Sao-Madrigal-EN.pdf) explains the example.
+- Only games with Mutual aid enabled use SAO_9. Keep a separate slot if you plan to reopen older saves in an earlier version.
+- **[Day plan](docs/GIORNATA-EN.png).** In the sandbox, select a civilian and open **Day plan**. The panel runs tomorrow on a copy with current orders in place. In [provenienza.cfg](scenari/provenienza.cfg), seed 1994, let 60 days pass without issuing orders. Fabio Cruz in Los Verado will stay in shelter on day 62. Advance one day and check why he can return on day 63. Page 29 of the [guide](manuali/edizione/Sao-Madrigal-EN.pdf) walks through the example.
 
 ### v0.5.0 · 29 December 2026
 
