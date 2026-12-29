@@ -65,6 +65,21 @@ struct UI : Pixels {
     int forecastPage = 0;
     void forecastPanel();
     // Gli indici del pannello non modificano il distretto sulla carta.
+    int workOrigin = -1, workDist = 0;
+    bool showRelief = false;
+    ci::ShiftOutlook relief;
+    void reliefPanel();
+    bool showShifts = false;
+    int shiftIndex = 0;
+    std::vector<int> shiftIds;
+    void openShifts();
+    void browseShifts(int delta);
+    void shiftsPanel();
+    bool showWorkforce = false;
+    ci::WorkSummary work;
+    void readWork(int index);
+    void showWorker(int id);
+    void workforcePanel();
     bool showRequests = false;
     int requestDist = 0;
     ci::AidSummary summary;
@@ -107,6 +122,8 @@ struct UI : Pixels {
         offset = 0;
         speed = 0;
         subject = -1;
+        showRelief = showShifts = showWorkforce = false;
+        workOrigin = -1;
         showRequests = false;
         closeContinuity();
         showExchange = showRoutine = false;

@@ -133,6 +133,322 @@ void checkSeparation(const fs::path &dir) {
     verify(s);
     assert(s.days == 3650 && longRun.day == 3651);
 }
+void checkShiftOutlook(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    assert(readConfig("scenari/turni.cfg", cfg, err));
+    World w(cfg);
+    constexpr int juan = 905;
+    assert(w.shiftOutlook(juan) == ShiftOutlook{});
+    w.advance(36);
+    assert(w.day == 37 && w.people[juan].shiftFrom == 17 && w.people[juan].district == 18);
+    assert(w.districts[17].services == 51 && w.districts[18].services == 39);
+    for (int id : {-1, 0, 1, 899, int(w.people.size())})
+        assert(w.shiftOutlook(id) == ShiftOutlook{});
+    for (int bad : {-1, 18, 26}) {
+        World invalid = w;
+        invalid.people[juan].shiftFrom = bad;
+        assert(invalid.shiftOutlook(juan) == ShiftOutlook{});
+    }
+    World off = w;
+    off.config.shifts = false;
+    assert(!off.shiftOutlook(juan).available);
+    off.config.shifts = true;
+    off.config.sandbox = false;
+    assert(!off.shiftOutlook(juan).available);
+    const auto path = (dir / "shift-outlook").string();
+    assert(w.save(path));
+    const auto before = read(path);
+    const auto initial = w.rng;
+    const auto outlook = w.shiftOutlook(juan);
+    assert(outlook.available && outlook.days == 7);
+    assert((outlook.branches[0] == ShiftBranch{true, 0, {{{53, 0, 0, 0}, {46, 2, 26, 33}}}}));
+    assert((outlook.branches[1] == ShiftBranch{true, 9, {{{63, 0, 0, 0}, {47, 2, 26, 33}}}}));
+    assert((outlook.branches[2] == ShiftBranch{true, 9, {{{54, 0, 0, 0}, {53, 2, 28, 45}}}}));
+    // Simulare separatamente gli ordini e contare sulle singole persone,
+    // incluse tutte le unità. Le sedi restano quelle del turno iniziale.
+    auto verify = [](const World &start, int id) {
+        const auto result = start.shiftOutlook(id);
+        const auto &p = start.people.at(id);
+        const std::array<int, 2> places{p.shiftFrom, p.district};
+        assert(result.available && result.days == std::min(7, 1000000 - start.day));
+        for (size_t option = 0; option < 3; ++option) {
+            World trial = start;
+            const auto &branch = result.branches[option];
+            if (option) {
+                int target = places[option - 1];
+                assert(branch.cost == trial.offer(2, 3, target).cost);
+                assert(branch.available == trial.order(2, 3, target));
+            } else {
+                assert(branch.available && branch.cost == 0);
+            }
+            if (!branch.available) {
+                assert((branch.sites == std::array<ShiftImpact, 2>{}));
+                continue;
+            }
+            assert(trial.budget == start.budget - branch.cost);
+            std::array<ShiftImpact, 2> expected{};
+            for (int k = 0; k < result.days; ++k) {
+                trial.advance();
+                for (int j = 0; j < 2; ++j) {
+                    const int d = places[j];
+                    auto &s = expected[j];
+                    s.services = trial.districts[d].services;
+                    if (s.services >= 45)
+                        continue;
+                    ++s.lowDays;
+                    for (const auto &person : trial.people)
+                        if (person.district == d) {
+                            if (person.displacedDays)
+                                ++s.displacedLow;
+                            else
+                                ++s.othersLow;
+                        }
+                }
+            }
+            assert(branch.sites == expected);
+        }
+    };
+    verify(w, juan);
+    assert(w.rng == initial && w.budget == 287 && w.save(path) && read(path) == before);
+    World other;
+    other.setEnglish(!w.english);
+    assert(other.load(path) && other.shiftOutlook(juan) == outlook);
+    other.setEnglish(w.english);
+    assert(other.save(path) && read(path) == before);
+    // Ordine già impegnato su una sola sede, oppure agente occupato.
+    for (int target : {17, 18}) {
+        World pending = w;
+        assert(pending.order(5, 3, target));
+        const auto branches = pending.shiftOutlook(juan).branches;
+        assert(branches[1].available == (target != 17));
+        assert(branches[2].available == (target != 18));
+        assert(pending.save(path));
+        const auto committed = read(path);
+        verify(pending, juan);
+        assert(pending.save(path) && read(path) == committed);
+    }
+    World busy = w;
+    assert(busy.order(2, 3, 17));
+    verify(busy, juan);
+    assert(busy.shiftOutlook(juan).branches[0].sites == outlook.branches[1].sites);
+    World poor = w;
+    poor.history.back().budget = poor.budget = 8;
+    verify(poor, juan);
+    assert((poor.shiftOutlook(juan).branches[1] == ShiftBranch{false, 9, {}}));
+    assert((poor.shiftOutlook(juan).branches[2] == ShiftBranch{false, 9, {}}));
+    // Solo due giornate residue e poi calendario esaurito.
+    World end = w;
+    end.day = end.people[juan].shiftDay = 999998;
+    verify(end, juan);
+    end.day = end.people[juan].shiftDay = 1000000;
+    assert(end.shiftOutlook(juan) == ShiftOutlook{});
+    w.advance();
+    assert(!w.shiftOutlook(juan).available);
+    w.advance();
+    verify(w, 211);
+    verify(w, 914);
+}
+void checkShifts(const fs::path &dir) {
+    Config cfg;
+    std::string err;
+    for (auto bad : {"shifts=1", "sandbox=1\nshifts=1", "contacts=1\nshifts=1",
+                     "contacts=1\nsandbox=1\nshifts=2", "shifts=1\nshifts=0"}) {
+        std::ofstream(dir / "shifts.cfg") << bad << '\n';
+        assert(!readConfig((dir / "shifts.cfg").string(), cfg, err) && !cfg.shifts);
+    }
+    assert(readConfig("scenari/turni.cfg", cfg, err) && cfg.shifts && cfg.provenance && cfg.contacts);
+    const auto path = (dir / "shifts").string();
+    const auto copy = (dir / "copy-shifts").string();
+    World w(cfg), resumed;
+    assert(w.save(path) && resumed.load(path) && resumed.config.shifts);
+    assert(read(path).starts_with("SAO_10 "));
+    auto off = cfg;
+    off.shifts = false;
+    World control(off);
+    for (int day = 2; day <= 36; ++day) {
+        w.advance();
+        control.advance();
+        assert(w.rng == control.rng);
+        for (auto &p : w.people)
+            assert(!p.shiftCount && !p.shiftDay && p.shiftFrom == -1);
+    }
+    assert(w.save(path));
+    const auto untouched = read(path);
+    auto next = w.forecastCivil(905);
+    assert(next.available && next.day == 37 && next.reason == 13 && next.activity == 4 &&
+           next.destination == 18 && next.need == 52);
+    assert(w.save(path) && read(path) == untouched);
+    assert(control.forecastCivil(905).reason == 12);
+    assert(w.districts[17].services == 52 && w.districts[18].services == 37);
+    w.advance();
+    control.advance();
+    assert(w.rng == control.rng && w.districts[18].displaced == 13);
+    const auto &juan = w.people.at(905);
+    assert(juan.name == "Juan Lira" && juan.shiftFrom == 17 && juan.district == 18);
+    assert(juan.shiftDay == 37 && juan.shiftCount == 1 && juan.activityId == 4);
+    assert(w.workSummary(17).active[1] == 6 && w.workSummary(18).active[1] == 2);
+    assert(control.workSummary(17).active[1] == 7 && control.workSummary(18).active[1] == 1);
+    assert(w.save(path) && resumed.load(path));
+    const auto archive = read(path);
+    const auto body = archive.substr(archive.find('\n') + 1);
+    auto reject = [&](std::string bad) {
+        unsigned sum = 2166136261u;
+        for (unsigned char ch : bad)
+            sum = (sum ^ ch) * 16777619u;
+        std::ofstream(copy, std::ios::binary) << "SAO_10 " << sum << '\n' << bad;
+        assert(!resumed.load(copy) && resumed.save(copy) && read(copy) == archive);
+    };
+    auto pos = body.rfind("17 37 1 ");
+    assert(pos != std::string::npos);
+    for (auto row : {"18 37 1 ", "-1 37 1 ", "26 37 1 ", "17 38 1 ", "17 36 1 ",
+                     "17 37 0 ", "17 37 -1 ", "17 37 2147483647 "})
+        reject(std::string(body).replace(pos, 8, row));
+    reject(body.substr(0, body.size() - 6));
+    resumed.setEnglish(!w.english);
+    int total = 1;
+    for (int day = 38; day <= 91; ++day) {
+        auto prior = w.people;
+        w.advance();
+        resumed.advance();
+        assert(resumed.english != w.english);
+        if (day == 38) {
+            assert(w.people[899].name == "Isabel Costa" && w.people[899].shiftFrom == 17);
+            assert(w.people[905].shiftFrom == -1 && w.people[905].shiftCount == 1 &&
+                   w.people[905].shiftDay == 37);
+        }
+        std::array<bool, 26> used{};
+        for (size_t id = 0; id < prior.size(); ++id) {
+            const auto &p = w.people[id];
+            if (p.shiftFrom == -1) {
+                assert(p.shiftCount == prior[id].shiftCount && p.shiftDay == prior[id].shiftDay);
+                continue;
+            }
+            ++total;
+            assert(p.shiftDay == day && p.shiftCount == prior[id].shiftCount + 1);
+            assert(prior[id].shiftDay <= day - 3 && !prior[id].displacedDays && prior[id].need <= 68);
+            assert(!used.at(p.shiftFrom) && !used.at(p.district) && p.district != p.shiftFrom);
+            assert(p.work == p.shiftFrom && day % 7 != 0 && p.activityId == 4);
+            used[p.shiftFrom] = used[p.district] = true;
+        }
+    }
+    resumed.setEnglish(w.english);
+    assert(total == 48 && resumed.save(copy) && w.save(path) && read(copy) == read(path));
+    for (int options = 0; options < 8; ++options)
+        for (int households : {0, 1, 2}) {
+            cfg.provenance = options & 1;
+            cfg.coordination = options & 2;
+            cfg.mutual = options & 4;
+            cfg.households = households;
+            World example(cfg);
+            example.advance(50);
+            assert(example.save(path) && resumed.load(path) && resumed.config.shifts);
+            example.advance(2);
+            resumed.advance(2);
+            assert(example.save(path) && resumed.save(copy) && read(copy) == read(path));
+        }
+}
+void checkWork(const fs::path &dir) {
+    World campaign;
+    campaign.advance();
+    assert(campaign.workSummary(0) == WorkSummary{});
+    Config config;
+    std::string err;
+    assert(readConfig("scenari/provenienza.cfg", config, err));
+    World w(config);
+    assert(w.workSummary(9) == WorkSummary{});
+    w.advance();
+    for (int bad : {-1, 26, 1000000})
+        assert(w.workSummary(bad) == WorkSummary{});
+    auto caps = w.workSummary(1);
+    assert(caps.available && caps.population == 52 && !caps.displaced);
+    assert(caps.active[0] == 21 && caps.foodTerm == 5 && caps.active[1] == 7 && caps.healthTerm == 4);
+    assert(caps.active[2] == 6 && caps.rumorTerm == -10 && !caps.tensionTerm);
+    w.advance();
+    auto verde = w.workSummary(21);
+    assert(verde.active[3] == 10 && verde.active[4] == 1 && verde.tensionTerm == 8);
+    w.advance(57);
+    assert(w.day == 60 && w.districts[9].services == 48);
+    w.advance();
+    const auto path = (dir / "work").string();
+    assert(w.save(path));
+    const auto before = read(path);
+    const WorkSummary verado{true, 40, 10, {13, 7, 3, 1, 0}, {0, 3, 0, 1, 0},
+                             {-1, 487, -1, 478, -1}, 0, 3, 0, 0};
+    assert(w.workSummary(9) == verado && w.districts[9].services == 45);
+    const int luisa = verado.firstActive[1], teresa = verado.firstActive[3];
+    assert(w.people[luisa].name == "Luisa Prado" && w.people[luisa].roleId == 17);
+    assert(w.people[teresa].name == "Teresa Bravo" && w.people[teresa].roleId == 9);
+    auto plan = w.forecastCivil(luisa);
+    auto unit = w.forecastUnit(teresa);
+    assert(plan.available && plan.activity == 17 && plan.destination == 9 && plan.day == 62);
+    assert(unit.available && unit.destination == 8 && unit.day == 62);
+    assert(w.save(path) && read(path) == before);
+    World loaded;
+    loaded.setEnglish(true);
+    assert(loaded.load(path) && loaded.english && loaded.workSummary(9) == verado);
+    w.advance();
+    loaded.advance();
+    auto next = loaded.workSummary(9);
+    assert(w.workSummary(9) == next && next.active[1] == 5 && next.healthTerm == 4);
+    assert(!next.active[3] && next.firstActive[3] == -1 && next.rumorTerm == -4);
+    assert(w.people[luisa].activityId == plan.activity && w.people[luisa].district == plan.destination);
+    assert(w.people[teresa].district == unit.destination && w.districts[9].services == 46);
+
+    // Nessun ruolo fuori dai cinque gruppi deve gonfiare le presenze di settore.
+    // Imporre anche rientro, ricerca di viveri, sciopero, riposo e sfollamento.
+    World sample = w;
+    const int roles[] = {14, 19, 16, 17, 13, 12, 8, 9, 10, 11, 0, 1, 3, 15, 17, 14, 12};
+    for (auto &p : sample.people)
+        p.district = 0;
+    for (int i = 0; i < int(std::size(roles)); ++i) {
+        auto &p = sample.people[i + 2];
+        p.roleId = roles[i];
+        p.district = 1;
+        p.displacedDays = 0;
+        p.activityId = 2;
+    }
+    sample.people[2].activityId = 3;
+    sample.people[5].activityId = 10;
+    sample.people[16].displacedDays = 1;
+    sample.people[17].activityId = 8;
+    sample.people[18].activityId = 0;
+    assert((sample.workSummary(1) == WorkSummary{true, 17, 1, {4, 3, 2, 2, 1}, {3, 2, 1, 2, 1},
+                                                 {2, 5, 7, 8, 10}, 3, 2, -2, 2}));
+    WorkSummary empty;
+    empty.available = true;
+    assert(sample.workSummary(2) == empty);
+    sample.day = 1000000;
+    assert(sample.workSummary(1).available);
+
+    // Con e senza legami e con le altre fasi della chiusura attive,
+    // confrontare i totali già iscritti nel distretto con la scheda.
+    for (bool contacts : {false, true}) {
+        config.mutual = config.provenance = config.contacts = contacts;
+        config.coordination = true;
+        config.households = contacts ? 2 : 0;
+        World lab(config);
+        for (int day = 2; day <= 91; ++day) {
+            lab.advance();
+            int population = 0, displaced = 0;
+            for (int d = 0; d < 26; ++d) {
+                auto s = lab.workSummary(d);
+                assert(s.available && s.population == lab.districts[d].population);
+                assert(s.displaced == lab.districts[d].displaced);
+                population += s.population;
+                displaced += s.displaced;
+                for (int i = 0; i < 5; ++i) {
+                    assert(s.active[i] <= s.present[i] && (s.firstActive[i] == -1) == !s.active[i]);
+                    if (s.active[i]) {
+                        const auto &p = lab.people.at(s.firstActive[i]);
+                        assert(p.district == d && p.activityId != 8 && p.activityId != 0 && !p.displacedDays);
+                    }
+                }
+            }
+            assert(population == int(lab.people.size()) && displaced == lab.history.back().displaced);
+        }
+    }
+}
 void checkRequests(const fs::path &dir) {
     Config cfg;
     std::string err;
@@ -1529,6 +1845,9 @@ int main(int argc, char **argv) {
     checkCivil(dir);
     checkMutual(dir);
     checkRequests(dir);
+    checkWork(dir);
+    checkShifts(dir);
+    checkShiftOutlook(dir);
     checkSeparation(dir);
     checkContacts(dir);
     checkHouseholds(dir);

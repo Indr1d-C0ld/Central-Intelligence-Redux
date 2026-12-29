@@ -22,21 +22,25 @@ def produce(lang,tmp):
     en=lang=='en'
     path=ROOT/f'Sao-Madrigal-{lang.upper()}.pdf'
     pages=(ROOT/f'{lang}.txt').read_text(encoding='UTF-8').replace('−','-').strip().split('\n---\n')
-    if len(pages)!=32:raise ValueError('Attese 32 pagine')
-    for number in (18, 22, 24, 28, 32):
+    if len(pages)!=36:raise ValueError('Attese 36 pagine')
+    for number in (18, 22, 24, 28, 32, 36):
         lines=pages[number-1].splitlines()
         table=[s for s in lines if s.startswith('|')]
         if not table or any(s.startswith('@') for s in lines):
             raise ValueError(f'A pagina {number} sono richiesti testo e tabella senza immagini')
-        if number in (28, 32) and any(row.count('|')!=3 for row in table):
+        if number in (28, 32, 36) and any(row.count('|')!=3 for row in table):
             raise ValueError(f'Attese tre colonne per la tabella di pagina {number}')
     if 'docs/SOLIDARIETA.md' not in pages[31]:
         raise ValueError('Riferimento allo studio sul mutuo aiuto mancante a pagina 32')
-    captures={16:'15-legami',17:'16-percorsi',19:'17-nucleo',20:'18-separazioni',21:'19-previsione',23:'20-continuita',25:'17-ascolto',26:'18-provenienza',27:'19-traccia',29:'20-giornata',30:'18-mutuo',31:'19-richieste'}
+    if 'docs/ASSISTENZA.md' not in pages[35]:
+        raise ValueError('Riferimento allo studio sui turni mancante a pagina 36')
+    # Verifica indipendente delle destinazioni incorporate fra gli ultimi capitoli.
+    related={34:35, 35:36, 36:35}
+    captures={16:'15-legami',17:'16-percorsi',19:'17-nucleo',20:'18-separazioni',21:'19-previsione',23:'20-continuita',25:'17-ascolto',26:'18-provenienza',27:'19-traccia',29:'20-giornata',30:'18-mutuo',31:'19-richieste',33:'21-lavoro',34:'22-turni',35:'23-confronto'}
     for number,name in captures.items():
         images=[line[1:].split('|',1)[0] for line in pages[number-1].splitlines() if line.startswith('@')]
         if images!=[name]:raise ValueError(f'Attesa {name} a pagina {number}')
-    for key in ('SAO_2','SAO_3','SAO_4','SAO_5','SAO_6','SAO_7','SAO_8','SAO_9','contacts=1','scenari/legami.cfg','scenari/crisi.cfg'):
+    for key in ('SAO_2','SAO_3','SAO_4','SAO_5','SAO_6','SAO_7','SAO_8','SAO_9','SAO_10','contacts=1','scenari/legami.cfg','scenari/crisi.cfg'):
         if not any(key in p for p in pages):raise ValueError('Riferimento mancante '+key)
     titles=[p.splitlines()[0] for p in pages]
     gallery=tmp/lang
@@ -44,15 +48,17 @@ def produce(lang,tmp):
     households=tmp/f'{lang}-nuclei'
     deployment=tmp/f'{lang}-presidi'
     mutual=tmp/f'{lang}-mutuo'
+    shifts=tmp/f'{lang}-turni'
     origins=tmp/f'{lang}-provenienza'
     def scenario(file):
         source=ROOT.parents[1]/'scenari'/file
         return source if source.is_file() else EXE.parent/'scenari'/file
-    sources={'15-legami':ties,'16-percorsi':ties,'17-ascolto':ties,'18-provenienza':origins,'19-traccia':origins,'20-giornata':origins,'18-mutuo':mutual,'19-richieste':mutual,'17-nucleo':households,'18-separazioni':households,'19-previsione':households,'20-continuita':deployment}
+    sources={'15-legami':ties,'16-percorsi':ties,'17-ascolto':ties,'18-provenienza':origins,'19-traccia':origins,'20-giornata':origins,'21-lavoro':origins,'22-turni':shifts,'23-confronto':shifts,'18-mutuo':mutual,'19-richieste':mutual,'17-nucleo':households,'18-separazioni':households,'19-previsione':households,'20-continuita':deployment}
     for target,options,expected in [(gallery,[],14),
                                     (ties,['--scenario',scenario('legami.cfg')],17),
                                     (mutual,['--scenario',scenario('mutuo.cfg')],19),
-                                    (origins,['--scenario',scenario('provenienza.cfg')],20),
+                                    (shifts,['--scenario',scenario('turni.cfg')],23),
+                                    (origins,['--scenario',scenario('provenienza.cfg')],21),
                                     (households,['--scenario',scenario('nuclei.cfg')],19),
                                     (deployment,['--scenario',scenario('presidi.cfg'),'--seed','1994'],21)]:
         subprocess.run([EXE,'--lang',lang,'--gallery',target,'--data',f'data-{target.name}',*options],cwd=tmp,check=True)
@@ -101,16 +107,16 @@ def produce(lang,tmp):
         label(43,H-93,title,'Helvetica-Bold',26)
         assert pdfmetrics.stringWidth(title,'Helvetica-Bold',26)<W-86,title
         rect(44,47,W-88,1,light)
-        label(44,28,titles[0]+'    /    SAO_3 + SAO_5 + SAO_6 + SAO_7 + SAO_8 + SAO_9','Courier',8.4,teal)
+        label(44,28,titles[0]+'    /    SAO_3 + SAO_5 + SAO_6 + SAO_7 + SAO_8 + SAO_9 + SAO_10','Courier',8.0,teal)
         label(W-44,28,('Contents' if en else 'Indice')+'    '+str(n).zfill(2)+' / '+str(len(pages)),'Courier',8.4,teal,True)
         c.linkRect('',dest(2),(W-190,20,W-39,45),relative=0,thickness=0)
         y=H-118
         if n==2:
             for i,t in enumerate(titles[2:],3):
-                rect(44,y-14,W-88,17,light if i%2 else '#F4F4ED')
-                label(55,y-11,str(i).zfill(2),'Courier',9.6,teal);label(96,y-11,t,'Helvetica-Bold',11.4)
-                c.linkRect('',dest(i),(44,y-14,W-44,y+3),relative=0,thickness=0)
-                y-=17
+                rect(44,y-12,W-88,15,light if i%2 else '#F4F4ED')
+                label(55,y-10,str(i).zfill(2),'Courier',9.6,teal);label(96,y-10,t,'Helvetica-Bold',11.4)
+                c.linkRect('',dest(i),(44,y-12,W-44,y+3),relative=0,thickness=0)
+                y-=15
             y-=6
         bands=0
         for line in lines:
@@ -145,6 +151,15 @@ def produce(lang,tmp):
                 p.drawOn(c,57,y-h-13);y-=h+29
             else:
                 p,h=para(line,W-88);p.drawOn(c,44,y-h);y-=h+8
+        # Destinazioni PDF interne, disponibili anche senza rete e senza altri file.
+        if n in related:
+            target=related[n]
+            caption=('See page ' if en else 'Vedi pagina ')+str(target)+'    /    '+titles[target-1]
+            y-=19
+            size=pdfmetrics.stringWidth(caption,'Helvetica-Bold',10)
+            assert size<W-88,caption
+            label(44,y,caption,'Helvetica-Bold',10,teal)
+            c.linkRect('',dest(target),(44,y-3,44+size,y+10),relative=0,thickness=0)
         print(lang,n,'bottom',round(y),title)
         if y<50:raise RuntimeError('overflow '+title)
         c.showPage()
@@ -165,6 +180,7 @@ def produce(lang,tmp):
         links=[a.get_object()['/Dest'][0].idnum for a in p.get('/Annots',[])]
         expected=[] if i==0 else [ids[1]]
         if i==1:expected.extend(ids[2:])
+        if i+1 in related:expected.append(ids[related[i+1]-1])
         if links!=expected:raise ValueError(f'Collegamenti errati a pagina {i+1}')
     return len(pages)
 

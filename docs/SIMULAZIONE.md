@@ -1,4 +1,4 @@
-# Modello nativo SAO_3, SAO_5, SAO_6, SAO_7, SAO_8 e SAO_9
+# Modello nativo SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9 e SAO_10
 
 Il contratto C++20 è in [sim.hpp](../sim/sim.hpp). Le transizioni si trovano in [sim.cpp](../sim/sim.cpp), il formato di persistenza e l'esportazione in [io.cpp](../sim/io.cpp). La libreria non richiede SDL. La tabella di progetto in [DESIGN.md](DESIGN.md) documenta azioni, esiti e bilanciamento.
 
@@ -29,6 +29,7 @@ Duplicare [sao.cfg](../scenari/sao.cfg) oppure [crisi.cfg](../scenari/crisi.cfg)
 | seed | 0–4294967295 | 1994 | Inizializzazione della popolazione, degli shock e degli ordini |
 | sandbox | 0–1 | 0 | 1 attiva il laboratorio senza scadenza |
 | contacts | 0–1 | 0 | Attiva i legami personali solo se sandbox vale 1 |
+| shifts | 0–1 | 0 | Turni di assistenza. Richiede sandbox=1 e contacts=1 |
 | mutual | 0–1 | 0 | Mutuo aiuto. Richiede sandbox=1 e contacts=1 |
 | provenance | 0–1 | 0 | Memoria del luogo di scambio. Richiede sandbox=1 e contacts=1 |
 | households | 0–2 | 0 | 1 osserva, 2 applica la correzione. Entrambi richiedono sandbox=1 e contacts=1 |
@@ -133,7 +134,7 @@ L'aggregazione alternativa si ispira ai riscontri del codice DOS. Le sedi indivi
 
 ## Archivi e localizzazione
 
-Con Mutuo aiuto si salva sempre in SAO_9. I formati seguenti si applicano quando è spento. La campagna e il laboratorio classico continuano a scrivere SAO_3. Senza Presidi né Provenienza, con legami attivi e nuclei disattivati il laboratorio scrive SAO_5, anche senza episodi. Con i nuclei senza Presidi né Provenienza scrive SAO_6. Provenienza usa sempre SAO_8. Legge anche SAO_4. La versione identifica la variante. Dopo gli effetti pendenti la sezione comune a SAO_4 e SAO_5 contiene il numero atteso di persone e il numero di contatti per persona, fissato a due. Seguono le due correzioni individuali e i valori dei contatti. Il caricatore controlla dimensioni, indici, domicilio e lavoro condivisi, assenza di collegamenti a se stessi e duplicati, date e intervalli. Eventuali errori lasciano intatta la partita. È possibile riprendere anche senza il file esterno dello scenario. Le versioni del programma precedenti alla variante non leggono SAO_4.
+Con Turni si salva in SAO_10. Senza Turni, Mutuo aiuto usa SAO_9. I formati seguenti si applicano quando entrambe le opzioni sono spente. La campagna e il laboratorio classico continuano a scrivere SAO_3. Senza Presidi né Provenienza, con legami attivi e nuclei disattivati il laboratorio scrive SAO_5, anche senza episodi. Con i nuclei senza Presidi né Provenienza scrive SAO_6. Provenienza usa sempre SAO_8. Legge anche SAO_4. La versione identifica la variante. Dopo gli effetti pendenti la sezione comune a SAO_4 e SAO_5 contiene il numero atteso di persone e il numero di contatti per persona, fissato a due. Seguono le due correzioni individuali e i valori dei contatti. Il caricatore controlla dimensioni, indici, domicilio e lavoro condivisi, assenza di collegamenti a se stessi e duplicati, date e intervalli. Eventuali errori lasciano intatta la partita. È possibile riprendere anche senza il file esterno dello scenario. Le versioni del programma precedenti alla variante non leggono SAO_4.
 
 SAO_5 aggiunge dopo l'intera rete il giorno `journalStart` di copertura continua, 1 per una partita nuova. Nell'ordine delle persone seguono una riga `earlierEvacuations numero` e da zero a quattro righe `departed origin shelter returned`. Il flag vale 1 solo quando una quinta partenza ha sostituito un episodio. Gli indici dei distretti vanno da 0 a 25. Una fuga parte da un centro collegato al rifugio e il rifugio deve differire da casa. La durata è `returned - departed`, oppure `giorno attuale + 1 - departed` per l'ultimo episodio ancora aperto con `returned = 0`.
 
@@ -312,7 +313,7 @@ Le [prove della simulazione](../tests/sim_tests.cpp) includono l'esempio di Juan
 
 In laboratorio `coordination=1` modifica solo polizia e guarnigioni. Dopo le missioni, prima dei movimenti, si contano le presenze per distretto e ruolo. Per ogni candidato, partenza inclusa, si calcola il netto come `punteggio − 4 × min(altri, 3) − 8 × ritorno`. Si esclude sempre il soggetto. Ritorno vale uno se il candidato è la posizione di ieri e questa differisce da quella attuale. Se la tensione raggiunge 85 oppure i servizi scendono a 25 o meno, entrambe le detrazioni si annullano nel solo candidato interessato. Il confronto progressivo richiede oltre cinque punti di vantaggio. Tiro e rientro diretto alla base rimangono invariati.
 
-Con Presidi attivi, Provenienza e Mutuo aiuto disattivati si salva in SAO_7. Dopo le 26 righe locali compare una riga `1 contacts households`. Le combinazioni ammesse degli ultimi due valori sono 0 0, 1 0, 1 1 e 1 2. Le sezioni dei legami e dei nuclei sono presenti solo se attive. Le posizioni già registrate bastano per ricostruire il calcolo. Con le tre opzioni disattivate i formati precedenti rimangono identici.
+Con Presidi attivi, Provenienza, Turni e Mutuo aiuto disattivati si salva in SAO_7. Dopo le 26 righe locali compare una riga `1 contacts households`. Le combinazioni ammesse degli ultimi due valori sono 0 0, 1 0, 1 1 e 1 2. Le sezioni dei legami e dei nuclei sono presenti solo se attive. Le posizioni già registrate bastano per ricostruire il calcolo. Con le quattro opzioni disattivate i formati precedenti rimangono identici.
 
 ## Continuità dei servizi
 
@@ -412,7 +413,7 @@ Gli archivi SAO_8 richiedono Provenienza attiva. Dopo le 26 righe locali compare
 
 Prima di qualsiasi notizia, e nei formati da SAO_2 a SAO_7, i tre nuovi campi valgono −1, −1 e 0. Non si ricostruiscono luoghi di scambio da vecchi archivi. Dopo una ricezione i due indici devono essere compresi fra 0 e 25. Si verificano anche i limiti di familiarità compatibili con la data e con la direzione dell'ultimo aggiornamento. Per un rapporto ricevuto oggi i luoghi devono coincidere con le due posizioni `previous`. I rapporti più vecchi non consentono questo ultimo riscontro. Un errore lascia intatta la partita attiva.
 
-Le versioni precedenti non leggono SAO_8. Con Provenienza e Mutuo aiuto spenti restano invariati modello e formati. La prova `checkProvenance` in [sim_tests.cpp](../tests/sim_tests.cpp) verifica la persistenza alla scadenza, i pesi, le sei combinazioni, la ripresa in inglese e il rifiuto di archivi incoerenti.
+Le versioni precedenti non leggono SAO_8. Con Provenienza, Turni e Mutuo aiuto spenti restano invariati modello e formati. La prova `checkProvenance` in [sim_tests.cpp](../tests/sim_tests.cpp) verifica la persistenza alla scadenza, i pesi, le sei combinazioni, la ripresa in inglese e il rifiuto di archivi incoerenti.
 
 ## Traccia di un rapporto
 
@@ -527,3 +528,75 @@ Le richieste scoperte sono la somma delle ultime due categorie. `displacedReques
 I due rami iniziano da copie della stessa partita con tutti gli ordini in corso. Il primo non riceve nuovi ordini. Nel secondo lo specialista militare riceve subito un solo ordine Soccorsi nel centro selezionato. Il costo, la durata, il rischio e gli impedimenti sono quelli del gioco tramite `offer(2, 3, district)` e `order(2, 3, district)`. Se l'ordine è indisponibile, il costo e il ramo base rimangono leggibili. Con `canOrder == false` i campi del ramo alternativo non sono misure e vanno ignorati. Per intervenire effettivamente occorre impartire l'ordine in partita.
 
 La prova `checkRequests` in [sim_tests.cpp](../tests/sim_tests.cpp) controlla i risultati con conteggi diretti per persona, le richieste in rifugio, gli ordini già avviati, gli ostacoli, i limiti di calendario e la ripresa in inglese. La consultazione non modifica SAO_9, il bilancio o lo stato casuale.
+
+## Lavoro locale
+
+Dalla radice del progetto con la build locale eseguire il comando seguente.
+
+```sh
+./build/cintel --scenario scenari/provenienza.cfg --seed 1994 --place 9
+```
+
+Per l'[esempio di Los Verado](DESIGN.md#lavoro-locale) avanzare di 60 giorni senza ordini, premere **I** e aprire **Lavoro locale**. Le frecce orizzontali cambiano distretto. Selezionare il nome di un attivo con il mouse o Tab e Invio. Dal profilo, **Giornata** mostra la scelta del civile e **Previsione** quella dell'unità. Esc ritorna prima al profilo, poi al pannello. Da lì Esc o Stato locale ripristina il centro di partenza.
+
+In [sim.cpp](../sim/sim.cpp) la chiusura e `World::workSummary` usano le stesse funzioni di conteggio e gli stessi limiti. La scheda è disponibile nel laboratorio dal giorno 2 per i distretti da 0 a 25. Conta tutte le persone nel centro effettivo dopo gli spostamenti, inclusi gli sfollati. Nei cinque gruppi le presenze dipendono dal ruolo. Gli attivi richiedono anche `displacedDays == 0` e attività diversa da 0 (A casa) e 8 (In sciopero). Il rientro e la ricerca di viveri possono quindi contare come attività. Questo indicatore approssima la disponibilità e non misura le ore lavorate.
+
+| Gruppo | Ruoli e indici | Termine calcolato sugli attivi |
+|---|---|---|
+| Alimentazione | Autisti 14, portuali 19, commercianti 16 | Scorte, +1 ciascuno fino a +5 |
+| Salute | Medici 17, ingegneri 13 | Servizi, +1 ciascuno fino a +4 |
+| Informazione | Reporter 12 | Voci, −2 ciascuno fino a −10 |
+| Pattuglie | Polizia 8, guarnigione 9 | Con i ribelli, prodotto dei due conteggi fino a +8 |
+| Ribelli | Ribelle 10 | Stesso termine congiunto di tensione, contato una sola volta |
+
+I termini entrano negli obiettivi di scorte, servizi e voci e nel calcolo del rischio per la tensione. Il passo verso l'obiettivo è limitato rispettivamente a 2, 2, 2 e 3 punti prima degli altri effetti. Per esempio al giorno 3 a La Verde dieci pattuglie e un ribelle danno +8 al rischio. Non segue un aumento automatico di otto punti della tensione.
+
+La scheda ricostruisce i conteggi dalla popolazione corrente. Gli aggiornamenti successivi al conteggio non cambiano posizione, attività o stato di sfollamento. Il mutuo aiuto modifica il bisogno e un cambio di governo può scambiare i due ruoli di vertice, entrambi estranei ai cinque gruppi. Gli eventi possono ancora modificare gli indici locali. Nessun campo aggiuntivo nei salvataggi. La prova `checkWork` in [sim_tests.cpp](../tests/sim_tests.cpp) copre i limiti, la ripresa in inglese, i ruoli esclusi, gli esempi e la corrispondenza con i totali dei distretti nelle 90 chiusure successive al giorno iniziale.
+
+## Turni di assistenza
+
+[turni.cfg](../scenari/turni.cfg) aggiunge solo `shifts=1` a [provenienza.cfg](../scenari/provenienza.cfg). Richiede laboratorio e legami personali. L'opzione è indipendente da Provenienza, Presidi, Nuclei e Mutuo aiuto. Per l'[esempio di Juan Lira](DESIGN.md#turni-di-assistenza) avviare dalla radice con una build locale.
+
+```sh
+./build/cintel --scenario scenari/turni.cfg --seed 1994 --place 18
+```
+
+Dopo 36 avanzamenti senza ordini a Marsala premere **I**, poi **Lavoro locale** e **Turni**. Le frecce scorrono i turni di oggi. Esc torna al lavoro locale. Per la previsione del primo turno, il giorno 36 consultare **Giornata** nel profilo di Juan Lira a Los Melinos. Sarà in soccorso il giorno 37.
+
+### Sequenza di un turno
+
+1. Dopo l'ascolto e le missioni in scadenza, ogni persona compie la scelta ordinaria. Solo il ramo lavoro 12 può offrire un medico o ingegnere civile, attivo e non sfollato. Serve un bisogno al massimo 68 alla decisione e nessun turno nei due giorni precedenti. In ciascun centro prevale il minor numero di turni, poi il valore `drive` più alto, infine l'indice personale più basso.
+2. Una sola istantanea conta sfollati e attivi della salute dopo tutti gli spostamenti ordinari. Si usano i servizi prima dell'aggiornamento locale. Sciopero o coprifuoco escludono un centro in entrambi i ruoli. Richiedono sostegno i centri con servizi sotto 45, almeno uno sfollato e meno di quattro attivi della salute. Vengono prima servizi inferiori, più sfollati e indice minore.
+3. Ogni richiedente sceglie fra i vicini ancora liberi con un candidato, servizi strettamente superiori e almeno tre attivi della salute. Si preferiscono più attivi, servizi superiori e indice minore. L'abbinamento impegna entrambi i centri per la giornata. Le disponibilità degli altri rimangono invariate.
+4. Si trasferisce la persona nella destinazione con attività 4 e motivo di previsione 13. Il centro cedente è quello del lavoro ordinario, che può differire dalla posizione di ieri. Solo ora si calcolano i conteggi finali del lavoro, i bisogni e l'opinione. L'eventuale mutuo aiuto usa la posizione finale. I turni non consumano ulteriori estrazioni casuali.
+
+### Archivi SAO_10
+
+Solo con Turni attivi, dopo le 26 righe locali compare `1 mutual provenance coordination 1 households`. Seguono le sezioni delle varianti attive. In fondo si salvano per ogni persona `shiftFrom shiftDay shiftCount`. All'inizio valgono −1, 0 e 0. Nei giorni senza turno il primo torna a −1 mentre gli altri conservano giorno dell'ultimo turno e conteggio cumulativo.
+
+Al caricamento si controllano ruolo, date, conteggi, attività, coincidenza della sede cedente con il lavoro, collegamento con la destinazione, uso unico dei due centri, presenza di sfollati e limiti dei conteggi di personale. La memoria non conserva tutti i turni passati né i servizi esatti prima della chiusura. I formati precedenti rimangono invariati a opzione spenta. Le vecchie versioni non leggono SAO_10.
+
+La prova `checkShifts` in [sim_tests.cpp](../tests/sim_tests.cpp) copre i vincoli di scenario, la previsione, il turno del giorno 37, il riposo, la ripresa nell’altra lingua, gli archivi incongruenti e le 24 combinazioni delle altre opzioni.
+
+## Confronto soccorsi
+
+Riprendere il [turno di Juan Lira](#turni-di-assistenza) al giorno 37, seme 1994. Da **I → Lavoro locale → Turni** premere **Confronto soccorsi**. Il pulsante compare se c'è un turno odierno. **Turni** o Esc riporta al turno selezionato. Per i risultati completi vedere la [tabella dei sei esiti locali](DESIGN.md#confronto-soccorsi).
+
+### Tre scelte, due centri
+
+`World::shiftOutlook(id)` in [sim.cpp](../sim/sim.cpp) prende l'indice della persona di turno. La funzione richiede il laboratorio con legami e Turni attivi, un turno valido oggi e almeno un giorno ancora simulabile. Le due località di riferimento sono il centro cedente `shiftFrom` e la destinazione `district` alla chiusura odierna. Rimangono fisse anche se l'indomani il lavoratore si sposta.
+
+Le tre copie partono con le stesse persone, lo stesso stato casuale e tutti gli impegni già presi, compresi i crediti già spesi. La prima non aggiunge ordini. La seconda valuta Soccorsi al centro cedente, la terza a destinazione. Ogni alternativa usa l'offerta dello specialista militare tramite `offer(2, 3, centro)` e, solo se ammessa, applica una volta `order(2, 3, centro)` sulla propria copia. Fondi insufficienti, specialista occupato o ordine uguale nello stesso centro possono escludere una o entrambe le alternative.
+
+La simulazione osserva da domani fino a sette chiusure, fermandosi al giorno 1.000.000. Per ogni ramo disponibile e ciascuno dei due centri si leggono quattro valori.
+
+| Campo | Definizione |
+|---|---|
+| `services` | Servizi dell'ultimo giorno simulato |
+| `lowDays` | Giorni con servizi strettamente inferiori a 45 |
+| `displacedLow` | Somma degli sfollati presenti nei soli giorni sotto 45 |
+| `othersLow` | Somma di popolazione presente meno sfollati negli stessi giorni, unità comprese |
+
+Le ultime due colonne sono giornate-persona. Una persona può contare in giorni diversi e cambiare gruppo o centro. La soglia operativa di 45 segue i Turni. La scheda Continuità usa la soglia storica di 40. Nei rami indisponibili `cost` conserva il preventivo, `available` è falso e i dati locali a zero non rappresentano osservazioni. Nessun campo nuovo in SAO_10. Per agire davvero occorre aprire gli ordini in partita.
+
+La prova `checkShiftOutlook` in [sim_tests.cpp](../tests/sim_tests.cpp) ripete gli ordini in partite separate e somma gli sfollati e gli altri presenti persona per persona. Controlla ordini pendenti, costi, siti indisponibili, turni simultanei, cambio di lingua, identità dell'archivio e limite del calendario.

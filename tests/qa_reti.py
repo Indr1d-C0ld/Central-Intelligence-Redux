@@ -84,11 +84,13 @@ for lingua in ("it", "en"):
     tavola = cartella / "18-provenienza.bmp"
     traccia = cartella / "19-traccia.bmp"
     giornata = cartella / "20-giornata.bmp"
+    lavoro = cartella / "21-lavoro.bmp"
+    lavoro.unlink(missing_ok=True)
     giornata.unlink(missing_ok=True)
     traccia.unlink(missing_ok=True)
     tavola.unlink(missing_ok=True)
     programma(lingua, Path("scenari/provenienza.cfg"), "--gallery", cartella)
-    assert len(list(cartella.glob("*.bmp")))==20 and (cartella/"17-ascolto.bmp").is_file()
+    assert len(list(cartella.glob("*.bmp")))==21 and lavoro.is_file() and (cartella/"17-ascolto.bmp").is_file()
     assert struct.unpack_from("<iiHHI", tavola.read_bytes(), 18)==(960,540,1,8,0)
     visita = Path("qa/prove/ci25c") / f"fabio-{lingua}.bmp"
     assert visita.read_bytes()==tavola.read_bytes(), ("Provenienza Fabio", lingua)
@@ -98,6 +100,19 @@ for lingua in ("it", "en"):
     assert visita.read_bytes()==giornata.read_bytes(), ("Giornata Fabio", lingua)
     for immagine in cartella.glob("*.bmp"):
         assert struct.unpack_from("<iiHHI", immagine.read_bytes(), 18)==(960,540,1,8,0)
+    turni = dati / lingua / "turni"
+    quadro = turni / "22-turni.bmp"
+    confronto = turni / "23-confronto.bmp"
+    confronto.unlink(missing_ok=True)
+    quadro.unlink(missing_ok=True)
+    programma(lingua, Path("scenari/turni.cfg"), "--gallery", turni)
+    assert {f.name for f in turni.glob("*.bmp")} == {f.name for f in cartella.glob("*.bmp")} | {quadro.name, confronto.name}
+    for immagine in turni.glob("*.bmp"):
+        assert struct.unpack_from("<iiHHI", immagine.read_bytes(), 18)==(960,540,1,8,0)
+    for n, errore in enumerate(("shifts=1", "sandbox=1\nshifts=1", "sandbox=1\ncontacts=1\nshifts=2")):
+        path = dati / f"turni-errore-{n}.cfg"
+        path.write_text(errore+"\n")
+        programma(lingua, path, "--days", 1, valido=False)
 assert hashlib.sha256((esiti/"provenienza.csv").read_bytes()).hexdigest() == (
     "db0a32597c6066f321b6028c588bfa7c2013023d02c080343c46ddb9a09226ed"
 ), "Le otto coppie di partite del ciclo 17 devono rimanere invariate"
@@ -173,7 +188,7 @@ for lingua in ("it","en"):
         assert visita.read_bytes()==confronto.read_bytes(), (nome, lingua, "Separazioni")
         visita = Path("qa/prove/ci19c") / f"{nome}-{lingua}.bmp"
         assert visita.read_bytes()==previsione.read_bytes(), (nome, lingua, "Previsione")
-print("Gallerie 14/17/20/19/21 | Giornata, Traccia, Provenienza, Ascolto, Nucleo, Separazioni, Previsione, Continuità e Lettura identiche alle visite indipendenti.")
+print("Gallerie 14/17/21/19/21/23 | Giornata, Traccia, Provenienza, Ascolto, Nucleo, Separazioni, Previsione, Continuità e Lettura identiche alle visite indipendenti.")
 
 # CI-17C. Le nove misure dopo seme e politica derivano dalle chiusure
 # giornaliere di qa_separazioni.cpp. Il file esportato è controllato per intero.

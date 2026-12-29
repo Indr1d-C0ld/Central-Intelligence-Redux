@@ -1,6 +1,6 @@
 Player’s guide
 Campaign and sandbox. Follow a local crisis, compare four policies and discover how personal ties can change life on the island.
-X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9
+X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10
 ---
 Contents
 #An island after a coup
@@ -116,7 +116,7 @@ Files and history
 @09-archivio|Fig. 6  /  Each slot has a separate save file. The panel displays its folder.
 #Save a branch and return to it
 Press F and choose one of the three slots. Save replaces its previous contents. From the map, F5 saves directly and F9 loads. Save the progress you want to keep before starting a new game or quitting.
-In order of priority, saves use SAO_9 for Mutual aid, SAO_8 for Origins, SAO_7 for Deployment, SAO_6 for households, SAO_5 for ties alone and SAO_3 in all other cases. All include the scenario, memory, log, orders, delayed effects and random state. Saves from SAO_2 to SAO_9 load in your active language. DOS saves use a separate format.
+In order of priority, saves use SAO_10 for Shifts, SAO_9 for Mutual aid, SAO_8 for Origins, SAO_7 for Deployment, SAO_6 for households, SAO_5 for ties alone and SAO_3 in all other cases. All include the scenario, memory, log, orders, delayed effects and random state. Saves from SAO_2 to SAO_10 load in your active language. DOS saves use a separate format.
 #Finding the data
 On Linux the usual location is ~/.local/share/Melchior/Cintel/. Choose a different folder with --data. Save files are named partita1.sav, partita2.sav and partita3.sav.
 Press C to export cronologia.csv and replace the previous export. Today’s balance immediately reflects confirmed orders, even while paused. History stores up to 7,300 days and the log retains up to 512 dispatches. Periodically copy the CSV elsewhere to keep longer series.
@@ -138,12 +138,12 @@ Creating a scenario
 Copy scenari/sao.cfg or scenari/crisi.cfg. Write one key and an integer per line. Comments begin with #. Omitted values stay unchanged. Unknown keys, duplicates and out-of-range values cause an error.
 |seed, sandbox|Seed 0–4294967295. Sandbox 1, campaign 0.
 |contacts, coordination|Ties and Deployment. 0 off, 1 on only with sandbox=1.
-|households, provenance, mutual|Households 0–2, Origins and Mutual aid 0–1. All require ties when enabled.
+|households, provenance, mutual, shifts|Households 0–2. Origins, Mutual aid and Shifts 0–1. All require ties.
 |difficulty, deadline|Class 1–3. Final campaign day 10–3650.
 |crisis, repression, rumors|Background crisis, repression and rumours from 0 to 100.
 |budget, density|Initial funds 0–10000. People per settlement 8–128, plus eight senior figures for the island.
 #Local interventions
-Use district.ID.field=value with no leading zeroes in the ID. Fields range from 0 to 100. Use support for civilian backing, services for public services, supply for stocks, rumors for rumours and tension for local tension. Generation adjusts residents’ conditions too. Here are two valid lines.
+Use district.ID.field=value with no leading zeroes in the ID. Fields range from 0 to 100. Use support for civilian backing, services for public services, supply for stocks, rumors for rumours and tension for local tension. Residents’ conditions adjust too.
 $district.1.services=15
 $district.6.support=62
 #Map identifiers
@@ -198,7 +198,7 @@ The two scenarios differ only by contacts=1. With seed 1994 and Observe, total p
 #Opening a source
 In the sandbox with Personal ties enabled, press P and select a name. Ties opens the sources panel. Profile returns to that person’s details. Select the neighbour’s or co-worker’s name to follow them, even to another district. Use Back, Esc or right click to return to the original person and page. You can also use Tab and Enter.
 #Further offline material
-Press F1 for quick help. README.md, docs/DESIGN.md and docs/SIMULAZIONE.md cover this edition in Italian. The scenari folder contains ten examples.
+Press F1 for quick help. README.md, docs/DESIGN.md and docs/SIMULAZIONE.md cover this edition in Italian. The scenari folder contains eleven examples.
 ---
 News for Fabio Cruz
 @15-legami|Fig. 8  /  Los Verado, day 61. Two reports from Santa Helena reach Fabio Cruz.
@@ -379,7 +379,7 @@ From New select the sandbox and enable Personal ties and Mutual aid. To reproduc
 Mar’s need drops from 71 to 67. Luis’s rises from 50 to 54. The personal counters track donations made and help received since the start of the game. The exchange shown covers only the day just completed.
 #Who goes without help
 After movement and the daily needs update, a civilian above 68 may receive help from a civilian neighbour or co-worker whose need is at most 60 in the same district. Higher need takes priority. A repeatable draw breaks ties. Each person can take part only once per day. If both contacts are away, ineligible or already committed, the request goes unmet.
-!Day plan shows the decision before the exchange. Mutual aid saves use SAO_9. See requests on page 31 and the comparison with legami.cfg on page 32.
+!Day plan shows the decision before the exchange. Without Shifts these saves use SAO_9. See requests on page 31 and the comparison with legami.cfg on page 32.
 ---
 Requests for aid
 @19-richieste|Fig. 19  /  Los Verado, day 2. The only request was met. The next seven days appear below.
@@ -409,3 +409,51 @@ For each pair, subtract the Ties share from the Mutual aid share. A negative val
 #Why the counts differ
 In 8,635 of 22,096 exchanges the recipient’s need immediately fell to 68 or below. The difference between games also includes later days. Decisions and movements can differ between games.
 Days within a game can affect one another. These results describe the game and cannot predict outcomes in real communities. The daily CSV reports island totals. See docs/SOLIDARIETA.md to repeat the individual counts and examine outcomes for people in shelter.
+---
+Local work
+@21-lavoro|Fig. 20  /  Los Verado, day 61. Three of the seven people in the health group contribute to services.
+#Who contributes today
+$./cintel --lang en --scenario scenari/provenienza.cfg --seed 1994 --place 9
+In Los Verado advance 60 days without orders. Press I for Local status and choose Local work. From day 2 of a sandbox game, use the left and right arrows to browse districts. Esc or Local status returns to the original district.
+Of the 40 people present, 10 are displaced. The panel groups people by role. Its active count excludes displaced people and the activities “At home” and “On strike”. None of the 13 people in food supply is active. Three doctors or engineers contribute to health.
+#Follow one person
+Open Luisa Prado’s profile with a click or with Tab and Enter. Day plan shows that she will treat injuries here tomorrow. Press Esc to return to the profile and again for the panel. For Teresa Bravo choose Forecast. The garrison will move to Ometepe.
+!The +3 contribution enters the services calculation. Services fall from 48 to 45 between days 60 and 61. Advance to day 62 without orders. Five health workers are now active and their contribution reaches its cap of +4.
+---
+Relief shifts
+@22-turni|Fig. 21  /  Day 37. Juan Lira leaves his usual workplace in Los Melinos to help Marsala.
+#The first shift
+$./cintel --lang en --scenario scenari/turni.cfg --seed 1994 --place 18
+In New select the sandbox and enable Personal ties and Shifts. To reproduce the example, run the command and advance 36 days without orders. In Marsala press I, then Local work and Shifts. Use the arrows to browse today’s shifts. Esc returns to Local work.
+Marsala has 13 displaced people, services at 37 and just one active health worker before the shift. Doctor Juan Lira arrives from Los Melinos. The two districts go from seven and one active workers to six and two. Los Melinos keeps its maximum contribution of +4.
+#Who can go
+A district with services below 45, displaced people and fewer than four active health workers can request help from a neighbour with better services and at least three active workers. A doctor or engineer heading to work with need at most 68 can go. Strikes and curfews block participation.
+!A shift lasts one day. Normal work can continue for the next two days without another shift. Isabel Costa goes on day 38. Compare with provenienza.cfg. With shifts=1 saves use SAO_10.
+---
+Compare relief
+@23-confronto|Fig. 22  /  Marsala and Los Melinos on days 38–44. Every row starts on the evening of day 37.
+#Where to send relief
+$./cintel --lang en --scenario scenari/turni.cfg --seed 1994 --place 18
+Advance 36 days without orders. Press I, then Local work and Shifts. On Juan Lira’s shift choose Compare relief. Return with Shifts or Esc. If nobody is on a shift today, the comparison is hidden.
+Three copies retain existing commitments. The first continues without new orders. In the others the military specialist receives one Relief order costing 9 credits in Los Melinos or Marsala. If an order is blocked, that forecast is unavailable. Your game stays unchanged.
+#Reading the two tables
+Each row shows final services and days with services below 45. Count people present only on those days. Displaced and Others measure person-days. Others includes units. Someone present on two days counts twice.
+!In Marsala, relief at the destination raises final services from 46 to 53 compared with no new order. Days below 45 remain at two, but displaced person-days below the threshold rise from 26 to 28 and other person-days from 33 to 45.
+---
+Shifts and services in 32 pairs of games
+#From Juan’s shift to all 26 districts
+Page 35 compares Relief orders. Here we ask whether relief shifts reduce the share of days displaced people spend in districts with services below 45.
+For each seed from 36001 to 36032 we started provenienza.cfg and turni.cfg. The second game enables shifts. We issued no orders in any of the 64 worlds. At the close of each day from day 2 through day 91, count displaced people in districts below 45. Divide the sum by all displaced person-days in that game.
+#What happened in a typical pair?
+For each seed, subtract the Origins share from the Shifts share. Before the test we required at least 24 decreases in 32 pairs and a median difference at or below −0.10 percentage points. The rule for an increase is symmetrical.
+|Measure|Value|How to read it
+|Pairs|18 / 1 / 13|Decreases, ties and increases. Seed 36002 was a tie.
+|Median difference|−0.083787|Percentage points. Each pair has equal weight.
+|Mean difference|−0.032418|Average across 32 pairs in percentage points.
+|Origins|38.77265%|369,501 person-days below 45 out of 952,994.
+|Shifts|38.76469%|369,793 out of 953,943.
+|Pooled difference|−0.007962|Percentage points. Games with more displaced person-days carry more weight.
+!The result missed the preset criterion. The share rose by over one percentage point for seeds 36007 and 36024. Seed 36008 had the largest decrease.
+#Why did the count rise while the share fell?
+Within each pair, the count and share always moved in the same direction or both stayed unchanged. Across all games, Shifts adds 292 displaced person-days below the threshold and 949 displaced person-days overall. The denominator grows faster in relative terms.
+Of 2,210 shifts, 394 reduce the sending district’s health contribution. Other factors also affect final services. These findings apply to the game. See docs/ASSISTENZA.md for all 64 worlds and both independent counts.

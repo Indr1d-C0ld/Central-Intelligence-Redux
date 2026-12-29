@@ -84,6 +84,25 @@ qa/sim_solidarieta qa/prove/ci32c/modello | tee -a qa/esiti/solidarieta.txt
 cmp qa/prove/ci32c/qa/solidarieta.csv qa/prove/ci32c/modello/solidarieta.csv
 cp qa/prove/ci32c/qa/solidarieta.csv qa/esiti/solidarieta.csv
 echo "Mutuo aiuto, confronto indipendente di 32 coppie superato." | tee -a qa/esiti/solidarieta.txt
+# CI-34C. Lavoro locale ricalcolato dalle attività di ciascuna persona.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_lavoro.cpp qa/build/libmodello.a -o qa/lavoro
+qa/lavoro qa/prove/ci34c | tee qa/esiti/lavoro.txt
+# CI-35C. Confronto con il percorso ordinario per ciascun giorno.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_turni.cpp qa/build/libmodello.a -o qa/turni
+qa/turni qa/prove/ci35c | tee qa/esiti/turni.txt
+cp qa/prove/ci35c/turni.csv qa/esiti/turni.csv
+# CI-36C. Soccorsi alternativi riprodotti sui due distretti del turno.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_confronto.cpp qa/build/libmodello.a -o qa/confronto
+qa/confronto qa/prove/ci36c | tee qa/esiti/confronto.txt
+# CI-37C. Registri indipendenti delle persone e dei distretti.
+# Entrambi i CSV completi restano disponibili per eventuali verifiche.
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/qa_assistenza.cpp qa/build/libmodello.a -o qa/assistenza
+"${CXX:-c++}" -std=c++20 -O2 -Wall -Wextra -Isim tests/sim_assistenza.cpp qa/build/libmodello.a -o qa/sim_assistenza
+qa/assistenza qa/prove/ci37c/qa | tee qa/esiti/assistenza.txt
+qa/sim_assistenza qa/prove/ci37c/modello | tee -a qa/esiti/assistenza.txt
+cmp qa/prove/ci37c/qa/assistenza.csv qa/prove/ci37c/modello/assistenza.csv
+cp qa/prove/ci37c/qa/assistenza.csv qa/esiti/assistenza.csv
+echo "Turni di assistenza, 32 coppie con conteggi indipendenti identici." | tee -a qa/esiti/assistenza.txt
 export SDL_VIDEO_DRIVER=dummy SDL_AUDIO_DRIVER=dummy CINTEL_VOLUME=70
 for lingua in it en; do
     galleria="qa/prove/ci31c/galleria-$lingua"

@@ -4,6 +4,19 @@
 
 ## Italiano
 
+### v0.7.0 · 29 dicembre 2026
+
+[Scarica v0.7.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.7.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf#page=33) illustra le novità alle pagine 33–36.
+
+- **[Turni di assistenza in 32 coppie di partite](docs/ASSISTENZA.md).** Con i turni attivi, la quota di giornate trascorse dagli sfollati in centri con servizi sotto 45 scende in 18 coppie, resta uguale in una e sale in 13. Il calo mediano è di 0,084 punti percentuali. Il criterio fissato prima della prova richiedeva almeno 24 cali e una diminuzione mediana di almeno 0,10 punti. La [guida a pagina 36](manuali/edizione/Sao-Madrigal-IT.pdf#page=36) spiega perché la quota complessiva diminuisce anche se le giornate sotto soglia aumentano di 292.
+
+- **[Confronto soccorsi](docs/SOCCORSI-IT.png).** Al giorno 37 di [turni.cfg](scenari/turni.cfg), seme 1994 senza ordini, apri **Turni → Confronto soccorsi**. Confronta sette giorni senza nuovi ordini con un invio a Los Melinos oppure a Marsala. Inviando aiuti a Marsala, al giorno 44 i servizi locali arrivano a 53 invece di 46. I giorni sotto 45 restano due. Le giornate degli sfollati sotto soglia salgono da 26 a 28. Il confronto lascia intatti crediti e ordini. La [guida a pagina 35](manuali/edizione/Sao-Madrigal-IT.pdf#page=35) spiega i conteggi.
+
+- **[Turni di assistenza](docs/TURNI-IT.png).** In [turni.cfg](scenari/turni.cfg), seme 1994, avanza di 36 giorni senza ordini. A Marsala apri **I → Lavoro locale → Turni**. Il medico Juan Lira raggiunge Marsala e raddoppia da uno a due gli addetti alla salute attivi. Los Melinos scende da sette a sei e conserva il contributo massimo di +4 ai servizi. Al giorno 38 parte Isabel Costa. La [guida a pagina 34](manuali/edizione/Sao-Madrigal-IT.pdf#page=34) spiega quando un centro può chiedere aiuto.
+- I turni sono facoltativi nel laboratorio con Legami personali. Le partite con i turni attivi usano SAO_10. Per conservare una partita leggibile con una versione precedente usa un altro spazio di salvataggio.
+
+- **[Lavoro locale](docs/LAVORO-IT.png).** Dal secondo giorno del laboratorio, apri **I → Lavoro locale** per vedere chi contribuisce a scorte, servizi, voci e tensione. In [provenienza.cfg](scenari/provenienza.cfg), seme 1994, lascia passare 60 giorni senza ordini. A Los Verado contribuiscono tre dei sette medici e ingegneri presenti. Il loro +3 entra nel calcolo dei servizi, che scendono comunque da 48 a 45. La [guida](manuali/edizione/Sao-Madrigal-IT.pdf#page=33) spiega il caso a pagina 33.
+
 ### v0.6.0 · 29 dicembre 2026
 
 [Scarica v0.6.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.6.0) per Windows, Debian 13 o Linux generico x86-64. Il [manuale](manuali/edizione/Sao-Madrigal-IT.pdf#page=29) illustra le novità alle pagine 29–32.
@@ -59,6 +72,19 @@ La campagna di Sao Madrigal e il laboratorio condividono una simulazione a giorn
 - **Verifiche.** La prova [Fabio Cruz](tests/sim_legami.cpp) segue una decisione di rientro nella stessa situazione descritta nella [guida italiana](manuali/edizione/Sao-Madrigal-IT.pdf). Il [protocollo del modello](docs/SIMULAZIONE.md) descrive i limiti degli esperimenti.
 
 ## English
+
+### v0.7.0 · 29 December 2026
+
+[Download v0.7.0](https://github.com/Indr1d-C0ld/Central-Intelligence-Redux/releases/tag/v0.7.0) for Windows, Debian 13 or generic Linux x86-64. The [player’s guide](manuali/edizione/Sao-Madrigal-EN.pdf#page=33) covers the new features on pages 33–36.
+
+- **[Relief shifts in 32 pairs of games](docs/ASSISTENZA.md#english).** With shifts enabled, the share of displaced person-days spent in districts with services below 45 falls in 18 pairs, stays the same in one and rises in 13. The median drop is 0.084 percentage points. The preset criterion required at least 24 decreases and a median drop of at least 0.10 points. [Page 36 of the manual](manuali/edizione/Sao-Madrigal-EN.pdf#page=36) explains why the pooled share falls even as the count below the threshold rises by 292.
+
+- **[Compare relief](docs/SOCCORSI-EN.png).** On day 37 in [turni.cfg](scenari/turni.cfg), seed 1994 without orders, open **Shifts → Compare relief**. Compare seven days with no new order against sending relief to Los Melinos or Marsala. Sending relief to Marsala brings local services to 53 instead of 46 on day 44. Services still spend two days below 45. Displaced people spend 28 person-days below that threshold instead of 26. The comparison leaves credits and orders untouched. [Page 35 of the manual](manuali/edizione/Sao-Madrigal-EN.pdf#page=35) explains the counts.
+
+- **[Relief shifts](docs/TURNI-EN.png).** In [turni.cfg](scenari/turni.cfg), seed 1994, let 36 days pass without orders. In Marsala open **I → Local work → Shifts**. When doctor Juan Lira arrives, the number of active health workers in Marsala rises from one to two. Los Melinos drops from seven to six and keeps the maximum +4 contribution to services. Isabel Costa takes a shift on day 38. [Page 34 of the manual](manuali/edizione/Sao-Madrigal-EN.pdf#page=34) explains when a town can request help.
+- Shifts are optional in the sandbox with Personal ties. Games with shifts enabled use SAO_10. Save to a separate slot if you want to keep a game that opens in an older version.
+
+- **[Local work](docs/LAVORO-EN.png).** From day two in the sandbox, open **I → Local work** to see who contributes to supplies, services, rumours and tension. Start [provenienza.cfg](scenari/provenienza.cfg) with seed 1994 and advance 60 days without orders. Three of the seven doctors and engineers in Los Verado contribute. Their +3 enters the calculation, yet services fall from 48 to 45. See page 33 of the [guide](manuali/edizione/Sao-Madrigal-EN.pdf#page=33) for the example.
 
 ### v0.6.0 · 29 December 2026
 

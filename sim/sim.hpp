@@ -31,6 +31,7 @@ struct Config {
     int households = 0; // 0 disattivato, 1 osservazione, 2 influenza sui rientri
     bool provenance = false; // Provenienza, solo con legami personali
     bool mutual = false; // Mutuo aiuto
+    bool shifts = false; // turni di assistenza, solo laboratorio con legami
 };
 struct District {
     std::string name;
@@ -67,6 +68,7 @@ struct Person {
     int householdBias = 0;  // segnale potenziale di ieri, da -8 a +8 punti percentuali
     int returnBias = 0;                // correzione della probabilità di rientro, da -10 a +10
     int aidPartner = -1, aidDelta = 0, aidBefore = 0, aidGiven = 0, aidReceived = 0;
+    int shiftFrom = -1, shiftDay = 0, shiftCount = 0;
 };
 struct Agent {
     std::string name, role, status;
@@ -105,6 +107,30 @@ struct ListeningForecast {
     int influence = 0, returnBias = 0;
     bool operator==(const ListeningForecast &) const = default;
 };
+struct WorkSummary {
+    bool available = false;
+    int population = 0, displaced = 0;
+    // Alimentazione, salute, informazione, pattuglie, ribelli.
+    std::array<int, 5> present{}, active{}, firstActive{-1, -1, -1, -1, -1};
+    int foodTerm = 0, healthTerm = 0, rumorTerm = 0, tensionTerm = 0;
+    bool operator==(const WorkSummary &) const = default;
+};
+struct ShiftImpact {
+    int services = 0, lowDays = 0, displacedLow = 0, othersLow = 0;
+    bool operator==(const ShiftImpact &) const = default;
+};
+struct ShiftBranch {
+    bool available = false;
+    int cost = 0;
+    std::array<ShiftImpact, 2> sites{}; // centro cedente, poi destinazione
+    bool operator==(const ShiftBranch &) const = default;
+};
+struct ShiftOutlook {
+    bool available = false;
+    int days = 0;
+    std::array<ShiftBranch, 3> branches{}; // nessun nuovo ordine, soccorsi all'origine, a destinazione
+    bool operator==(const ShiftOutlook &) const = default;
+};
 struct AidSummary {
     bool available = false; // giorno chiuso dal secondo in poi
     int requests = 0, served = 0, noDonor = 0, contested = 0, displacedRequests = 0, highNeed = 0;
@@ -130,7 +156,7 @@ struct CivilForecast {
     // Condizione che decide il ramo. 0 rientro ordinario, 1 assistito,
     // 2 rifugio senza requisiti, 3 rifugio per tiro insufficiente,
     // 4 fuga, 5 ricerca senza meta valida, 6 incarico di ruolo, 7 coprifuoco,
-    // 8 sciopero, 9 bisogno, 10 riposo settimanale, 11 casa per tiro, 12 lavoro.
+    // 8 sciopero, 9 bisogno, 10 riposo settimanale, 11 casa per tiro, 12 lavoro, 13 turno.
     int need = 0, fear = 0, roll = 0, drive = 0, damage = 0, displacedDays = 0, bias = 0;
     bool curfew = false, strike = false, returnAid = false;
     int homeTension = 0, homeSupply = 0, homeServices = 0;
@@ -169,6 +195,8 @@ struct World {
     CivilForecast forecastCivil(int id) const; // decisione di domani su copia, solo laboratorio
     UnitForecast forecastUnit(int id) const; // solo laboratorio, copia indipendente
     std::array<ServiceWindow, 26> serviceOutlook() const; // solo laboratorio, una copia per tutti
+    WorkSummary workSummary(int district) const; // chiusura locale, dal secondo giorno di laboratorio
+    ShiftOutlook shiftOutlook(int id) const; // turno di oggi, fino a sette chiusure future
     AidSummary aidSummary(int district) const;
     AidOutlook aidOutlook(int district) const; // dal giorno successivo, fino a sette giorni
     Stats stats() const;

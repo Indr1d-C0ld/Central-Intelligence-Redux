@@ -391,14 +391,18 @@ void UI::routinePanel() {
         t("Routine domestica. Con un tiro sotto 16 la destinazione è casa.",
           "Home routine. A roll below 16 selects home."),
         t("Giornata lavorativa. Il luogo di lavoro può coincidere con il domicilio.",
-          "Work day. The workplace may be in the home district.")};
+          "Work day. The workplace may be in the home district."),
+        t("Turno di assistenza. Per un giorno presta servizio in un centro vicino al lavoro.",
+          "Relief shift. Works for one day in a district next to the regular workplace.")};
     rect(49, 348, 862, 83, 1);
     text(63, 360, t("PRIMA CONDIZIONE DECISIVA", "FIRST DECISIVE CONDITION"), gold, 0);
     right(895, 360, t("Sciopero alla partenza   ", "Strike at origin   ") + yn(f.strike), muted, 0);
     text(63, 381, reason[f.reason], ivory);
     // La soglia numerica si applica solo se il tipo di rientro è accessibile.
     const bool ordinary = f.homeTension < 55 && f.homeSupply > 30 && f.homeServices > 35;
-    const string detail = f.displacedDays
+    const string detail = f.reason == 13
+        ? t("Due giorni senza nuovi turni dopo il servizio.", "Two days without further shifts after service.")
+        : f.displacedDays
         ? t("Rientro ordinario   ", "Regular return   ") +
           (ordinary ? t("tiro < ", "roll < ") + to_string(25 + f.bias) : t("non disponibile", "unavailable")) +
           t("      Assistito   ", "      Assisted   ") +
@@ -1035,7 +1039,7 @@ void UI::setupForm() {
         [this] {
             setup.sandbox = false;
             setup.coordination = false;
-            setup.contacts = setup.provenance = setup.mutual = false;
+            setup.contacts = setup.provenance = setup.mutual = setup.shifts = false;
             setup.households = 0;
         },
         "campaign", setup.sandbox ? 0 : 1);
@@ -1044,7 +1048,12 @@ void UI::setupForm() {
         "sandbox", setup.sandbox ? 1 : 0);
     paragraph(
         117, 148, 705,
-        setup.sandbox && setup.contacts && setup.mutual
+        setup.sandbox && setup.contacts && setup.shifts
+            ? t("Turni di assistenza. Medici e ingegneri aiutano un centro vicino per un giorno.\n"
+                "Il centro di partenza rinuncia al loro contributo. Seguono due giorni senza turni.",
+                "Relief shifts. Doctors and engineers assist a neighbouring district for one day.\n"
+                "Their sending district loses their contribution. Two days off shifts follow.")
+        : setup.sandbox && setup.contacts && setup.mutual
             ? t("Mutuo aiuto tra contatti civili nello stesso distretto. Dopo gli spostamenti,\n"
                 "chi dona aumenta il proprio bisogno di 4 punti e chi riceve lo riduce di 4.",
                 "Civilian contacts in the same district can help each other after moving.\n"
@@ -1090,7 +1099,7 @@ void UI::setupForm() {
                 setup.contacts = !setup.contacts;
                 if (!setup.contacts) {
                     setup.households = 0;
-                    setup.provenance = setup.mutual = false;
+                    setup.provenance = setup.mutual = setup.shifts = false;
                 }
             },
             "contacts", setup.contacts ? 1 : 0, setup.contacts ? 0 : 1);
@@ -1114,7 +1123,9 @@ void UI::setupForm() {
              gold, 0);
     rect(117, 383, 725, 1, 6);
     if (setup.sandbox && setup.contacts) {
-        text(117, 398, t("Perderai i dati non salvati.", "Unsaved progress will be lost."), red, 0);
+        button(117, 390, 208, 27, t("Turni   ", "Shifts   ") + (setup.shifts ? t("Sì", "Yes") : "No"),
+               [this] { setup.shifts = !setup.shifts; }, "shifts", setup.shifts ? 1 : 0);
+        right(832, 368, t("Perderai i dati non salvati.", "Unsaved progress will be lost."), red, 0);
         button(331, 390, 163, 27,
                t("Mutuo aiuto   ", "Mutual aid   ") + (setup.mutual ? t("Sì", "Yes") : "No"),
                [this] { setup.mutual = !setup.mutual; }, "mutual", setup.mutual ? 1 : 0);
@@ -1147,7 +1158,7 @@ void UI::setupForm() {
             }
             if (!setup.contacts) {
                 setup.households = 0;
-                setup.provenance = setup.mutual = false;
+                setup.provenance = setup.mutual = setup.shifts = false;
             }
             world = World(setup);
             agent = dist = action = layer = 0;
@@ -1564,7 +1575,207 @@ void UI::requestsPanel() {
     button(839, 455, 72, 30, ">", [this] { readRequests(requestDist + 1); }, "rnext");
 }
 
+void UI::readWork(int index) {
+    workDist = (index + 26) % 26;
+    work = world.workSummary(workDist);
+    showWorkforce = work.available;
+}
+
+void UI::showWorker(int id) {
+    const int original = dist;
+    openPage(Page::People);
+    workOrigin = original;
+    dist = workDist;
+    subject = id;
+    // La lista dei profili è ordinata per indice globale, a gruppi di dodici.
+    offset = std::count_if(world.people.begin(), world.people.begin() + id,
+                           [this](const auto &p) { return p.district == dist; }) / 12 * 12;
+}
+
+void UI::openShifts() {
+    shiftIds.clear();
+    shiftIndex = 0;
+    for (int i = 0; i < int(world.people.size()); ++i) {
+        const auto &p = world.people[i];
+        if (p.shiftFrom < 0)
+            continue;
+        // La scheda apre il turno locale se presente, altrimenti il primo dell'isola.
+        if (workDist == p.shiftFrom || workDist == p.district)
+            shiftIndex = int(shiftIds.size());
+        shiftIds.push_back(i);
+    }
+    showShifts = true;
+}
+
+void UI::browseShifts(int delta) {
+    const int count = int(shiftIds.size());
+    if (count)
+        shiftIndex = (shiftIndex + delta + count) % count;
+}
+
+// Tre traiettorie comuni alle due tabelle. Cambio lingua e ridisegno
+// consultano la copia dei risultati calcolata all'apertura.
+void UI::reliefPanel() {
+    const auto &p = world.people[shiftIds[shiftIndex]];
+    dialog(900, 486, t("CONFRONTO SOCCORSI   /   ", "COMPARE RELIEF   /   ") + p.name +
+                     t("      G", "      D") + to_string(world.day + 1) + t(" - G", " - D") +
+                     to_string(world.day + relief.days));
+    const string labels[] = {t("Nessun nuovo ordine", "No new order"),
+                             t("Soccorsi all'origine", "Relief at origin"),
+                             t("Soccorsi a destinazione", "Relief at destination")};
+    for (int site = 0; site < 2; ++site) {
+        const int top = 79 + site * 137;
+        const string place = site ? name(p.district) : name(p.shiftFrom);
+        const string role = site ? t("Destinazione", "Destination") : t("Origine", "Origin");
+        // Riduco la spaziatura per Estanchias Goucho, preservando il nome intero.
+        const string gap = width(role + "   /   " + place) > 246 ? " / " : "   /   ";
+        text(49, top, role + gap + place, gold);
+        right(350, top, t("Costo", "Cost"), muted);
+        right(525, top, t("Servizi finali", "Final services"), muted);
+        right(660, top, t("Giorni <45", "Days <45"), muted);
+        right(795, top, t("Sfollati", "Displaced"), muted);
+        right(896, top, t("Altri", "Others"), muted);
+        for (int i = 0; i < 3; ++i) {
+            const int y = top + 37 + i * 31;
+            const auto &b = relief.branches[i];
+            rect(49, y - 9, 862, 29, 2);
+            text(61, y, labels[i], b.available ? ivory : muted);
+            right(350, y, to_string(b.cost), gold);
+            if (!b.available) {
+                right(896, y, t("Ordine non disponibile", "Order unavailable"), red);
+                continue;
+            }
+            const auto &r = b.sites[site];
+            right(525, y, to_string(r.services), green);
+            right(660, y, to_string(r.lowDays), ivory);
+            right(795, y, to_string(r.displacedLow), cyan);
+            right(896, y, to_string(r.othersLow), ivory);
+        }
+    }
+    text(49, 351, t("Sfollati e altri   /   giorni-persona con servizi sotto 45. Gli altri includono le unità.",
+                    "Displaced and others   /   person-days with services below 45. Others include units."), cyan);
+    text(49, 380, t("Ogni riga segue un solo piano per entrambi i centri. Il costo in crediti si conta una volta.",
+                    "Each row follows one plan for both districts. Count the cost in credits only once."), ivory);
+    text(49, 409, t("Tre copie della partita conservano gli ordini e i crediti già impegnati.",
+                    "Three copies of the game retain existing orders and committed funds."), muted);
+    button(49, 455, 220, 30, t("Turni", "Shifts"), [this] { showRelief = false; }, "cback", 1);
+    right(911, 464, t("Sola lettura   /   Nessun ordine inviato", "Read only   /   No orders issued"), gold);
+}
+
+void UI::shiftsPanel() {
+    if (showRelief) {
+        reliefPanel();
+        return;
+    }
+    dialog(900, 486, t("TURNI DI ASSISTENZA    /    Giorno ", "RELIEF SHIFTS    /    Day ") + to_string(world.day));
+    text(49, 86, t("Turni oggi sull'isola   ", "Shifts today on the island   ") + to_string(shiftIds.size()), gold, 2);
+    right(911, 87, t("Da Lavoro locale   /   ", "From Local work   /   ") + name(workDist), muted);
+    if (!shiftIds.empty()) {
+        const auto &p = world.people[shiftIds[shiftIndex]];
+        auto place = [&](int x, int d, bool arrival) {
+            const auto stats = world.workSummary(d);
+            rect(x, 121, 302, 209, 2);
+            text(x + 12, 134, arrival ? t("DESTINAZIONE", "DESTINATION") : t("PROVENIENZA", "SENDING DISTRICT"), muted);
+            copy(x + 12, 160, 278, 70, views[d]);
+            text(x + 12, 243, name(d), ivory, 2);
+            text(x + 12, 278, t("Attivi nella salute", "Active in health"), muted);
+            right(x + 289, 278, to_string(stats.active[1]), ivory);
+            text(x + 12, 303, t("Personale in turno", "Staff transfer"), muted);
+            right(x + 289, 303, arrival ? "+1" : "-1", arrival ? green : gold);
+        };
+        place(49, p.shiftFrom, false);
+        place(609, p.district, true);
+        center(480, 151, p.name, ivory, 2);
+        center(480, 178, p.role, cyan);
+        center(480, 205, "------->", green, 2);
+        center(480, 243, ci::activityName(p.activityId, en), gold);
+        center(480, 278, t("Turni personali", "Lifetime shifts"), muted);
+        center(480, 302, to_string(p.shiftCount), ivory, 2);
+    } else {
+        rect(49, 121, 862, 209, 2);
+        center(480, 212, t("Nessun turno di assistenza oggi.", "No relief shifts today."), ivory, 2);
+    }
+    text(49, 349, t("Un turno dura un giorno. Seguono due giorni senza altri turni di assistenza.",
+                    "Each shift lasts one day. The next two days are free of relief shifts."), gold);
+    text(49, 377, t("Gli attivi sono contati dopo gli spostamenti. Chi parte contribuisce solo a destinazione.",
+                    "Counts follow all movements. Workers contribute only at their destination."), ivory);
+    text(49, 405, t("Il contributo ai servizi è limitato a quattro punti per centro.",
+                    "The services contribution is capped at four points per district."), muted);
+    button(49, 455, 220, 30, t("Lavoro locale", "Local work"), [this] { showShifts = false; }, "sback", 1);
+    if (!shiftIds.empty()) {
+        if (world.day < 1000000)
+            button(282, 455, 220, 30, t("Confronto soccorsi", "Compare relief"), [this] {
+                relief = world.shiftOutlook(shiftIds[shiftIndex]);
+                showRelief = relief.available;
+            }, "compare", 2);
+        else
+            center(392, 464, t("Fine calendario", "Calendar ended"), muted);
+    }
+    if (shiftIds.size() > 1) {
+        button(517, 455, 72, 30, "<", [this] { browseShifts(-1); }, "sprev");
+        center(714, 464, t("Turno ", "Shift ") + to_string(shiftIndex + 1) + " / " + to_string(shiftIds.size()), ivory);
+        button(839, 455, 72, 30, ">", [this] { browseShifts(1); }, "snext");
+    }
+}
+
+void UI::workforcePanel() {
+    if (showShifts) {
+        shiftsPanel();
+        return;
+    }
+    dialog(900, 486, t("LAVORO LOCALE   /   ", "LOCAL WORK   /   ") + name(workDist) +
+                     t("      Giorno ", "      Day ") + to_string(world.day));
+    copy(49, 80, 278, 70, views[workDist]);
+    rect(341, 80, 570, 70, 2);
+    text(354, 92, t("Popolazione", "Population"), muted);
+    right(590, 92, to_string(work.population), ivory, 2);
+    text(628, 92, t("Sfollati", "Displaced"), muted);
+    right(896, 92, to_string(work.displaced), gold, 2);
+    text(354, 121, t("Il conteggio segue gli spostamenti di oggi.", "Counts reflect today's movements."), ivory);
+    text(62, 166, t("SETTORE", "SECTOR"), muted);
+    right(405, 166, t("PRESENTI", "PRESENT"), muted);
+    right(534, 166, t("ATTIVI", "ACTIVE"), muted);
+    center(737, 166, t("PRIMO ATTIVO   /   PROFILO", "FIRST ACTIVE   /   PROFILE"), muted);
+    const string labels[] = {t("Alimentazione", "Food"), t("Salute", "Health"), t("Informazione", "News"),
+                             t("Pattuglie", "Patrols"), t("Ribelli", "Rebels")};
+    for (int i = 0; i < 5; ++i) {
+        const int y = 188 + 32 * i, id = work.firstActive[i];
+        rect(49, y, 862, 30, 2);
+        text(62, y + 8, labels[i], ivory);
+        right(405, y + 8, to_string(work.present[i]), ivory);
+        right(534, y + 8, to_string(work.active[i]), work.active[i] ? green : muted);
+        if (id >= 0)
+            button(578, y + 1, 318, 28, world.people[id].name + "  >", [this, id] { showWorker(id); },
+                   "worker" + to_string(i), 1);
+        else
+            center(737, y + 8, "-", muted);
+    }
+    text(49, 354, t("Tra gli attivi sono esclusi gli sfollati, chi resta a casa e chi sciopera.",
+                    "Active counts exclude displaced people, those at home and strikers."), muted);
+    auto term = [&](int x, const string &label, int value) {
+        rect(x, 378, 211, 33, 2);
+        text(x + 10, 388, label, ivory);
+        right(x + 199, 387, (value > 0 ? "+" : "") + to_string(value), value ? gold : muted, 2);
+    };
+    term(49, t("Scorte", "Supplies"), work.foodTerm);
+    term(266, t("Servizi", "Services"), work.healthTerm);
+    term(483, t("Voci", "Rumours"), work.rumorTerm);
+    term(700, t("Tensione", "Tension"), work.tensionTerm);
+    text(49, 421, t("Termini di calcolo. La variazione finale dipende anche da altri fattori.",
+                    "Formula terms. Other factors also affect the final change."), gold);
+    button(49, 455, 220, 30, t("Stato locale", "Local status"), [this] { showWorkforce = false; }, "wback", 1);
+    if (world.config.shifts)
+        button(282, 455, 220, 30, t("Turni", "Shifts"), [this] { openShifts(); }, "shiftslist", 2);
+    button(517, 455, 72, 30, "<", [this] { readWork(workDist - 1); }, "wprev");
+    center(714, 464, t("Distretto ", "District ") + to_string(workDist + 1) + " / 26", ivory);
+    button(839, 455, 72, 30, ">", [this] { readWork(workDist + 1); }, "wnext");
+}
+
 void UI::local() {
+    if (showWorkforce && work.available) {
+        workforcePanel();
+        return;
+    }
     if (showRequests && world.config.mutual) {
         requestsPanel();
         return;
@@ -1608,6 +1819,8 @@ void UI::local() {
     for (int j : d.links)
         links += (links.empty() ? "" : "   /   ") + name(j);
     paragraph(116, 367, 720, links, ivory);
+    if (world.config.sandbox && world.day > 1)
+        button(302, 334, 171, 27, t("Lavoro locale", "Local work"), [this] { readWork(dist); }, "workforce", 1);
     if (world.config.mutual)
         button(490, 324, 169, 31, t("Richieste", "Requests"), [this] { readRequests(dist); }, "requests", 2);
     if (world.config.sandbox && world.day < 1000000)

@@ -278,7 +278,7 @@ void UI::testRun(const fs::path &gallery) {
     const bool previousContacts = world.config.contacts;
     press("setup");
     press("defaults");
-    check(setup.sandbox && !setup.contacts && !setup.coordination && !setup.provenance && !setup.mutual, "sandbox defaults");
+    check(setup.sandbox && !setup.contacts && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts, "sandbox defaults");
     press("coordination");
     check(setup.coordination && !setup.contacts && !setup.households, "independent deployment");
     draw();
@@ -288,7 +288,8 @@ void UI::testRun(const fs::path &gallery) {
     check(setup.contacts && buf[339 * W + 124] != offPixel, "contacts button");
     press("provenance");
     press("mutual");
-    check(setup.provenance && setup.coordination && setup.mutual, "independent origins");
+    press("shifts");
+    check(setup.shifts && setup.provenance && setup.coordination && setup.mutual, "independent origins");
     // Una scelta nel selettore ciclico è provvisoria finché non si avvia
     // il laboratorio. Ogni uscita dalla variante deve azzerare i nuclei.
     for (int expected : {1, 2, 0, 1}) {
@@ -297,15 +298,16 @@ void UI::testRun(const fs::path &gallery) {
     }
     press("contacts");
     draw();
-    check(!setup.households && !setup.provenance && !setup.mutual &&
+    check(!setup.households && !setup.provenance && !setup.mutual && !setup.shifts &&
               std::none_of(buttons.begin(), buttons.end(), [](auto &b) { return b.id == "households"; }),
           "households hidden");
     press("contacts");
     press("households");
     press("provenance");
     press("mutual");
+    press("shifts");
     press("campaign");
-    check(!setup.contacts && !setup.households && !setup.coordination && !setup.provenance && !setup.mutual, "campaign defaults");
+    check(!setup.contacts && !setup.households && !setup.coordination && !setup.provenance && !setup.mutual && !setup.shifts, "campaign defaults");
     press("sandbox");
     press("contacts");
     press("households");
@@ -338,6 +340,8 @@ void UI::testRun(const fs::path &gallery) {
     check(focus >= 0 && buttons.at(focus).id == "contacts", "keyboard contacts");
     key(SDLK_RETURN);
     check(setup.contacts, "confirm contacts");
+    if (initialConfig.shifts)
+        press("shifts");
     if (initialConfig.mutual)
         press("mutual");
     if (initialConfig.coordination)
@@ -356,7 +360,7 @@ void UI::testRun(const fs::path &gallery) {
     key(SDLK_F5);
     string version;
     std::ifstream(data / "partita2.sav") >> version;
-    check(version == (initialConfig.mutual ? "SAO_9" : initialConfig.provenance ? "SAO_8" : initialConfig.coordination ? "SAO_7" : initialConfig.households ? "SAO_6" : "SAO_5"),
+    check(version == (initialConfig.shifts ? "SAO_10" : initialConfig.mutual ? "SAO_9" : initialConfig.provenance ? "SAO_8" : initialConfig.coordination ? "SAO_7" : initialConfig.households ? "SAO_6" : "SAO_5"),
           "contacts save");
     press("setup");
     press("campaign");
@@ -371,6 +375,7 @@ void UI::testRun(const fs::path &gallery) {
     key(SDLK_F9);
     check(world.day == saved.day && world.config.contacts && world.english != saved.english &&
               world.config.coordination == initialConfig.coordination &&
+              world.config.shifts == initialConfig.shifts &&
               world.config.mutual == initialConfig.mutual &&
               world.config.provenance == initialConfig.provenance &&
               world.english == en && world.people.size() == saved.people.size(),
@@ -386,6 +391,8 @@ void UI::testRun(const fs::path &gallery) {
               "restored households");
         check(p.aidPartner == q.aidPartner && p.aidBefore == q.aidBefore && p.aidDelta == q.aidDelta &&
                   p.aidReceived == q.aidReceived && p.aidGiven == q.aidGiven, "restored aid");
+        check(p.shiftFrom == q.shiftFrom && p.shiftDay == q.shiftDay && p.shiftCount == q.shiftCount,
+              "restored shifts");
         check(p.contacts == q.contacts && p.influence == q.influence && p.returnBias == q.returnBias,
               "restored relationships");
     }
@@ -395,7 +402,128 @@ void UI::testRun(const fs::path &gallery) {
     // il secondo nome di Los Verado al giorno 61 è Fabio Cruz.
     if (initialConfig.contacts) {
         world = World(initialConfig);
+        if (initialConfig.shifts) {
+            // Cerca il primo turno senza ordini. Se lo scenario non ne produce,
+            // la stessa scheda deve rendere leggibile il consuntivo vuoto.
+            const int origin = dist;
+            int destination = 0;
+            for (int day = 0; day < 90; ++day) {
+                world.advance(1);
+                const auto it = std::find_if(world.people.begin(), world.people.end(),
+                                             [](const auto &p) { return p.shiftFrom >= 0; });
+                if (it != world.people.end()) {
+                    destination = it->district;
+                    break;
+                }
+            }
+            const auto before = world.rng;
+            press("place" + to_string(destination));
+            press("local");
+            press("workforce");
+            draw();
+            for (size_t i = 0; i < buttons.size(); ++i) {
+                key(SDLK_TAB);
+                if (buttons.at(focus).id == "shiftslist")
+                    break;
+            }
+            check(focus >= 0 && buttons.at(focus).id == "shiftslist", "shifts keyboard");
+            key(SDLK_RETURN);
+            shot("22-turni");
+            check(showShifts && shiftIndex == 0, "shifts list");
+            const auto visible = std::any_of(buttons.begin(), buttons.end(),
+                                             [](const auto &b) { return b.id == "compare"; });
+            check(visible == !shiftIds.empty(), "relief visibility");
+            if (visible) {
+                const int today = world.day, funds = world.budget;
+                const auto pendingCount = world.pending.size();
+                for (size_t i = 0; i < buttons.size(); ++i) {
+                    key(SDLK_TAB);
+                    if (buttons.at(focus).id == "compare")
+                        break;
+                }
+                check(focus >= 0 && buttons.at(focus).id == "compare", "relief keyboard");
+                key(SDLK_RETURN);
+                shot("23-confronto");
+                check(showRelief && relief.available && relief.days == 7 &&
+                      relief.branches[0].available, "relief horizon");
+                const auto initial = relief;
+                key(SDLK_L);
+                key(SDLK_RIGHT);
+                draw();
+                key(SDLK_L);
+                check(showRelief && initial == relief && shiftIndex == 0, "relief translation");
+                key(SDLK_ESCAPE);
+                check(!showRelief && showShifts, "relief escape");
+                press("compare");
+                check(showRelief && initial == relief, "relief mouse");
+                press("cback");
+                check(!showRelief && showShifts && shiftIndex == 0 && world.rng == before &&
+                          world.day == today && world.budget == funds && world.pending.size() == pendingCount,
+                      "relief return");
+            }
+            key(SDLK_L);
+            draw();
+            key(SDLK_L);
+            key(SDLK_RIGHT);
+            if (shiftIds.size() > 1)
+                press("sprev");
+            key(SDLK_ESCAPE);
+            check(showWorkforce && !showShifts && workDist == destination, "shifts escape");
+            press("shiftslist");
+            press("sback");
+            press("wback");
+            key(SDLK_ESCAPE);
+            check(page == Page::Map && world.rng == before, "shifts read only");
+            dist = origin;
+            world = World(initialConfig);
+        }
         world.advance(60);
+        if (initialConfig.provenance && !initialConfig.households) {
+            const int origin = dist;
+            const auto beforeWork = world.rng;
+            press("place9");
+            press("local");
+            draw();
+            for (size_t n = 0; n < buttons.size(); ++n) {
+                key(SDLK_TAB);
+                if (buttons.at(focus).id == "workforce")
+                    break;
+            }
+            check(focus >= 0 && buttons.at(focus).id == "workforce", "work keyboard");
+            key(SDLK_RETURN);
+            shot("21-lavoro");
+            check(showWorkforce && workDist == 9, "open work");
+            key(SDLK_LEFT);
+            press("wnext");
+            key(SDLK_L);
+            draw();
+            key(SDLK_L);
+            for (int i = 0; i < 5; ++i) {
+                const int id = work.firstActive[i];
+                if (id < 0)
+                    continue;
+                press("worker" + to_string(i));
+                check(page == Page::People && subject == id, "work profile");
+                const auto &person = world.people[id];
+                const bool unit = person.unit || person.roleId == 3;
+                press(unit ? "forecast" : "routine");
+                check(unit ? showForecast : showRoutine, "work prediction");
+                key(SDLK_ESCAPE);
+                check(page == Page::People && subject == id, "work prediction return");
+                key(SDLK_ESCAPE);
+                check(showWorkforce && workDist == 9, "work return");
+            }
+            press("wprev");
+            press("wback");
+            check(!showWorkforce && page == Page::Local && dist == 9 &&
+                  world.day == 61 && world.rng == beforeWork, "work back");
+            press("workforce");
+            key(SDLK_RIGHT);
+            key(SDLK_ESCAPE);
+            check(!showWorkforce && page == Page::Local && dist == 9, "work escape");
+            key(SDLK_ESCAPE);
+            dist = origin;
+        }
         // Con i nuclei il medesimo soggetto può essere già rientrato.
         // Seguiamo la persona, non una riga fissa della lista di Los Verado.
         // Se non ci sono rapporti, scegliamo una fonte attiva nello scenario.

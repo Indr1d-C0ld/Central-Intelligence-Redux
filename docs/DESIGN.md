@@ -1,6 +1,6 @@
 # Sao Madrigal · Progetto di gioco
 
-Edizione nativa, modelli SAO_3, SAO_5, SAO_6 e SAO_7. I dati di campagna provengono dal disco fornito. I numeri del modello sono parametri ludici. La simulazione permette di confrontare ipotesi all'interno dello stesso sistema di regole.
+L'edizione nativa scrive salvataggi nei formati SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9 e SAO_10. Il formato dipende dalle [opzioni attive](SIMULAZIONE.md). I dati di campagna provengono dal disco fornito. I numeri del modello sono parametri ludici. La simulazione permette di confrontare ipotesi all'interno dello stesso sistema di regole.
 
 ## Il mandato
 
@@ -433,3 +433,52 @@ In [mutuo.cfg](../scenari/mutuo.cfg), seme 1994, al giorno 2 senza ordini, si po
 In quel momento l'ordine Soccorsi costa 9 crediti. A San Reynosa i sette giorni successivi presentano 44 giornate di richieste scoperte e 48 di bisogno grave in entrambi i rami. A Los Verado una situazione inizialmente meno critica diventa più fragile. Senza nuovi ordini compaiono cinque richieste scoperte al giorno 8 e altre cinque al giorno 9. Con l'ordine impartito al giorno 2 la proiezione scende a zero per entrambi gli indicatori.
 
 La [procedura di replica](SIMULAZIONE.md#richieste-di-aiuto) consente di ripetere il confronto da qualsiasi stato ammissibile. Si osserva un solo futuro per ramo. Cambiamenti negli arrivi e nei rientri possono modificare la popolazione del distretto. Un totale minore in un centro non garantisce benefici per l'intera isola o per le stesse persone. Per confrontare politiche sull'intera isola occorre seguire altri distretti, orizzonti e semi.
+
+## Lavoro locale
+
+Un centro può avere sette addetti alla salute e contare sul contributo di tre. Il laboratorio distingue chi è presente da chi contribuisce al calcolo di fine giornata. I cinque gruppi seguono i ruoli della simulazione e coprono solo una parte della popolazione. Si può aprire il profilo del primo attivo in ordine di indice per seguirne la decisione. L'ordine di visualizzazione non conferisce precedenza nel modello.
+
+Con [Provenienza](../scenari/provenienza.cfg), seme 1994, senza ordini, osservare Los Verado. La coppia di numeri di ogni gruppo indica presenti e attivi.
+
+| Giorno | Popolazione | Sfollati | Alimentazione | Salute | Informazione | Pattuglie | Ribelli | Termine salute | Servizi |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 60 | 48 | 19 | 15 / 2 | 10 / 3 | 3 / 0 | 1 / 1 | 0 / 0 | +3 | 48 |
+| 61 | 40 | 10 | 13 / 0 | 7 / 3 | 3 / 0 | 1 / 1 | 0 / 0 | +3 | 45 |
+| 62 | 35 | 11 | 11 / 5 | 6 / 5 | 2 / 2 | 0 / 0 | 0 / 0 | +4 | 46 |
+
+Al giorno 61 Luisa Prado cura i feriti. La previsione la colloca ancora qui il giorno dopo. Teresa Bravo, della guarnigione, preferisce Ometepe e il tiro di 50 è sotto la sua soglia di 73. Si sposta lì il giorno 62. A Los Verado mancano pattuglie, mentre le persone attive nella salute salgono a cinque. La coincidenza non dimostra un nesso causale.
+
+Il contributo della salute ha un limite di +4 e riguarda il valore obiettivo. Anche con tre attivi i servizi possono diminuire per effetto di scorte, danni e altri fattori. Vedere [formule e limiti](SIMULAZIONE.md#lavoro-locale).
+
+## Turni di assistenza
+
+Il laboratorio [Turni](../scenari/turni.cfg) aggiunge solo `shifts=1` al controllo [Provenienza](../scenari/provenienza.cfg). Dopo le scelte ordinarie, un centro con servizi sotto 45, almeno uno sfollato e meno di quattro attivi nella salute chiede una persona per un giorno. Precedenza a servizi inferiori, più sfollati, poi indice minore. Fra i vicini con servizi superiori, almeno tre attivi nella salute e un candidato, precedenza a più attivi, servizi superiori e indice minore. Nessun centro partecipa due volte, in sciopero o sotto coprifuoco.
+
+Può partire solo un medico o ingegnere civile diretto al lavoro nella routine ordinaria, non sfollato, con bisogno al massimo 68 e senza turni nei due giorni precedenti. Si preferiscono meno turni passati, poi iniziativa maggiore e indice minore. Il centro cedente perde il contributo di una persona, quello ricevente lo acquisisce. Il turno dura un giorno. Restano memorizzati l'ultimo giorno di turno e il numero di turni, oltre al centro cedente nella sola giornata di assistenza. Nei due giorni successivi sono ammesse le normali attività, senza altri turni.
+
+Con il seme 1994 senza ordini, il primo turno avviene al giorno 37. Juan Lira, medico di Los Melinos, è diretto al lavoro con bisogno 52. Marsala ha tredici sfollati. Nel quadro di decisione i servizi sono a 52 a Los Melinos e a 37 a Marsala. Dopo gli spostamenti ordinari gli attivi della salute sono rispettivamente sette e uno. Il turno li porta a sei e due. A Los Melinos il termine dei servizi resta al tetto di +4. La perdita di una persona può costare un punto di contributo se il centro parte da tre o quattro attivi.
+
+Il giorno 38 subentra Isabel Costa. Juan può tornare alla routine e non può fare altri turni il 38 e il 39. La sua disponibilità dal giorno 40 dipende comunque dalle condizioni del giorno. Il modello non misura tempi di percorrenza, qualità delle cure, retribuzione o preferenze cliniche. L'indice di iniziativa è uno spareggio. Non si può dedurre l'efficacia generale dei turni da questo episodio. Per ripetere il caso vedere [regole e salvataggi](SIMULAZIONE.md#turni-di-assistenza).
+
+## Confronto soccorsi
+
+Al giorno 37 Juan Lira ha già raggiunto Marsala. Il giocatore deve decidere se inviare altri aiuti, e dove. Dal turno di Juan si possono confrontare tre scelte mantenendo visibili sia il luogo che ha ceduto il medico sia quello che lo ha accolto. Le due alternative di intervento si escludono a vicenda. La consultazione è gratuita.
+
+### Dal giorno 38 al giorno 44
+
+Nello [scenario Turni](../scenari/turni.cfg), seme 1994, senza ordini fino alla sera del giorno 37, restano 287 crediti. I servizi sono a 51 a Los Melinos e a 39 a Marsala. Lo specialista militare Mar Matos può partire per una delle due località. Entrambi gli ordini durano due giorni e costano nove crediti. Il rischio indicato è del 28% all'origine e del 31% a destinazione.
+
+| Centro osservato | Nuovo ordine | Costo | Servizi al giorno 44 | Giorni sotto 45 | Giornate degli sfollati sotto 45 | Giornate degli altri sotto 45 |
+|---|---|---:|---:|---:|---:|---:|
+| Los Melinos | Nessuno | 0 | 53 | 0 | 0 | 0 |
+| Los Melinos | Soccorsi a Los Melinos | 9 | 63 | 0 | 0 | 0 |
+| Los Melinos | Soccorsi a Marsala | 9 | 54 | 0 | 0 | 0 |
+| Marsala | Nessuno | 0 | 46 | 2 | 26 | 33 |
+| Marsala | Soccorsi a Los Melinos | 9 | 47 | 2 | 26 | 33 |
+| Marsala | Soccorsi a Marsala | 9 | 53 | 2 | 28 | 45 |
+
+Le due righe relative allo stesso ordine osservano un'unica partita e comportano una sola spesa. A Los Melinos i conteggi sono zero perché il livello dei servizi non scende sotto 45. Al giorno 38 in tutti i rami sono presenti anche 15 sfollati in quel distretto.
+
+A Marsala il valore finale più alto si ottiene mandando i soccorsi lì. Nei tre rami i servizi sono a 42 il giorno 38 e a 43 il giorno 39. Il giorno 40 arrivano a 45, già fuori dal conteggio. Le persone presenti possono però variare. Il 38 a Marsala si contano 13 sfollati e 18 altri presenti. Il 39, senza nuovi ordini, si contano 13 sfollati e 15 altri presenti. Con aiuti a destinazione diventano 15 e 27. Così, a parità di giorni sotto soglia, le giornate degli sfollati passano da 13 + 13 a 13 + 15.
+
+Il confronto è locale e riguarda un solo futuro per scelta. Non tiene fissa la popolazione e non misura un beneficio individuale. Una scelta può modificare anche la circolazione delle persone o le estrazioni successive. La [procedura di replica](SIMULAZIONE.md#confronto-soccorsi) parte dallo stesso stato in tutti e tre i casi.

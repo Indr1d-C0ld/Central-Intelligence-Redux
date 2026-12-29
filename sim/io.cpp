@@ -17,10 +17,42 @@ template <class Archive, class W> void aidFields(Archive &f, W &w) {
     for (auto &p : w.people)
         f.line(p.aidPartner, p.aidDelta, p.aidBefore, p.aidGiven, p.aidReceived);
 }
+template <class Archive, class W> void shiftFields(Archive &f, W &w) {
+    for (auto &p : w.people)
+        f.line(p.shiftFrom, p.shiftDay, p.shiftCount);
+}
+bool validShifts(const World &w) {
+    if (!w.config.shifts)
+        return true;
+    std::array<bool, 26> busy{};
+    for (int id = 0; id < int(w.people.size()); ++id) {
+        const auto &p = w.people[id];
+        bool today = p.shiftDay == w.day;
+        if (p.shiftFrom < -1 || p.shiftFrom >= 26 || p.shiftDay < 0 || p.shiftDay > w.day ||
+            p.shiftDay == 1 || p.shiftCount < 0 || (p.shiftCount == 0) != (p.shiftDay == 0) ||
+            p.shiftCount > (p.shiftDay + 1) / 3 || today != (p.shiftFrom >= 0) ||
+            today != (p.activityId == 4))
+            return false;
+        if (p.shiftCount && (id <= 1 || p.unit || (p.roleId != 17 && p.roleId != 13) || p.shiftDay % 7 == 0))
+            return false;
+        if (!today)
+            continue;
+        const auto &links = w.districts[p.district].links;
+        if (p.shiftFrom != p.work || p.shiftFrom == p.district || p.displacedDays ||
+            busy[p.shiftFrom] || busy[p.district] || !w.districts[p.district].displaced ||
+            std::find(links.begin(), links.end(), p.shiftFrom) == links.end())
+            return false;
+        busy[p.shiftFrom] = busy[p.district] = true;
+        const auto from = w.workSummary(p.shiftFrom), to = w.workSummary(p.district);
+        if (from.active[1] < 2 || to.active[1] > 4)
+            return false;
+    }
+    return true;
+}
 bool valid(const Config &c, bool complete = true) {
     if (c.households < 0 || c.households > 2 || (complete && c.households && !c.contacts))
         return false;
-    if (complete && (c.provenance || c.mutual) && !c.contacts)
+    if (complete && (c.provenance || c.mutual || c.shifts) && !c.contacts)
         return false;
     if (complete && (c.contacts || c.coordination) && !c.sandbox)
         return false;
@@ -402,6 +434,8 @@ bool readConfig(const string &path, Config &config, string &error) {
             c.sandbox = n;
         else if (key == "contacts" && n <= 1)
             c.contacts = n;
+        else if (key == "shifts" && n <= 1)
+            c.shifts = n != 0;
         else if (key == "mutual" && n <= 1)
             c.mutual = n != 0;
         else if (key == "provenance" && n <= 1)
@@ -434,6 +468,9 @@ bool readConfig(const string &path, Config &config, string &error) {
     if (c.households && (!c.contacts || !c.sandbox))
         return fail("I nuclei richiedono laboratorio e legami personali",
                     "Households require the sandbox and personal ties");
+    if (c.shifts && (!c.sandbox || !c.contacts))
+        return fail("I turni richiedono laboratorio e legami personali",
+                    "Relief shifts require the sandbox and personal ties");
     if (c.mutual && (!c.sandbox || !c.contacts))
         return fail("Mutuo aiuto richiede laboratorio e legami personali",
                     "Mutual aid requires the sandbox and personal ties");
@@ -449,13 +486,17 @@ bool readConfig(const string &path, Config &config, string &error) {
     return true;
 }
 bool World::save(const string &path) const {
-    if (!valid(config) || ((config.contacts || config.coordination) && !sane(*this)) || !validHouseholds() || !validAid())
+    if (!valid(config) || ((config.contacts || config.coordination) && !sane(*this)) || !validHouseholds() ||
+        !validAid() || !validShifts(*this))
         return false;
     Writer f;
     configFields(f, config);
     // SAO_7 dichiara indipendentemente i tre modelli. Le posizioni
     // district e previous sono già conservate nei campi di ciascuna persona.
-    if (config.mutual)
+    if (config.shifts)
+        f.line(config.shifts, config.mutual, config.provenance, config.coordination,
+               config.contacts, config.households);
+    else if (config.mutual)
         f.line(config.mutual, config.provenance, config.coordination, config.contacts, config.households);
     else if (config.provenance)
         f.line(config.provenance, config.coordination, config.contacts, config.households);
@@ -476,8 +517,10 @@ bool World::save(const string &path) const {
     }
     if (config.mutual)
         aidFields(f, *this);
+    if (config.shifts)
+        shiftFields(f, *this);
     auto data = f.stream.str();
-    const char *version = config.mutual ? "SAO_9 " : config.provenance ? "SAO_8 " : config.coordination ? "SAO_7 " : config.households ? "SAO_6 "
+    const char *version = config.shifts ? "SAO_10 " : config.mutual ? "SAO_9 " : config.provenance ? "SAO_8 " : config.coordination ? "SAO_7 " : config.households ? "SAO_6 "
                            : config.contacts ? "SAO_5 " : "SAO_3 ";
     return writeFile(path, version + std::to_string(check(data)) + "\n" + data);
 }
@@ -492,15 +535,20 @@ bool World::load(const string &path) {
         if (!std::getline(file, magic))
             return false;
         string data((std::istreambuf_iterator<char>(file)), {});
+        const bool shifts = magic.starts_with("SAO_10 ");
         if (file.bad() || magic.size() < 7 || !magic.starts_with("SAO_") ||
-            magic[4] < '2' || magic[4] > '9' || magic[5] != ' ' ||
-            magic.substr(6) != std::to_string(check(data)))
+            (!shifts && (magic[4] < '2' || magic[4] > '9' || magic[5] != ' ')) ||
+            magic.substr(shifts ? 7 : 6) != std::to_string(check(data)))
             return false;
-        const int version = magic[4] - '0';
+        const int version = shifts ? 10 : magic[4] - '0';
         Reader f(data);
         Config c;
         configFields(f, c, version >= 3);
-        if (version == 9) {
+        if (version == 10) {
+            f.line(c.shifts, c.mutual, c.provenance, c.coordination, c.contacts, c.households);
+            if (!c.shifts)
+                return false;
+        } else if (version == 9) {
             f.line(c.mutual, c.provenance, c.coordination, c.contacts, c.households);
             if (!c.mutual)
                 return false;
@@ -553,8 +601,11 @@ bool World::load(const string &path) {
         }
         if (c.mutual)
             aidFields(f, candidate);
+        if (c.shifts)
+            shiftFields(f, candidate);
         f.stream >> std::ws;
-        if (!f.stream.eof() || !sane(candidate) || !candidate.validHouseholds() || !candidate.validAid())
+        if (!f.stream.eof() || !sane(candidate) || !candidate.validHouseholds() ||
+            !candidate.validAid() || !validShifts(candidate))
             return false;
         // Anche gli archivi precedenti riportano il saldo effettivo della giornata
         // corrente. I saldi delle giornate già chiuse restano quelli registrati.

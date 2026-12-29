@@ -1,6 +1,6 @@
 Guida del giocatore
 Campagna e laboratorio. Segui una crisi locale, confronta quattro politiche e scopri come i legami personali possono cambiare la vita dell’isola.
-X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9
+X86-64   /   WINDOWS, DEBIAN 13, LINUX   /   SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9, SAO_10
 ---
 Indice
 #Un’isola dopo il golpe
@@ -116,7 +116,7 @@ Archivio e cronologia
 @09-archivio|Fig. 6  /  Ogni posizione identifica un archivio distinto. Il percorso è mostrato nel pannello.
 #Salvare un ramo e riprenderlo
 Apri F e scegli una delle tre posizioni. Salva sostituisce il contenuto precedente della posizione. Dalla carta F5 salva direttamente e F9 carica. Prima di scegliere Nuova partita o uscire salva i progressi che vuoi conservare.
-In ordine di precedenza, SAO_9 con Mutuo aiuto, SAO_8 con Provenienza, SAO_7 con Presidi, SAO_6 con Nuclei, SAO_5 con i soli legami e SAO_3 negli altri casi. Sono inclusi scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Si caricano archivi da SAO_2 a SAO_9 nella lingua attiva. Le partite DOS usano un formato separato.
+In ordine di precedenza, SAO_10 con Turni, SAO_9 con Mutuo aiuto, SAO_8 con Provenienza, SAO_7 con Presidi, SAO_6 con Nuclei, SAO_5 con i soli legami e SAO_3 negli altri casi. Sono inclusi scenario, memoria, cronaca, ordini, effetti differiti e stato casuale. Si caricano archivi da SAO_2 a SAO_10 nella lingua attiva. Le partite DOS usano un formato separato.
 #Dove trovare i dati
 Su Linux il percorso abituale è ~/.local/share/Melchior/Cintel/. Usa --data per una cartella diversa. I salvataggi si chiamano partita1.sav, partita2.sav e partita3.sav.
 Con C esporti cronologia.csv e sostituisci l’esportazione precedente. Il saldo di oggi include subito gli ordini confermati anche in pausa. Lo storico conserva fino a 7.300 giorni e il registro fino a 512 dispacci. Copia periodicamente il CSV altrove per conservare lunghe serie.
@@ -138,12 +138,12 @@ Creare uno scenario
 Duplica scenari/sao.cfg o scenari/crisi.cfg. Scrivi una chiave e un intero per riga. I commenti iniziano con #. I valori omessi restano invariati. Chiavi ignote, duplicate o valori fuori intervallo causano un errore.
 |seed, sandbox|Seme 0–4294967295. Laboratorio 1, campagna 0.
 |contacts, coordination|Legami e Presidi. 0 spento, 1 attivo solo con sandbox=1.
-|households, provenance, mutual|Nuclei 0–2, Provenienza e Mutuo aiuto 0–1. Richiedono i legami.
+|households, provenance, mutual, shifts|Nuclei 0–2. Provenienza, Mutuo aiuto e Turni 0–1. Servono i legami.
 |difficulty, deadline|Classe 1–3. Ultimo giorno di campagna 10–3650.
 |crisis, repression, rumors|Crisi, repressione e voci di fondo da 0 a 100.
 |budget, density|Fondi iniziali 0–10000. Persone per centro 8–128, più otto vertici per tutta l’isola.
 #Interventi locali
-Usa district.ID.campo=valore, senza zeri iniziali nell’ID. I campi da 0 a 100 sono support per il consenso, services per i servizi, supply per le scorte, rumors per le voci e tension per la tensione. La generazione adegua anche le condizioni degli abitanti. Ecco due righe valide.
+Usa district.ID.campo=valore, senza zeri iniziali nell’ID. I campi da 0 a 100 sono support per il consenso, services per i servizi, supply per le scorte, rumors per le voci e tension per la tensione. Anche le condizioni degli abitanti si adeguano.
 $district.1.services=15
 $district.6.support=62
 #Identificatori della carta
@@ -198,7 +198,7 @@ I due scenari differiscono soltanto per contacts=1. Con seme 1994 e Osservazione
 #Aprire una fonte
 Nel laboratorio con Legami personali, premi P e scegli un nome. Legami apre la scheda delle fonti. Profilo riporta ai dati della persona. Scegli il nome del vicino o del collega per seguirlo anche in un altro centro. Usa Indietro, Esc o il tasto destro per tornare alla persona e alla pagina di partenza. Puoi usare Tab e Invio.
 #Per approfondire offline
-F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi dieci esempi nella cartella scenari.
+F1 apre la guida rapida. Consulta README.md, docs/DESIGN.md e docs/SIMULAZIONE.md per questa edizione. Trovi undici esempi nella cartella scenari.
 ---
 Le notizie di Fabio Cruz
 @15-legami|Fig. 8  /  Los Verado, giorno 61. Due notizie da Santa Helena arrivano a Fabio Cruz.
@@ -379,7 +379,7 @@ Da Nuova scegli Laboratorio, attiva Legami personali e Mutuo aiuto. Per ripetere
 Il bisogno di Mar scende da 71 a 67. Quello di Luis sale da 50 a 54. I conteggi personali sommano le donazioni e gli aiuti ricevuti dall’inizio della partita. Lo scambio indicato riguarda solo il giorno appena concluso.
 #Chi resta senza aiuto
 Dopo gli spostamenti e l’aggiornamento dei bisogni, un civile sopra 68 può ricevere aiuto da un vicino o collega civile con bisogno fino a 60 nello stesso distretto. Ha la precedenza chi ha più bisogno. A parità decide un sorteggio ripetibile. Ciascuno partecipa al massimo una volta al giorno. Se entrambi i contatti sono assenti, non idonei o già impegnati, la richiesta resta scoperta.
-!Giornata mostra la decisione prima dello scambio. Mutuo aiuto salva in SAO_9. Vedi le richieste a pagina 31 e il confronto con legami.cfg a pagina 32.
+!Giornata mostra la decisione prima dello scambio. Senza Turni si salva in SAO_9. Vedi le richieste a pagina 31 e il confronto con legami.cfg a pagina 32.
 ---
 Richieste di aiuto
 @19-richieste|Fig. 19  /  Los Verado, giorno 2. La sola richiesta è stata soddisfatta. Sotto, i prossimi sette giorni.
@@ -409,3 +409,51 @@ Per ogni coppia sottrai la quota di Legami da quella di Mutuo aiuto. Un valore n
 #Perché i due conteggi differiscono
 In 8.635 dei 22.096 scambi, chi riceve aiuto scende subito a 68 o meno. Lo scarto fra partite comprende anche i giorni successivi. Con il tempo, decisioni e spostamenti possono cambiare da una partita all’altra.
 Le giornate in una partita possono dipendere l’una dall’altra. Questi risultati riguardano il gioco e non consentono previsioni sulle comunità reali. Il CSV della partita riporta i dati dell’isola. Per ripetere i conteggi individuali e distinguere chi è in rifugio consulta docs/SOLIDARIETA.md.
+---
+Lavoro locale
+@21-lavoro|Fig. 20  /  Los Verado, giorno 61. Dei sette addetti alla salute, tre contribuiscono al calcolo dei servizi.
+#Chi contribuisce oggi
+$./cintel --scenario scenari/provenienza.cfg --seed 1994 --place 9
+A Los Verado avanza di 60 giorni senza ordini. Premi I per Stato locale e scegli Lavoro locale. Dal secondo giorno di laboratorio puoi scorrere i distretti con le frecce orizzontali. Esc o Stato locale riporta al centro di partenza.
+Fra le 40 persone presenti ci sono 10 sfollati. La scheda conta cinque gruppi per ruolo. Dal conteggio degli attivi esclude gli sfollati e le attività «A casa» e «In sciopero». Dei 13 addetti all’alimentazione nessuno è attivo. Tre medici o ingegneri contribuiscono alla salute.
+#Segui una persona
+Apri il profilo di Luisa Prado con un clic o con Tab e Invio. In Giornata vedi che domani curerà i feriti qui. Torna con Esc al profilo e poi al pannello. Per Teresa Bravo scegli Previsione. La guarnigione si sposterà a Ometepe.
+!Il contributo di +3 entra nel calcolo dei servizi. Dal giorno 60 al 61 i servizi scendono da 48 a 45. Avanza senza ordini al giorno 62. Gli attivi della salute salgono a cinque e il contributo si ferma al limite di +4.
+---
+Turni di assistenza
+@22-turni|Fig. 21  /  Giorno 37. Juan Lira lascia il suo posto di lavoro a Los Melinos per assistere Marsala.
+#Il primo turno
+$./cintel --scenario scenari/turni.cfg --seed 1994 --place 18
+In Nuova scegli Laboratorio, attiva Legami personali e Turni. Per ripetere l’esempio avvia il comando e avanza di 36 giorni senza ordini. A Marsala premi I, poi Lavoro locale e Turni. Le frecce scorrono i turni di oggi. Esc torna a Lavoro locale.
+Prima del turno Marsala ha 13 sfollati, servizi a 37 e un solo attivo nella salute. Da Los Melinos arriva il medico Juan Lira. I due centri passano da sette e uno a sei e due attivi. Los Melinos conserva il contributo massimo di +4.
+#Chi può partire
+Con servizi sotto 45, sfollati e meno di quattro attivi nella salute si può chiedere aiuto a un vicino con servizi migliori e almeno tre attivi. Parte un medico o ingegnere diretto al lavoro, con bisogno fino a 68. Sciopero o coprifuoco bloccano i centri coinvolti.
+!Un turno dura un giorno. Nei due successivi si può lavorare senza altri turni. Al giorno 38 parte Isabel Costa. Per confrontare usa provenienza.cfg. Con shifts=1 si salva in SAO_10.
+---
+Confronto soccorsi
+@23-confronto|Fig. 22  /  Marsala e Los Melinos dal giorno 38 al 44. Ogni riga parte dalla sera del giorno 37.
+#Dove inviare i soccorsi
+$./cintel --scenario scenari/turni.cfg --seed 1994 --place 18
+Avanza di 36 giorni senza ordini. Premi I, poi Lavoro locale e Turni. Sul turno di Juan Lira scegli Confronto soccorsi. Torna con Turni o Esc. Se oggi nessuno è di turno, il confronto non compare.
+Tre copie conservano gli impegni già presi. La prima prosegue senza nuovi ordini. Nelle altre lo specialista militare riceve un ordine di Soccorsi da 9 crediti a Los Melinos o a Marsala. Se l’ordine è bloccato, manca la relativa previsione. La tua partita resta intatta.
+#Come leggere le due tabelle
+Ogni riga mostra i servizi finali e i giorni con servizi sotto 45. Solo in quei giorni si sommano le presenze. Sfollati e Altri contano giornate-persona. Altri include le unità. Una persona presente due giorni conta due volte.
+!A Marsala i soccorsi a destinazione portano i servizi finali da 46 a 53 rispetto a nessun nuovo ordine. I giorni sotto 45 restano due, ma le giornate degli sfollati sotto soglia salgono da 26 a 28 e quelle degli altri da 33 a 45.
+---
+Turni e servizi in 32 coppie di partite
+#Dal turno di Juan ai 26 distretti
+Il confronto a pagina 35 riguarda un ordine di Soccorsi. Qui chiediamo se i turni di assistenza riducono la quota di giornate che gli sfollati trascorrono in centri con servizi inferiori a 45.
+Per ogni seme da 36001 a 36032 abbiamo avviato provenienza.cfg e turni.cfg. La seconda partita attiva i turni. Nessun ordine nei 64 mondi. Dal giorno 2 al 91, a ogni chiusura, contiamo gli sfollati nei centri sotto 45. Dividiamo la somma per tutte le giornate di sfollamento nella stessa partita.
+#Il risultato di una coppia tipica
+Per ogni seme sottrai la quota di Provenienza da quella di Turni. Il criterio fissato prima della prova richiedeva almeno 24 cali su 32 e una mediana pari o inferiore a −0,10 punti percentuali. La regola per un aumento è simmetrica.
+|Misura|Valore|Lettura
+|Coppie|18 / 1 / 13|Cali, parità e aumenti. Pareggio con il seme 36002.
+|Scarto mediano|−0,083787|Punti percentuali. Ogni coppia pesa allo stesso modo.
+|Scarto medio|−0,032418|Media dei 32 scarti in punti percentuali.
+|Provenienza|38,77265%|369.501 giornate sotto 45 su 952.994.
+|Turni|38,76469%|369.793 su 953.943.
+|Scarto aggregato|−0,007962|Punti percentuali. Pesano di più le partite con più giornate di sfollamento.
+!Il criterio non è raggiunto. Nei semi 36007 e 36024 la quota aumenta di oltre un punto percentuale. Il calo maggiore si osserva nel seme 36008.
+#Perché il totale sale e la quota scende
+Nelle singole coppie il conteggio e la quota hanno sempre lo stesso segno di variazione, compreso il pareggio. Sommando tutti i mondi, con Turni ci sono 292 giornate in più sotto soglia e 949 giornate di sfollamento in più. Il denominatore cresce di più in proporzione.
+Su 2.210 turni, 394 riducono il contributo sanitario del centro di partenza. I servizi finali dipendono anche da altri fattori. I risultati riguardano il gioco. Consulta docs/ASSISTENZA.md per i 64 mondi e i due conteggi indipendenti.

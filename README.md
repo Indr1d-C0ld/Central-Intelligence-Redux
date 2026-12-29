@@ -1,6 +1,6 @@
 # Central Intelligence Redux
 
-[Italiano](#italiano) · [English](#english) · [Manuale PDF](manuali/edizione/Sao-Madrigal-IT.pdf) · [English PDF manual](manuali/edizione/Sao-Madrigal-EN.pdf)
+[Italiano](#italiano) · [English](#english) · [Manuale PDF di 36 pagine](manuali/edizione/Sao-Madrigal-IT.pdf) · [36-page English PDF manual](manuali/edizione/Sao-Madrigal-EN.pdf)
 
 **Sao Madrigal** · Strategia politica e simulazione sociale / Political strategy and social simulation
 
@@ -71,7 +71,7 @@ Per le prove estese servono anche `python3` e `pkg-config`. Lo [script di collau
 
 **Tastiera e accessibilità.** Tab e Maiusc+Tab scorrono i comandi. Invio attiva la selezione. I pannelli fermano il tempo. I dispacci restano leggibili senza audio. Il pulsante IT/EN o il tasto L traduce anche lo storico e conserva la preferenza. L'italiano è la lingua iniziale.
 
-**Salvataggi.** Scegli una delle tre posizioni in Archivio. F5 sovrascrive quella attiva. Salva prima di chiudere o iniziare una nuova partita. L'archivio mostra la cartella dei dati, modificabile con `--data DIR`. La campagna e il laboratorio classico usano SAO_3 per conservare scenario, ordini pendenti e stato casuale. Con i legami attivi e Nuclei Off si usa SAO_5, che conserva anche contatti, fiducia, notizie e percorsi individuali. Osserva e Influenza usano SAO_6 per conservare anche i nuclei e il loro ultimo segnale. Presidi usa SAO_7. Attivando Provenienza si passa a SAO_8, anche con Presidi o Nuclei attivi. Con Mutuo aiuto attivo si usa sempre SAO_9. Il gioco legge tutti i formati da SAO_2 a SAO_9. La versione 0.5.0 legge fino a SAO_8. La versione 0.4.0 legge fino a SAO_7. Per tenere una copia compatibile con la versione 0.2.0, salva la partita importata da SAO_4 in un’altra posizione. I salvataggi DOS sono incompatibili.
+**Salvataggi.** Scegli una delle tre posizioni in Archivio. F5 sovrascrive quella attiva. Salva prima di chiudere o iniziare una nuova partita. L'archivio mostra la cartella dei dati, modificabile con `--data DIR`. La campagna e il laboratorio classico usano SAO_3 per conservare scenario, ordini pendenti e stato casuale. Con i legami attivi e Nuclei Off si usa SAO_5, che conserva anche contatti, fiducia, notizie e percorsi individuali. Osserva e Influenza usano SAO_6 per conservare anche i nuclei e il loro ultimo segnale. Presidi usa SAO_7. Attivando Provenienza si passa a SAO_8, anche con Presidi o Nuclei attivi. Mutuo aiuto usa SAO_9. Turni usa SAO_10 anche insieme a Mutuo aiuto. Il gioco legge tutti i formati da SAO_2 a SAO_10. La versione 0.6.0 legge fino a SAO_9. La versione 0.5.0 legge fino a SAO_8. La versione 0.4.0 legge fino a SAO_7. Per tenere una copia compatibile con la versione 0.2.0, salva la partita importata da SAO_4 in un’altra posizione. I salvataggi DOS sono incompatibili.
 
 ### Laboratorio
 
@@ -79,7 +79,7 @@ Scegli **Nuova → Laboratorio sandbox** per osservare l'isola senza scadenza, c
 
 **Legami personali.** Nella nuova partita puoi attivare questa opzione con un clic o con Tab e Invio. Il modello classico è quello iniziale. Con i legami attivi ogni abitante e ogni unità ha due contatti stabili, un vicino e un collega. I loro resoconti imperfetti e la fiducia nelle fonti possono cambiare le opinioni e la decisione di tornare a casa dopo uno sfollamento. La carta indica il modello attivo. **Valori iniziali** e **Campagna** disattivano i legami. Esc annulla le modifiche.
 
-Ci sono dieci scenari. `sao.cfg` avvia la campagna. `crisi.cfg` e `legami.cfg` differiscono soltanto per i legami personali. `controllo.cfg` e `ospedale.cfg` isolano l'effetto dei servizi a Carrillos. Per esplorare la variante a legami attivi esegui `./build/cintel --scenario scenari/legami.cfg`. Nei file personalizzati `contacts=1` richiede `sandbox=1`.
+Ci sono undici scenari. `sao.cfg` avvia la campagna. `crisi.cfg` e `legami.cfg` differiscono soltanto per i legami personali. `controllo.cfg` e `ospedale.cfg` isolano l'effetto dei servizi a Carrillos. Per esplorare la variante a legami attivi esegui `./build/cintel --scenario scenari/legami.cfg`. Nei file personalizzati `contacts=1` richiede `sandbox=1`.
 
 **Nuclei.** Attiva **Legami personali** per vedere il selettore. Con un clic o Tab e Invio passa da **Off** a **Osserva**, poi a **Influenza** e di nuovo a **Off**. I nuclei sono gruppi sintetici di due, tre o quattro civili che abitano nello stesso distretto. Il gioco non attribuisce rapporti di parentela.
 
@@ -150,6 +150,28 @@ Le fonti riferiscono le proprie percezioni. La fiducia di Fabio non misura la pr
 ![A Los Verado il bisogno di Mar Marin scende da 71 a 67 e quello di Luis Luiz sale da 50 a 54.](docs/MUTUO-IT.png)
 
 Dopo gli spostamenti, Mar ha bisogno 71. Il vicino Pedro è a Santa Helena, quindi non può intervenire. Il collega Luis è con lei a Los Verado. Donando, il suo bisogno sale da 50 a 54 e quello di Mar scende a 67. La somma resta 121. Confronta la stessa giornata in [legami.cfg](scenari/legami.cfg), dove lo scambio è disattivato.
+
+**Chi mantiene i servizi?** Dal giorno 2 nel laboratorio, scegli un distretto e apri **I → Lavoro locale**. Con [provenienza.cfg](scenari/provenienza.cfg), seme 1994 e 60 giorni senza ordini, a Los Verado trovi sette persone nel settore sanitario. Tre contribuiscono al calcolo dei servizi. Il termine +3 entra nella formula insieme ad altri fattori.
+
+![Los Verado al giorno 61. Luisa Prado è tra i tre attivi della salute e Teresa Bravo è in presidio.](docs/LAVORO-IT.png)
+
+Seleziona Luisa e apri **Giornata** per seguire la sua prossima scelta. Premi due volte **Esc** per tornare alla tabella. Con le frecce orizzontali puoi confrontare tutti i distretti.
+
+**Chi copre un turno di assistenza?** Nel laboratorio, attiva **Legami personali → Turni**. Per replicare l’esempio avvia [turni.cfg](scenari/turni.cfg) con seme 1994 e avanza di 36 giorni senza ordini. Seleziona Marsala e apri **I → Lavoro locale → Turni**.
+
+![Il medico Juan Lira da Los Melinos a Marsala al giorno 37.](docs/TURNI-IT.png)
+
+A Los Melinos restano sei attivi nella salute invece di sette. Marsala passa da uno a due. Il contributo ai servizi è limitato a quattro punti per centro, quindi a Los Melinos rimane +4. Juan può svolgere un altro turno dal giorno 40. Confronta la stessa giornata in [provenienza.cfg](scenari/provenienza.cfg), con i turni disattivati.
+
+**A quale centro inviare i soccorsi?** Dal turno di Juan Lira scegli **Confronto soccorsi**. Dal giorno 38 al 44 tre copie della partita simulano gli stessi impegni iniziali. La prima prosegue senza nuovi ordini. Le altre aggiungono un ordine di Soccorsi da 9 crediti a Los Melinos o a Marsala. Puoi leggere l’effetto in entrambi i centri senza spendere i tuoi crediti.
+
+![Tre scelte al giorno 37. Le due tabelle mostrano i servizi finali e le giornate sotto soglia dei due gruppi.](docs/SOCCORSI-IT.png)
+
+A Marsala l’ordine sul posto porta i servizi finali da 46 a 53 rispetto allo scenario senza nuovi ordini. I giorni sotto 45 restano due. In questi giorni si contano 28 giornate-persona di sfollati invece di 26 e 45 degli altri presenti invece di 33. Le giornate-persona contano ogni presenza giornaliera, anche quando torna la stessa persona.
+
+**I turni riducono le giornate degli sfollati con servizi sotto 45?** In 32 coppie di partite senza ordini per 90 giorni, la quota scende in 18 coppie, resta uguale in una e aumenta in 13. Il calo mediano è di 0,083787 punti percentuali. **Il criterio prestabilito resta insoddisfatto.** Servivano almeno 24 cali e una riduzione mediana di almeno 0,10 punti.
+
+Sommando le partite, la quota passa dal 38,77265% al 38,76469%. Le giornate sotto soglia salgono però da 369.501 su 952.994 a 369.793 su 953.943. La [pagina 36 della guida](manuali/edizione/Sao-Madrigal-IT.pdf#page=36) spiega perché cambia il denominatore. Consulta lo [studio sui 64 mondi](docs/ASSISTENZA.md), il [conteggio per distretto](tests/sim_assistenza.cpp) e la [verifica per persona](tests/qa_assistenza.cpp).
 
 **Quante richieste restano scoperte?** Sempre al giorno 2 di [mutuo.cfg](scenari/mutuo.cfg), torna sulla carta, scegli Los Verado e apri **I → Richieste**. L’unica richiesta del giorno è stata soddisfatta. Sotto il consuntivo puoi confrontare i prossimi sette giorni con e senza un nuovo ordine di Soccorsi.
 
@@ -279,7 +301,7 @@ Extended testing also requires `python3` and `pkg-config`. The [test script](tes
 
 **Keyboard and accessibility.** Tab and Shift+Tab cycle through controls. Enter activates the selection. Panels pause the clock. Dispatches remain readable with sound off. IT/EN or L translates past reports and saves your language preference. The default language is Italian.
 
-**Saving.** Select one of three slots in Files. F5 overwrites the active slot. Save before quitting or starting a new game. Files shows the data directory. Override it with `--data DIR`. The campaign and classic sandbox use SAO_3 to preserve the scenario, pending orders and random state. With personal ties enabled and Households Off, SAO_5 also stores contacts, trust, past reports and individual journeys. Observe and Influence use SAO_6 to preserve households and their latest signal. Deployment uses SAO_7. Enabling Origins switches to SAO_8, even with Deployment or Households active. Mutual aid always uses SAO_9 when enabled. The game reads all formats from SAO_2 through SAO_9. Version 0.5.0 reads up to SAO_8. Version 0.4.0 reads up to SAO_7. To keep a copy compatible with version 0.2.0, save an imported SAO_4 game in a different slot. DOS saves are incompatible.
+**Saving.** Select one of three slots in Files. F5 overwrites the active slot. Save before quitting or starting a new game. Files shows the data directory. Override it with `--data DIR`. The campaign and classic sandbox use SAO_3 to preserve the scenario, pending orders and random state. With personal ties enabled and Households Off, SAO_5 also stores contacts, trust, past reports and individual journeys. Observe and Influence use SAO_6 to preserve households and their latest signal. Deployment uses SAO_7. Enabling Origins switches to SAO_8, even with Deployment or Households active. Mutual aid uses SAO_9. Shifts uses SAO_10 even with Mutual aid enabled. The game reads all formats from SAO_2 through SAO_10. Version 0.6.0 reads up to SAO_9. Version 0.5.0 reads up to SAO_8. Version 0.4.0 reads up to SAO_7. To keep a copy compatible with version 0.2.0, save an imported SAO_4 game in a different slot. DOS saves are incompatible.
 
 ### Sandbox
 
@@ -287,7 +309,7 @@ Select **New → Sandbox laboratory** to observe the island with exact local dat
 
 **Personal ties.** Click this option in New Game or use Tab and Enter. Classic mode is the default. With ties enabled, each resident and unit has two persistent contacts, a neighbour and a co-worker. Their imperfect reports and the trust placed in each source can shape opinions and decisions to return home after displacement. The map shows the active model. **Defaults** and **Campaign** turn ties off. Esc discards changes.
 
-There are ten scenarios. `sao.cfg` starts the campaign. `crisi.cfg` and `legami.cfg` differ only in personal ties. `controllo.cfg` and `ospedale.cfg` isolate the effect of services in Carrillos. Run `./build/cintel --scenario scenari/legami.cfg` to explore personal ties. In custom files, `contacts=1` requires `sandbox=1`.
+There are eleven scenarios. `sao.cfg` starts the campaign. `crisi.cfg` and `legami.cfg` differ only in personal ties. `controllo.cfg` and `ospedale.cfg` isolate the effect of services in Carrillos. Run `./build/cintel --scenario scenari/legami.cfg` to explore personal ties. In custom files, `contacts=1` requires `sandbox=1`.
 
 **Households.** Enable **Personal ties** to reveal the selector. Click it or use Tab and Enter to cycle from **Off** to **Observe**, **Influence** and back to **Off**. Each simulated household groups two to four civilians with the same home district. The model assumes no family relationship.
 
@@ -358,6 +380,28 @@ Choose **Listening** or press Esc to return to the forecast for day 62. The proj
 ![In Los Verado, Mar Marin’s need falls from 71 to 67 and Luis Luiz’s need rises from 50 to 54.](docs/MUTUO-EN.png)
 
 After movement, Mar’s need stands at 71. Her neighbour Pedro is in Santa Helena, so he cannot help. Her co-worker Luis is in Los Verado with her. Giving raises his need from 50 to 54 and lowers Mar’s to 67. Their total stays at 121. Compare the same day in [legami.cfg](scenari/legami.cfg), where exchanges are disabled.
+
+**Who keeps services running?** From day 2 in the sandbox, select a district and open **I → Local work**. With [provenienza.cfg](scenari/provenienza.cfg), seed 1994 and 60 days without orders, seven health workers are in Los Verado. Three contribute to services. The +3 term enters the formula alongside other factors.
+
+![Los Verado on day 61. Luisa Prado is one of three active health workers and Teresa Bravo is on guard.](docs/LAVORO-EN.png)
+
+Select Luisa and open **Day plan** to follow her next decision. Press **Esc** twice to return to the table. Use the left and right arrow keys to compare all districts.
+
+**Who covers a relief shift?** In the sandbox enable **Personal ties → Shifts**. To reproduce the example, start [turni.cfg](scenari/turni.cfg) with seed 1994 and advance 36 days without orders. Select Marsala and open **I → Local work → Shifts**.
+
+![Doctor Juan Lira moves from Los Melinos to Marsala on day 37.](docs/TURNI-EN.png)
+
+Los Melinos has six active health workers left out of seven. Marsala goes from one to two. The services contribution is capped at four points per district, so Los Melinos keeps its +4. Juan is eligible for another shift from day 40. Compare the same day in [provenienza.cfg](scenari/provenienza.cfg) with shifts disabled.
+
+**Which district should get relief?** From Juan Lira’s shift select **Compare relief**. Three copies of the game retain the same commitments and run through days 38–44. The first adds no new orders. The others each add one 9-credit Relief order, either in Los Melinos or in Marsala. You can inspect the impact on both districts without spending your credits.
+
+![Three choices on day 37. Both tables show final services and person-days below the threshold for each group.](docs/SOCCORSI-EN.png)
+
+Sending relief to Marsala brings its final services score to 53, up from 46 with no new order. Both scenarios have two days below 45. On those days, displaced people account for 28 person-days instead of 26 and everyone else for 45 instead of 33. A person present on both days counts twice.
+
+**Do shifts reduce the share of days displaced people spend with services below 45?** Across 32 pairs of games played for 90 days without orders, the share fell in 18 pairs, stayed level in one and rose in 13. The median drop was 0.083787 percentage points. **The result missed the preset criterion** of at least 24 decreases and a median drop of at least 0.10 points.
+
+Pooling all games gives a small decrease from 38.77265% to 38.76469%. Yet displaced person-days below the threshold rose from 369,501 out of 952,994 to 369,793 out of 953,943. [Page 36 of the guide](manuali/edizione/Sao-Madrigal-EN.pdf#page=36) explains the changing denominator. See the [64-world study](docs/ASSISTENZA.md), the [district count](tests/sim_assistenza.cpp) and the [person-by-person check](tests/qa_assistenza.cpp).
 
 **How many requests go unmet?** Still on day 2 of [mutuo.cfg](scenari/mutuo.cfg), return to the map, select Los Verado and open **I → Requests**. The only request today was met. Below the daily totals, compare the next seven days with and without a new Relief order.
 

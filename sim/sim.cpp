@@ -5,6 +5,7 @@
 #include <cstdlib>
 #include <numeric>
 #include <utility>
+#include <tuple>
 #include <limits>
 #include <stdexcept>
 
@@ -311,6 +312,36 @@ void listen(World &world, int subject = -1, ListeningForecast *forecast = nullpt
         p.returnBias = clamp(returnBias, -10, 10);
     }
 }
+// La scheda e la simulazione leggono gli stessi ruoli dopo lo spostamento.
+// Il solo fatto di trovarsi nel centro non implica un contributo.
+bool contributes(const Person &p) {
+    return p.activityId != 8 && p.activityId != 0 && !p.displacedDays;
+}
+void countWork(WorkSummary &s, const Person &p, int id) {
+    ++s.population;
+    s.displaced += p.displacedDays > 0;
+    int group;
+    switch (p.roleId) {
+    case 14: case 19: case 16: group = 0; break; // autisti, portuali, commercianti
+    case 17: case 13: group = 1; break; // medici e ingegneri
+    case 12: group = 2; break; // reporter
+    case 8: case 9: group = 3; break; // polizia e guarnigione
+    case 10: group = 4; break; // ribelli
+    default: return;
+    }
+    ++s.present[group];
+    if (contributes(p)) {
+        if (!s.active[group])
+            s.firstActive[group] = id;
+        ++s.active[group];
+    }
+}
+void workTerms(WorkSummary &s) {
+    s.foodTerm = std::min(5, s.active[0]);
+    s.healthTerm = std::min(4, s.active[1]);
+    s.rumorTerm = -std::min(10, s.active[2] * 2);
+    s.tensionTerm = std::min(8, s.active[4] * s.active[3]);
+}
 bool aidCivilian(const World &w, int i) {
     return i > 1 && i < int(w.people.size()) && !w.people[i].unit && w.people[i].roleId != 3;
 }
@@ -363,6 +394,63 @@ void act(Person &p, int id, bool en) {
     if (id != p.activityId) {
         p.activityId = id;
         p.activity = activity[id](en);
+    }
+}
+// Solo nel ramo di lavoro ordinario. La sede cedente è il posto di lavoro,
+// che può differire dalla posizione di ieri. Le disponibilità sono locali.
+void offerShift(const World &w, V &candidate, int id) {
+    const auto &p = w.people[id];
+    if ((p.roleId != 17 && p.roleId != 13) || p.need > 68 || !contributes(p) ||
+        (p.shiftDay && w.day - p.shiftDay <= 2))
+        return;
+    auto priority = [&](int i) {
+        const auto &person = w.people[i];
+        return std::tuple(person.shiftCount, -person.drive, i);
+    };
+    int &best = candidate[p.district];
+    if (best < 0 || priority(id) < priority(best))
+        best = id;
+}
+void assignShifts(World &w, const V &candidate) {
+    // Istantanea comune prima dei turni. Ogni centro entra in una sola coppia.
+    std::array<WorkSummary, N> normal{};
+    for (int id = 0; id < int(w.people.size()); ++id) {
+        auto &p = w.people[id];
+        p.shiftFrom = -1;
+        countWork(normal[p.district], p, id);
+    }
+    const auto &districts = w.districts;
+    std::array<bool, N> busy{};
+    std::vector<int> requests;
+    for (int d = 0; d < N; ++d) {
+        busy[d] = districts[d].curfew || districts[d].strike;
+        if (!busy[d] && districts[d].services < 45 && normal[d].displaced && normal[d].active[1] < 4)
+            requests.push_back(d);
+    }
+    auto priority = [&](int d) {
+        return std::tuple(districts[d].services, -normal[d].displaced, d);
+    };
+    auto capacity = [&](int d) {
+        return std::tuple(normal[d].active[1], districts[d].services, -d);
+    };
+    std::sort(requests.begin(), requests.end(), [&](int a, int b) { return priority(a) < priority(b); });
+    for (int to : requests) {
+        if (busy[to])
+            continue;
+        int from = -1;
+        for (int d : districts[to].links)
+            if (!busy[d] && candidate[d] >= 0 && normal[d].active[1] >= 3 &&
+                districts[d].services > districts[to].services && (from < 0 || capacity(d) > capacity(from)))
+                from = d;
+        if (from < 0)
+            continue;
+        busy[from] = busy[to] = true;
+        auto &p = w.people[candidate[from]];
+        p.shiftFrom = from;
+        p.shiftDay = w.day;
+        ++p.shiftCount;
+        p.district = to;
+        act(p, 4, w.english);
     }
 }
 void status(Agent &a, int id, bool en) {
@@ -451,6 +539,9 @@ bool World::validHouseholds() const {
 World::World(Config c)
     : config(c), day(1), legitimacy(64), transitions(0), oppositionRules(false), english(language),
       rng(c.seed), crisisDays(0), stableDays(0), mandate(-1) {
+    if (config.shifts && (!config.sandbox || !config.contacts))
+        throw std::invalid_argument(english ? "Relief shifts require the sandbox and personal ties"
+                                            : "I turni richiedono laboratorio e legami personali");
     if (config.mutual && (!config.sandbox || !config.contacts))
         throw std::invalid_argument(english ? "Mutual aid requires the sandbox and personal ties"
                                             : "Mutuo aiuto richiede laboratorio e legami personali");
@@ -954,7 +1045,9 @@ void World::missions() {
 void World::society(int subject, UnitForecast *forecast, CivilForecast *civil) {
     // I trasporti e le voci usano solo le condizioni della sera precedente.
     V oldSupply{}, oldRumor{}, oldSupport{}, oldTension{};
-    V food{}, health{}, patrol{}, students{}, rebels{}, reporters{}, headcount{}, loyalty{}, displaced{};
+    V students{}, loyalty{}, candidate{};
+    candidate.fill(-1);
+    std::array<WorkSummary, N> work{};
     for (int i = 0; i < N; ++i) {
         auto &d = districts[i];
         oldSupply[i] = d.supply;
@@ -1150,23 +1243,27 @@ void World::society(int subject, UnitForecast *forecast, CivilForecast *civil) {
                       : r == 14 ? 2
                                 : 19;
             act(p, p.district != p.home ? 2 : day % 7 == 0 ? 0 : job, english);
+            if (config.shifts && routine == 12)
+                offerShift(*this, candidate, id);
         }
-        if (plan) {
+    }
+    if (config.shifts)
+        assignShifts(*this, candidate);
+    // Lavoro, bisogni e opinione seguono la destinazione effettiva.
+    for (int id = 0; id < int(people.size()); ++id) {
+        auto &p = people[id];
+        const unsigned draw = noise(config.seed, day, id, 33);
+        const int r = p.roleId;
+        if (auto *plan = id == subject ? civil : nullptr) {
+            if (config.shifts && p.shiftFrom >= 0)
+                plan->reason = 13;
             plan->destination = p.district;
             plan->activity = p.activityId;
         }
         int j = p.district;
         auto &d = districts[j];
-        ++headcount[j];
-        displaced[j] += p.displacedDays > 0;
-        if (p.activityId != 8 && p.activityId != 0 && !p.displacedDays) {
-            food[j] += r == 14 || r == 19 || r == 16;
-            health[j] += r == 17 || r == 13;
-            patrol[j] += r == 8 || r == 9;
-            students[j] += r == 11;
-            rebels[j] += r == 10;
-            reporters[j] += r == 12;
-        }
+        countWork(work[j], p, id);
+        students[j] += r == 11 && contributes(p);
         p.need = step(p.need, pct(100 - d.supply + (p.displacedDays ? 18 : 0) - 2 * d.aid), 7);
         p.fear = step(p.fear, pct(d.tension / 2 + d.damage / 2 + (d.curfew ? 20 : 0) + d.rumors / 7), 5);
         // Il ricordo di uno sfollamento o di un aiuto sopravvive alla causa.
@@ -1196,9 +1293,11 @@ void World::society(int subject, UnitForecast *forecast, CivilForecast *civil) {
     int hit = day % 5 == 0 ? int(shock % N) : -1;
     for (int i = 0; i < N; ++i) {
         auto &d = districts[i];
-        d.population = headcount[i];
-        d.displaced = displaced[i];
-        d.support = headcount[i] ? loyalty[i] / headcount[i] : d.support;
+        auto &localWork = work[i];
+        workTerms(localWork);
+        d.population = localWork.population;
+        d.displaced = localWork.displaced;
+        d.support = d.population ? loyalty[i] / d.population : d.support;
         auto nearby = [&](const V &values) {
             int sum = 0;
             for (int j : d.links)
@@ -1210,18 +1309,18 @@ void World::society(int subject, UnitForecast *forecast, CivilForecast *civil) {
         int aid = d.aid ? 12 : 0, guard = d.guard ? 12 : 0;
         int base = 92 - config.crisis * 3 / 5 + (treaty ? (trade > 0 ? 12 : -4) : -std::abs(trade) / 12);
         int shipments = (nearby(oldSupply) - oldSupply[i]) / 6;
-        int foodTarget = base + aid + std::min(5, food[i]) - d.damage / 2 - d.displaced / 3;
+        int foodTarget = base + aid + localWork.foodTerm - d.damage / 2 - d.displaced / 3;
         d.supply = pct(step(d.supply, foodTarget, 2) + shipments - (d.strike ? 7 : 0) - (d.curfew ? 2 : 0) +
                        int((q >> 8) % 5) - 2);
-        int healthTarget = (base + d.supply) / 2 + aid + std::min(4, health[i]) - d.damage / 2;
+        int healthTarget = (base + d.supply) / 2 + aid + localWork.healthTerm - d.damage / 2;
         d.services = pct(step(d.services, healthTarget, 2) - (d.strike ? 2 : 0) + int((q >> 16) % 3) - 1);
         int diffusion = (nearby(oldRumor) - d.rumors) / 7;
-        d.rumors = pct(step(d.rumors, config.rumors + d.tension / 5 - std::min(10, reporters[i] * 2), 2) +
+        d.rumors = pct(step(d.rumors, config.rumors + d.tension / 5 + localWork.rumorTerm, 2) +
                        diffusion + int((q >> 19) % 7) - 3);
         int risk = (100 - d.services) / 2 + (100 - d.supply) / 4 + d.rumors / 4 + config.repression / 5 +
                    d.damage / 3 + (d.strike ? 18 : 0) + d.displaced / 3 - guard - aid - 10;
         risk += (nearby(oldTension) - d.tension) / 4;
-        risk += std::min(8, rebels[i] * patrol[i]);
+        risk += localWork.tensionTerm;
         d.tension = pct(step(d.tension, risk, 3) + int((q >> 23) % 7) - 3);
         if (d.strike)
             --d.strike;
@@ -1491,6 +1590,67 @@ UnitForecast World::forecastUnit(int id) const {
     // l'osservatore esistono soltanto durante questa chiamata.
     World branch = *this;
     branch.advanceDay(id, &result);
+    return result;
+}
+WorkSummary World::workSummary(int district) const {
+    WorkSummary result;
+    if (!config.sandbox || day <= 1 || day > 1000000 || district < 0 || district >= N)
+        return result;
+    result.available = true;
+    for (int id = 0; id < int(people.size()); ++id)
+        if (people[id].district == district)
+            countWork(result, people[id], id);
+    workTerms(result);
+    return result;
+}
+ShiftOutlook World::shiftOutlook(int id) const {
+    ShiftOutlook result;
+    if (!config.sandbox || !config.contacts || !config.shifts || day <= 1 || day >= 1000000 ||
+        id <= 1 || id >= int(people.size()))
+        return result;
+    const auto &p = people[id];
+    if (p.unit || (p.roleId != 13 && p.roleId != 17) || p.displacedDays || p.activityId != 4 ||
+        p.shiftDay != day || p.shiftCount <= 0 || p.shiftFrom < 0 || p.shiftFrom >= N ||
+        p.shiftFrom != p.work || p.district < 0 || p.district >= N || p.shiftFrom == p.district)
+        return result;
+    const auto &links = districts[p.district].links;
+    if (std::find(links.begin(), links.end(), p.shiftFrom) == links.end())
+        return result;
+
+    // Il turno è già avvenuto. Le due sedi di oggi restano i riferimenti
+    // anche se domani il professionista e gli sfollati si spostano altrove.
+    result.available = true;
+    result.days = std::min(7, 1000000 - day);
+    const std::array<int, 2> places{p.shiftFrom, p.district};
+    constexpr int specialist = 2, relief = 3;
+    for (size_t option = 0; option < result.branches.size(); ++option) {
+        auto &branch = result.branches[option];
+        // Un nuovo mondo per ogni alternativa conserva impegni e crediti correnti.
+        World trial = *this;
+        if (option) {
+            const int target = places[option - 1];
+            const auto quote = trial.offer(specialist, relief, target);
+            branch.cost = quote.cost;
+            if (!quote.allowed || !trial.order(specialist, relief, target))
+                continue;
+        }
+        branch.available = true;
+        for (int step = 0; step < result.days; ++step) {
+            trial.advance();
+            for (size_t k = 0; k < places.size(); ++k) {
+                auto &impact = branch.sites[k];
+                const auto &d = trial.districts[places[k]];
+                impact.services = d.services;
+                // La soglia dei turni è 45. Si sommano giorni-persona con
+                // servizi bassi, comprese le unità presenti tra i non sfollati.
+                if (d.services < 45) {
+                    ++impact.lowDays;
+                    impact.displacedLow += d.displaced;
+                    impact.othersLow += d.population - d.displaced;
+                }
+            }
+        }
+    }
     return result;
 }
 AidSummary World::aidSummary(int district) const {

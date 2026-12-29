@@ -77,7 +77,13 @@ void UI::key(SDL_Keycode k) {
     if (k == SDLK_ESCAPE) {
         // Il registro appartiene al profilo. Chiuderlo non consuma la
         // cronologia delle visite alle fonti personali.
-        if (page == Page::Local && showRequests)
+        if (page == Page::Local && showRelief)
+            showRelief = false;
+        else if (page == Page::Local && showShifts)
+            showShifts = false;
+        else if (page == Page::Local && showWorkforce)
+            showWorkforce = false;
+        else if (page == Page::Local && showRequests)
             showRequests = false;
         else if (page == Page::Local && showContinuity)
             closeContinuity();
@@ -101,7 +107,11 @@ void UI::key(SDL_Keycode k) {
             backToPerson();
         else if (page == Page::People && showTies)
             showTies = false;
-        else
+        else if (page == Page::People && workOrigin >= 0) {
+            dist = workOrigin;
+            openPage(Page::Local);
+            readWork(workDist);
+        } else
             openPage(page == Page::Map ? Page::File : Page::Map);
         return;
     }
@@ -111,6 +121,16 @@ void UI::key(SDL_Keycode k) {
     }
     if (page == Page::People && showTrace && (k == SDLK_LEFT || k == SDLK_RIGHT)) {
         traceContact = 1 - traceContact;
+        return;
+    }
+    if (page == Page::Local && showWorkforce && (k == SDLK_LEFT || k == SDLK_RIGHT)) {
+        // Finché la tabella è aperta il turno di riferimento resta fisso.
+        if (showRelief)
+            return;
+        if (showShifts)
+            browseShifts(k == SDLK_LEFT ? -1 : 1);
+        else
+            readWork(workDist + (k == SDLK_LEFT ? -1 : 1));
         return;
     }
     const bool requests = page == Page::Local && showRequests;
@@ -134,7 +154,7 @@ void UI::key(SDL_Keycode k) {
         browseContinuity(k == SDLK_LEFT ? -1 : 1);
         return;
     }
-    const bool files = page == Page::File || requests || timeline ||
+    const bool files = page == Page::File || showWorkforce || requests || timeline ||
                        (page == Page::People && (showListening || showHousehold || showForecast || showRoutine || showExchange));
     if (files && (k == SDLK_F5 || k == SDLK_F9)) {
         useFile(k == SDLK_F5);
@@ -307,7 +327,7 @@ void UI::header() {
         text(173, 30, householdMode(mode), green, 0, 140);
     else if (world.config.sandbox) {
         const string model =
-            world.config.mutual ? t("MUTUO AIUTO", "MUTUAL AID") : world.config.contacts ? t("LAB / LEGAMI", "LAB / TIES") : t("LAB / CLASSICO", "LAB / CLASSIC");
+            world.config.shifts ? t("LAB / TURNI", "LAB / SHIFTS") : world.config.mutual ? t("MUTUO AIUTO", "MUTUAL AID") : world.config.contacts ? t("LAB / LEGAMI", "LAB / TIES") : t("LAB / CLASSICO", "LAB / CLASSIC");
         text(198, 30, model, green, 0, 114);
     } else {
         text(198, 30, t("CAMPAGNA", "CAMPAIGN"), green, 0, 114, 1);

@@ -1,6 +1,6 @@
 # Aggiornare le guide di Sao Madrigal
 
-Le guide modificabili sono [it.txt](it.txt) ed [en.txt](en.txt). Le due edizioni seguono la stessa sequenza di 32 pagine. Il generatore usa schermate reali e localizzate della build scelta. Si avvia dalla radice del progetto.
+Le guide modificabili sono [it.txt](it.txt) ed [en.txt](en.txt). Le due edizioni seguono la stessa sequenza di 36 pagine. Il generatore usa schermate reali e localizzate della build scelta. Si avvia dalla radice del progetto.
 
 ## Ambiente
 
@@ -19,7 +19,7 @@ Per aggiornare un ambiente già predisposto basta il passaggio seguente.
 /tmp/ci-guides/bin/python manuali/edizione/genera.py ./build/cintel
 ```
 
-Il generatore avvia dodici volte la build in modalità galleria, sei volte per lingua, usando un percorso temporaneo separato dai salvataggi del giocatore. La galleria classica contiene 14 schermate. Con `--scenario scenari/legami.cfg` la galleria contiene 17 schermate. Da questa si estraggono `15-legami.bmp` per pagina 16, `16-percorsi.bmp` per pagina 17 e `17-ascolto.bmp` per pagina 25. Con `--scenario scenari/provenienza.cfg` si ottengono 20 schermate, fra cui `18-provenienza.bmp` per pagina 26, `19-traccia.bmp` per pagina 27 e `20-giornata.bmp` per pagina 29. Con `--scenario scenari/nuclei.cfg` si ottengono 19 schermate. Da questa galleria si estraggono `17-nucleo.bmp` per pagina 19, `18-separazioni.bmp` per pagina 20 e `19-previsione.bmp` per pagina 21. Con `--scenario scenari/presidi.cfg` si ottengono 21 schermate. Da questa galleria si estrae `20-continuita.bmp` per pagina 23. Con `--scenario scenari/mutuo.cfg` si ottengono 19 schermate, fra cui `18-mutuo.bmp` per pagina 30 e `19-richieste.bmp` per pagina 31. La lingua delle schermate cambia con quella del testo. Il programma controlla che i titoli siano estraibili dal PDF, le pagine abbiano margine sufficiente e le due guide abbiano la stessa estensione. Il PDF conserva un indice cliccabile e i segnalibri dei capitoli. Le immagini sono incorporate e la lettura rimane possibile offline.
+Il generatore avvia quattordici volte la build in modalità galleria, sette volte per lingua, usando un percorso temporaneo separato dai salvataggi del giocatore. La galleria classica contiene 14 schermate. Con `--scenario scenari/legami.cfg` la galleria contiene 17 schermate. Da questa si estraggono `15-legami.bmp` per pagina 16, `16-percorsi.bmp` per pagina 17 e `17-ascolto.bmp` per pagina 25. Con `--scenario scenari/provenienza.cfg` si ottengono 21 schermate, fra cui `18-provenienza.bmp` per pagina 26, `19-traccia.bmp` per pagina 27, `20-giornata.bmp` per pagina 29 e `21-lavoro.bmp` per pagina 33. Con `--scenario scenari/nuclei.cfg` si ottengono 19 schermate. Da questa galleria si estraggono `17-nucleo.bmp` per pagina 19, `18-separazioni.bmp` per pagina 20 e `19-previsione.bmp` per pagina 21. Con `--scenario scenari/presidi.cfg` si ottengono 21 schermate. Da questa galleria si estrae `20-continuita.bmp` per pagina 23. Con `--scenario scenari/mutuo.cfg` si ottengono 19 schermate, fra cui `18-mutuo.bmp` per pagina 30 e `19-richieste.bmp` per pagina 31. Con `--scenario scenari/turni.cfg` si ottengono 23 schermate, fra cui `22-turni.bmp` per pagina 34 e `23-confronto.bmp` per pagina 35. La lingua delle schermate cambia con quella del testo. Il programma controlla che i titoli siano estraibili dal PDF, le pagine abbiano margine sufficiente e le due guide abbiano la stessa estensione. Il PDF conserva un indice cliccabile e i segnalibri dei capitoli. Le immagini sono incorporate e la lettura rimane possibile offline.
 
 ## Formato dei testi
 
@@ -28,6 +28,8 @@ Il generatore avvia dodici volte la build in modalità galleria, sei volte per l
 - Una riga che inizia con una barra verticale contiene una riga di tabella con due, tre o quattro celle separate dalla stessa barra.
 - Il dollaro iniziale introduce un comando monospaziato.
 - La chiocciola iniziale indica una schermata del comando --gallery, seguita dal nome senza estensione, una barra verticale e la didascalia.
+
+Il generatore aggiunge i collegamenti interni di pagina 34 verso la 35, della 35 verso la 36 e della 36 verso la 35. I titoli di destinazione provengono dal testo nella lingua scelta.
 
 Aggiornare i due testi insieme quando variano comandi, azioni, presupposti numerici, esiti o archivi. Dopo un intervento sulla simulazione, rieseguire la verifica del primo ordine e la coppia di Carrillos. In particolare i valori dei giorni 1, 8 e 31 compaiono anche in [DESIGN.md](../../docs/DESIGN.md).
 
@@ -41,17 +43,17 @@ pdftotext -layout manuali/edizione/Sao-Madrigal-IT.pdf /tmp/ci-guide-render/it.t
 pdftotext -layout manuali/edizione/Sao-Madrigal-EN.pdf /tmp/ci-guide-render/en.txt
 ```
 
-Controllare grafica, lingue, testi, titoli e margini dopo il rendering. Prestare particolare attenzione all'indice, alla tabella delle quattordici azioni, alle soglie di vittoria, alla mappa dei 26 identificatori e alle pagine dell'esperimento e del glossario. Il pacchetto Linux deve contenere i due PDF, i dieci esempi in scenari, README.md, docs/DESIGN.md, docs/SIMULAZIONE.md e gli studi docs/ESPERIMENTO.md, docs/NOTIZIE.md e docs/SOLIDARIETA.md.
+Controllare grafica, lingue, testi, titoli e margini dopo il rendering. Prestare particolare attenzione all'indice, alla tabella delle quattordici azioni, alle soglie di vittoria, alla mappa dei 26 identificatori e alle pagine dell'esperimento e del glossario. Il pacchetto Linux deve contenere i due PDF, gli undici esempi in scenari, README.md, docs/DESIGN.md, docs/SIMULAZIONE.md e gli studi docs/ESPERIMENTO.md, docs/NOTIZIE.md, docs/SOLIDARIETA.md e docs/ASSISTENZA.md.
 
 ## Variante Legami personali
 
-Controllare le due copertine e i piè di pagina per SAO_3, SAO_5, SAO_6, SAO_7, SAO_8 e SAO_9. A pagina 6 sono spiegate la ricezione delle notizie e la decisione di rientro. Le pagine 11–13 distinguono gli archivi, il selettore del laboratorio e il vincolo sandbox. A pagina 15 il confronto fra crisi.cfg e legami.cfg usa il seme 1994 per 90 giorni con Osservazione. Dopo una modifica al modello verificare entrambi i conteggi di giorni-persona con i comandi riportati nel glossario. Il confronto riguarda due esecuzioni distinte. I quattro rami della schermata B condividono invece la variante attiva.
+Controllare le due copertine e i piè di pagina per SAO_3, SAO_5, SAO_6, SAO_7, SAO_8, SAO_9 e SAO_10. A pagina 6 sono spiegate la ricezione delle notizie e la decisione di rientro. Le pagine 11–13 distinguono gli archivi, il selettore del laboratorio e il vincolo sandbox. A pagina 15 il confronto fra crisi.cfg e legami.cfg usa il seme 1994 per 90 giorni con Osservazione. Dopo una modifica al modello verificare entrambi i conteggi di giorni-persona con i comandi riportati nel glossario. Il confronto riguarda due esecuzioni distinte. I quattro rami della schermata B condividono invece la variante attiva.
 
 A pagina 15 verificare i comandi di navigazione. A pagina 16 la seconda riga di Los Verado deve mostrare Fabio Cruz al giorno 61. Controllare le date 60 e 61, le fonti Miguel Lemos e Julia Sosa e le correzioni +8 e −10. Rieseguire [la prova del caso](../../tests/sim_legami.cpp) con i comandi di [SIMULAZIONE.md](../../docs/SIMULAZIONE.md), controllando anche il rientro al giorno 63. L'indice deve aprire il caso e il collegamento in fondo alla pagina deve riportare all'indice.
 
 ## Simboli cartografici
 
-A pagina 5 controllare le sigle P per Palazzo e Q per il quartier generale anche in inglese. Verificare i tre intervalli di ciascuna carta contro la legenda a video. Il triangolo verso il basso, il quadrato e il triangolo verso l'alto indicano rispettivamente valori bassi, medi e alti. Le classi media e alta iniziano a 40 e 55 per il consenso civile, 41 e 61 per la tensione, 40 e 60 per i servizi. Anche se la scala dei colori della tensione è invertita, le forme seguono sempre il valore crescente. La campagna usa stime locali e il laboratorio dati esatti. Dopo una modifica rieseguire la generazione delle 32 pagine per lingua e verificare la tabella e lo spazio sopra il piè di pagina.
+A pagina 5 controllare le sigle P per Palazzo e Q per il quartier generale anche in inglese. Verificare i tre intervalli di ciascuna carta contro la legenda a video. Il triangolo verso il basso, il quadrato e il triangolo verso l'alto indicano rispettivamente valori bassi, medi e alti. Le classi media e alta iniziano a 40 e 55 per il consenso civile, 41 e 61 per la tensione, 40 e 60 per i servizi. Anche se la scala dei colori della tensione è invertita, le forme seguono sempre il valore crescente. La campagna usa stime locali e il laboratorio dati esatti. Dopo una modifica rieseguire la generazione delle 36 pagine per lingua e verificare la tabella e lo spazio sopra il piè di pagina.
 
 ## Percorsi
 
@@ -59,7 +61,7 @@ Controllare il riferimento a SAO_5 a pagina 11 e l'avviso sulla compatibilità c
 
 ## Nuclei di convivenza
 
-La pagina 18 usa solo testo e tabella. Verificare che l'indice la apra in entrambe le lingue e che il collegamento in fondo ritorni all'indice. Controllare le sei gallerie. La campagna ha 14 immagini, Legami 17, Mutuo aiuto 19, Provenienza 20, Nuclei 19 e Presidi 21. A pagina 11 controllare i sei formati di scrittura e la lettura da SAO_2 a SAO_9. A pagina 13 la voce households richiede i legami nelle modalità positive. Aggiornare insieme il glossario e il numero di esempi quando cambia la cartella scenari.
+La pagina 18 usa solo testo e tabella. Verificare che l'indice la apra in entrambe le lingue e che il collegamento in fondo ritorni all'indice. Controllare le sette gallerie. La campagna ha 14 immagini, Legami 17, Mutuo aiuto 19, Provenienza 21, Nuclei 19, Presidi 21 e Turni 23. A pagina 11 controllare i sette formati di scrittura e la lettura da SAO_2 a SAO_10. A pagina 13 la voce households richiede i legami nelle modalità positive. Aggiornare insieme il glossario e il numero di esempi quando cambia la cartella scenari.
 
 Provare Off, Osserva e Influenza nel laboratorio con Legami personali. Sulla scheda Legami tenere distinta la correzione di rientro delle fonti dal segnale dei conviventi. L'esempio +4 − 3 = +1 è ipotetico. Per i risultati misurati eseguire i due comandi della pagina 18 e controllare la politica Osservazione con seme 1994 e 90 avanzamenti. Sono attesi 32.861 giorni-persona con nuclei-controllo.cfg e 32.695 con nuclei.cfg.
 
@@ -138,3 +140,33 @@ Per ogni seme da 35001 a 35032 sottrarre Legami da Mutuo aiuto. Controllare 117.
 ### English edition
 
 Check the links from pages 30 and 31, the contents entry and the return link. Page 32 uses a three-column table without an image and refers to [the mutual aid study](../../docs/SOLIDARIETA.md). Compare both CSV files as described there. The subtraction is Mutual aid minus Ties. Keep the 11,120 fewer civilian person-days above 68 separate from the 8,635 immediate drops to 68 or below. The median decrease clears 0.10 percentage points, but 23 decreases fall short of the required 24. Preserve both outcomes and the caveat about real communities.
+
+## Lavoro locale
+
+A pagina 33 controllare la figura 20 da `21-lavoro.bmp` della galleria di [provenienza.cfg](../../scenari/provenienza.cfg), l'indice e il ritorno. Al giorno 61 senza ordini a Los Verado, seme 1994, verificare 40 presenti e 10 sfollati. I cinque gruppi contano 13, 7, 3, 1, 0 presenti e 0, 3, 0, 1, 0 attivi. Luisa Prado continua a curare i feriti il giorno 62. Teresa Bravo si sposta a Ometepe. Il termine della salute vale +3 al giorno 61 e +4 al giorno 62. Ripetere la verifica con `checkWork` in [sim_tests.cpp](../../tests/sim_tests.cpp).
+
+On page 33 check figure 20 and the contents links. Use the Origins gallery, seed 1994, day 61 in Los Verado without orders. Confirm the Local work panel opens Luisa Prado’s profile and Teresa Bravo’s profile. The health term is +3 even though services fell from 48 to 45. On day 62 five active workers contribute the maximum of +4.
+
+## Turni di assistenza
+
+A pagina 34 controllare la figura 21 da `22-turni.bmp`, l'indice, la voce shifts a pagina 13 e gli undici esempi nel glossario. Avviare [turni.cfg](../../scenari/turni.cfg), seme 1994, e lasciare passare 36 giorni senza ordini a Marsala. Il giorno 37 Juan Lira arriva da Los Melinos. Verificare che siano sei gli attivi alla partenza e due all'arrivo. Il giorno 38 parte Isabel Costa. Ripetere `checkShifts` in [sim_tests.cpp](../../tests/sim_tests.cpp), comprese le 24 combinazioni del formato SAO_10.
+
+On page 34 check figure 21 and the contents links. Use the Shifts gallery, seed 1994, day 37 in Marsala without orders. Juan Lira arrives from Los Melinos. The health group goes from seven to six active workers at the origin and from one to two at the destination. Isabel Costa follows on day 38.
+
+## Confronto soccorsi
+
+A pagina 35 controllare la figura 22 da `23-confronto.bmp`, il rinvio da pagina 34, l'indice e il ritorno. La galleria [turni.cfg](../../scenari/turni.cfg) deve conservare a pagina 34 anche la figura 21 con il nuovo pulsante. Sul turno di Juan Lira del giorno 37, seme 1994, verificare gli esiti dal giorno 38 al 44. Confrontare i sei risultati con la [tabella di controllo](../../docs/DESIGN.md#confronto-soccorsi). Per la verifica delle alternative e dei costi ripetere `checkShiftOutlook` in [sim_tests.cpp](../../tests/sim_tests.cpp).
+
+On page 35 check figure 22, the link from page 34, the contents entry and the return link. For Juan Lira’s shift on day 37, compare days 38–44. In Marsala the final service scores are 46, 47 and 53. Each branch has two days below 45. Displaced person-days are 26, 26 and 28. Other person-days are 33, 33 and 45. Check both forecasts costing 9 credits each and the baseline costing zero.
+
+## Turni e servizi in 32 coppie di partite
+
+A pagina 36 usare solo testo e tabella a tre colonne. Verificare dall’indice i collegamenti interni alle pagine 34, 35 e 36, poi seguire il rimando a pagina 35 dall’ultima pagina. Controllare che il collegamento in basso a destra torni all’indice. Lo [studio](../../docs/ASSISTENZA.md) riporta i risultati dei 64 mondi. Per ripetere il conteggio confrontare [le sintesi](../../tests/sim_assistenza.cpp) con [la verifica per persona](../../tests/qa_assistenza.cpp).
+
+Nel CSV le presenze di sfollati sotto 45 si dividono per tutte le giornate di sfollamento di quella partita. Ripetere per l’altro mondo della coppia prima di sottrarre Provenienza da Turni. Conservare durante il calcolo tutte le cifre, i due denominatori e le parità. Le giornate sotto 40 rispondono a una domanda distinta. Indicare come non valutabile il criterio per l’intero campione in presenza di un denominatore nullo, mantenendo entrambi i mondi.
+
+On page 36 verify the three-column table, the [study reference](../../docs/ASSISTENZA.md) and links to the comparison and contents. Compare the [summary counts](../../tests/sim_assistenza.cpp) with the [independent counts](../../tests/qa_assistenza.cpp). Use Shifts minus Origins for each seed. The median of paired differences gives equal weight to all pairs. Pooling person-days across all games gives greater weight to games with more displacement.
+
+Controllare 18 cali, una parità con seme 36002 e 13 aumenti. I segni di conteggio e quota discordano in zero coppie. La mediana di −0,083787 punti percentuali e i 18 cali non raggiungono il criterio. Lo scarto fra quote aggregate è −0,007962 punti. Calcolare su numeri interi prima di arrotondare le quote. Il conteggio sotto 45 cresce di 292 giornate su un denominatore che cresce di 949.
+
+Check 18 decreases, one tie at seed 36002 and 13 increases. No pair has opposite signs for the count and share. The median of −0.083787 percentage points and 18 decreases fall short of the criterion. Calculate the pooled difference of −0.007962 points before rounding the two shares. The count below 45 rises by 292 person-days while the denominator rises by 949.
